@@ -67,6 +67,7 @@ def test_wrapper_shapes():
     assert anom.shape == (3,)
     assert sev.shape == (3,)
     assert emb.shape == (3, 128)
+    assert torch.allclose(anom, sev)
     assert (sev >= 0).all() and (sev <= 1).all()  # sigmoid head
 
 

@@ -4,8 +4,8 @@ SyncTrace — ONNX export for edge deployment
 Exports the SyncTrace inference pipeline as ONNX, suitable for ONNX Runtime
 (CPU edge, x86/ARM) or Mobile runtime (CoreML/Core ML via conversion).
 
-Exported graph: inference-only wrapper (encoder + projector + severity head
-+ anomaly distance) that maps (audio mel, video frames) -> (anomaly_score,
+Exported graph: inference-only wrapper (encoder + projector + severity head)
+that maps (audio mel, video frames) -> (anomaly_score,
 severity_pred, normalized_embedding). No training artifacts (dropout,
 contrastive heads) in the graph.
 
@@ -126,8 +126,10 @@ class InferenceWrapper(torch.nn.Module):
         fused = self.encoder(audio, video)          # (B, embed)
         z = F.normalize(self.projector(fused), dim=-1)  # (B, proj)
         severity_pred = self.severity_head(z)           # (B,)
-        anomaly_score = F.pairwise_distance(
-            z, self.reference.unsqueeze(0).expand_as(z))
+        # Detection and continuous severity deliberately share the trained,
+        # validation-calibrated score. Keep a distinct tensor for stable ONNX
+        # output naming.
+        anomaly_score = severity_pred.clone()
         return anomaly_score, severity_pred, z
 
 
@@ -246,10 +248,13 @@ def main() -> None:
     if not checkpoint_path.exists():
         p.error(f"checkpoint does not exist: {checkpoint_path}")
     state = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
-    required = {"model", "reference_embedding", "decision_threshold", "config"}
+    required = {
+        "model", "reference_embedding", "decision_threshold", "score_type", "config"}
     missing = required.difference(state)
     if missing:
         p.error(f"checkpoint missing keys: {', '.join(sorted(missing))}")
+    if state["score_type"] != "severity_head_v1":
+        p.error(f"unsupported checkpoint score type: {state['score_type']}")
     cfg = state["config"]
     mcfg = cfg.get("model", {})
     embed_dim = mcfg.get("embed_dim", 256)
@@ -280,6 +285,7 @@ def main() -> None:
     metadata = {
         "checkpoint": str(checkpoint_path),
         "decision_threshold": float(state["decision_threshold"]),
+        "score_type": state["score_type"],
         "calibration": state.get("calibration"),
     }
     output_paths = [Path(args.out)]

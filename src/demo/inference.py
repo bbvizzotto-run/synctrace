@@ -99,10 +99,8 @@ class SyncTraceDemo:
 
         with torch.no_grad():
             embedding = self.cml.encode(audio, video)
-            reference = self._reference.unsqueeze(0).expand_as(embedding)
-            anomaly = float(torch.nn.functional.pairwise_distance(
-                embedding, reference)[0])
             severity = float(self.cml.severity_head(embedding)[0].clamp(0, 1))
+            anomaly = severity
 
         heatmaps = []
         audio.requires_grad_(True)

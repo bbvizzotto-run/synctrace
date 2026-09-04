@@ -1,5 +1,5 @@
 # Official campaign configuration. Do not report metrics until licensed data is available.
-campaign_name: synctrace_official_v1
+campaign_name: synctrace_official_v2
 seeds: [42, 52, 62]
 splits:
   train: 0.70

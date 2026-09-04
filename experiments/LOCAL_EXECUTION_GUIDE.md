@@ -65,7 +65,7 @@ python -m src.engine.train --config config/campaign_local.yaml \
 ```
 
 O piloto grava o checkpoint em
-`experiments/checkpoints/synctrace_local_rtx5070ti_pilot12/`. Se terminar sem
+`experiments/checkpoints/synctrace_local_rtx5070ti_scorev1_pilot12/`. Se terminar sem
 erro, execute a campanha completa sem `--max-clips` e sem `--epochs 1`:
 
 ```bash
@@ -75,8 +75,14 @@ python -m src.engine.train --config config/campaign_local.yaml \
 ```
 
 Repita com `--seed 52` e `--seed 62`. Os checkpoints calibrados serão gravados
-em `experiments/checkpoints/synctrace_local_rtx5070ti/` e conterão o centróide
-autêntico, o limiar escolhido exclusivamente na validação e os pesos do SAE.
+em `experiments/checkpoints/synctrace_local_rtx5070ti_scorev1/` e conterão o centróide
+autêntico, o tipo de escore, o limiar escolhido exclusivamente na validação e
+os pesos do SAE. O escore implantado é o regressor de severidade treinado com
+alvo zero para clips autênticos e alvo contínuo para pseudo-falsificações.
+
+Não reutilize checkpoints sem o campo `score_type: severity_head_v1`: eles
+foram produzidos pela calibração antiga baseada em distância ao centróide e
+são recusados pela avaliação, exportação e demonstração atuais.
 
 Para AV-LipSync-TIMIT, altere apenas o loader e a raiz:
 
@@ -114,7 +120,7 @@ rótulos, identidades e fontes e execute:
 python -m src.engine.evaluate --config config/campaign_local.yaml \
   --data-root /caminho/para/fakeavceleb \
   --test-manifest experiments/test_manifest.csv \
-  --checkpoint experiments/checkpoints/synctrace_local_rtx5070ti/best_seed42.pt \
+  --checkpoint experiments/checkpoints/synctrace_local_rtx5070ti_scorev1/best_seed42.pt \
   --seed 42 --device cuda \
   --output experiments/reports/fakeavceleb_seed42.json
 ```
@@ -123,7 +129,7 @@ python -m src.engine.evaluate --config config/campaign_local.yaml \
 
 ```bash
 python -m src.export.export_onnx \
-  --ckpt experiments/checkpoints/synctrace_local_rtx5070ti/best_seed42.pt \
+  --ckpt experiments/checkpoints/synctrace_local_rtx5070ti_scorev1/best_seed42.pt \
   --out artifacts/synctrace.onnx --quantize --verify
 
 # Linux

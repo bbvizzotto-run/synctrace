@@ -85,6 +85,7 @@ def build_real_loaders(config: dict[str, Any], root: str, seed: int) -> dict[str
         split: DataLoader(
             _make_dataset(config, split_clips, seed + offset), batch_size=batch_size,
             shuffle=split == "train", num_workers=workers, pin_memory=True,
+            persistent_workers=workers > 0,
         )
         for offset, (split, split_clips) in enumerate(partitions.items())
     }
@@ -127,6 +128,8 @@ def _batch_metrics(
         "contrastive_loss": float(output["loss_contrastive"]),
         "severity_loss": float(output["loss_severity"]),
         "severity_mae": float((output["severity_pred"] - tensor_batch["severity"]).abs().mean()),
+        "authentic_severity_mae": float(
+            output["authentic_severity_pred"].abs().mean()),
         "attribution_loss": float(attribution_loss.detach()),
     }
 
@@ -150,18 +153,17 @@ def _reference_embedding(model, loader: DataLoader, device: torch.device) -> tor
     return F.normalize(torch.cat(embeddings).mean(dim=0), dim=0)
 
 
-def _calibrate_threshold(model, loader: DataLoader, reference: torch.Tensor,
-                         device: torch.device) -> tuple[float, float]:
-    """Select a validation-only threshold maximizing balanced accuracy."""
+def _calibrate_threshold(model, loader: DataLoader,
+                         device: torch.device) -> tuple[float, float, dict[str, float]]:
+    """Calibrate the deployed severity score using validation data only."""
     authentic, forged = [], []
     model.eval()
     with torch.no_grad():
         for batch in loader:
             z_real = model.encode(batch["anchor_a"].to(device), batch["anchor_v"].to(device))
             z_fake = model.encode(batch["neg_a"].to(device), batch["neg_v"].to(device))
-            ref = reference.unsqueeze(0)
-            authentic.append(F.pairwise_distance(z_real, ref.expand_as(z_real)).cpu())
-            forged.append(F.pairwise_distance(z_fake, ref.expand_as(z_fake)).cpu())
+            authentic.append(model.severity_head(z_real).cpu())
+            forged.append(model.severity_head(z_fake).cpu())
     if not authentic or not forged:
         raise ValueError("validation data is required to calibrate the decision threshold")
     real_scores, fake_scores = torch.cat(authentic), torch.cat(forged)
@@ -179,7 +181,21 @@ def _calibrate_threshold(model, loader: DataLoader, reference: torch.Tensor,
         if balanced_accuracy > best_balanced_accuracy:
             best_threshold = float(threshold)
             best_balanced_accuracy = balanced_accuracy
-    return best_threshold, best_balanced_accuracy
+    true_negative_rate = float((real_scores < best_threshold).float().mean())
+    true_positive_rate = float((fake_scores >= best_threshold).float().mean())
+    comparisons = (
+        (fake_scores[:, None] > real_scores[None, :]).float() +
+        0.5 * (fake_scores[:, None] == real_scores[None, :]).float())
+    diagnostics = {
+        "real_score_mean": float(real_scores.mean()),
+        "real_score_std": float(real_scores.std(unbiased=False)),
+        "pseudo_score_mean": float(fake_scores.mean()),
+        "pseudo_score_std": float(fake_scores.std(unbiased=False)),
+        "auroc": float(comparisons.mean()),
+        "true_negative_rate": true_negative_rate,
+        "true_positive_rate": true_positive_rate,
+    }
+    return best_threshold, best_balanced_accuracy, diagnostics
 
 
 def run_real_training(config: dict[str, Any], root: str, seed: int, device: torch.device) -> dict[str, Any]:
@@ -213,7 +229,8 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
     history = []
     attribution_weight = config["contrastive"].get("attribution_weight", 0.0)
     mixed_precision = bool(train_config.get("mixed_precision", False))
-    scaler = torch.cuda.amp.GradScaler(enabled=mixed_precision and device.type == "cuda")
+    scaler = torch.amp.GradScaler(
+        device.type, enabled=mixed_precision and device.type == "cuda")
     checkpoint_path = checkpoint_dir / f"best_seed{seed}.pt"
     for epoch in range(train_config["epochs"]):
         model.train()
@@ -245,21 +262,28 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
     model.load_state_dict(best_state["model"])
     attrib.load_state_dict(best_state["attribution"])
     reference = _reference_embedding(model, loaders["train"], device)
-    threshold, balanced_accuracy = _calibrate_threshold(
-        model, loaders["val"], reference, device)
+    threshold, balanced_accuracy, calibration_diagnostics = _calibrate_threshold(
+        model, loaders["val"], device)
+    calibration = {
+        "split": "validation",
+        "score_type": "severity_head_v1",
+        "metric": "balanced_accuracy",
+        "value": balanced_accuracy,
+        **calibration_diagnostics,
+    }
     best_state.update({
         "reference_embedding": reference.detach().cpu(),
         "decision_threshold": threshold,
-        "calibration": {
-            "split": "validation",
-            "metric": "balanced_accuracy",
-            "value": balanced_accuracy,
-        },
+        "score_type": "severity_head_v1",
+        "calibration": calibration,
     })
     torch.save(best_state, checkpoint_path)
     return {"seed": seed, "best_val_loss": best_val, "history": history,
             "decision_threshold": threshold,
             "calibration_balanced_accuracy": balanced_accuracy,
+            "calibration_auroc": calibration_diagnostics["auroc"],
+            "calibration_real_score_mean": calibration_diagnostics["real_score_mean"],
+            "calibration_pseudo_score_mean": calibration_diagnostics["pseudo_score_mean"],
             "n_train": len(loaders["train"].dataset), "n_val": len(loaders["val"].dataset),
             "n_test": len(loaders["test"].dataset)}
 

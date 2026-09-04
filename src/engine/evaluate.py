@@ -74,10 +74,12 @@ def _build_model(config: dict[str, Any], checkpoint: str, device: torch.device):
     state = torch.load(checkpoint, map_location=device, weights_only=True)
     model.load_state_dict(state["model"])
     decoder.load_state_dict(state["attribution"])
-    required = {"reference_embedding", "decision_threshold"}
+    required = {"reference_embedding", "decision_threshold", "score_type"}
     missing = required.difference(state)
     if missing:
         raise ValueError(f"checkpoint missing keys: {', '.join(sorted(missing))}")
+    if state["score_type"] != "severity_head_v1":
+        raise ValueError(f"unsupported checkpoint score type: {state['score_type']}")
     return model.to(device).eval(), decoder.to(device).eval(), state
 
 
@@ -172,19 +174,19 @@ def main() -> None:
     model, decoder, checkpoint_state = _build_model(
         config, args.checkpoint, device)
     loaders = build_real_loaders(config, args.data_root, args.seed)
-    reference = checkpoint_state["reference_embedding"].to(device).reshape(1, -1)
     real_scores, fake_scores = [], []
     rows = load_test_manifest(args.test_manifest, args.data_root)
     with torch.no_grad():
         for row in rows:
             audio, video = _clip_tensors(row["absolute_path"], config, device)
-            score = torch.pairwise_distance(model.encode(audio, video), reference).cpu()
+            score = model.severity_score(audio, video).cpu()
             (real_scores if row["label"] == "real" else fake_scores).append(score)
     if not real_scores or not fake_scores:
         raise ValueError("test manifest must contain at least one real and one fake clip")
     report = {
         "status": "licensed_dataset_result",
         "dataset": config["data"]["benchmark"], "seed": args.seed,
+        "score_type": checkpoint_state["score_type"],
         "manifest": str(Path(args.test_manifest).resolve()),
         "detection": {
             "auroc": auroc_from_scores(fake_scores, real_scores),

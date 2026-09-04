@@ -1,7 +1,7 @@
 # Local campaign configuration for an NVIDIA RTX 5070 Ti (16 GB).
 # Use --data-root to provide the authorized dataset location and --benchmark
 # to select the matching loader.
-campaign_name: synctrace_local_rtx5070ti
+campaign_name: synctrace_local_rtx5070ti_scorev1
 seeds: [42, 52, 62]
 splits:
   train: 0.70

@@ -70,6 +70,7 @@ def test_pipeline_pytorch_score(tmp_video):
     demo = SyncTraceDemo(cml, AttributionDecoder(128), reference, 0.6)
     res = demo.score(tmp_video)
     assert isinstance(res["anomaly_score"], float)
+    assert res["anomaly_score"] == res["severity"]
     assert res["verdict"] in {"REAL", "FAKE"}
     # 16 GradCAM heatmaps rendered as PNG data-URIs
     assert len(res["heatmaps_png"]) == 16

@@ -31,7 +31,7 @@ _demo_info: dict = {}
 
 DEFAULT_ONNX = Path("artifacts/synctrace_int8.onnx")
 DEFAULT_CHECKPOINT = Path(
-    "experiments/checkpoints/synctrace_official_v1/best_seed42.pt")
+    "experiments/checkpoints/synctrace_official_v2/best_seed42.pt")
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 
 
@@ -46,6 +46,8 @@ def _make_demo():
             if not metadata_path.exists():
                 raise FileNotFoundError(f"missing ONNX metadata: {metadata_path}")
             metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            if metadata.get("score_type") != "severity_head_v1":
+                raise ValueError("ONNX metadata has an unsupported score type")
             _demo = OnnxSyncTraceDemo(
                 onnx_path, decision_threshold=metadata["decision_threshold"])
             _demo_info = {"backend": "onnx_int8", "model": str(onnx_path)}
@@ -78,11 +80,13 @@ def _make_demo():
         state = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
         required = {
             "model", "attribution", "reference_embedding",
-            "decision_threshold", "config",
+            "decision_threshold", "score_type", "config",
         }
         missing = required.difference(state)
         if missing:
             raise ValueError(f"checkpoint missing keys: {', '.join(sorted(missing))}")
+        if state["score_type"] != "severity_head_v1":
+            raise ValueError(f"unsupported checkpoint score type: {state['score_type']}")
         cfg = state["config"]
         model_cfg = cfg["model"]
         contrastive = cfg["contrastive"]

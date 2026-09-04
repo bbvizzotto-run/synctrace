@@ -86,6 +86,11 @@ class ContrastiveMisalignmentLearner(nn.Module):
         fused = self.encoder(audio, video)          # (B, embed_dim)
         return F.normalize(self.projector(fused), dim=-1)
 
+    def severity_score(self, audio: torch.Tensor,
+                       video: torch.Tensor) -> torch.Tensor:
+        """Return the calibrated deployment score in the [0, 1] range."""
+        return self.severity_head(self.encode(audio, video))
+
     def forward(self, anchor_a, anchor_v, pos_a, pos_v, neg_a, neg_v,
                 severity: torch.Tensor) -> dict:
         z_anchor = self.encode(anchor_a, anchor_v)
@@ -93,18 +98,27 @@ class ContrastiveMisalignmentLearner(nn.Module):
         z_neg = self.encode(neg_a, neg_v)
 
         loss_contrast = self.triplet_loss(z_anchor, z_pos, z_neg, severity)
+        authentic_anchor_pred = self.severity_head(z_anchor)
+        authentic_positive_pred = self.severity_head(z_pos)
         severity_pred = self.severity_head(z_neg)
-        loss_severity = F.mse_loss(severity_pred, severity)
+        authentic_target = torch.zeros_like(severity)
+        authentic_loss = 0.5 * (
+            F.mse_loss(authentic_anchor_pred, authentic_target) +
+            F.mse_loss(authentic_positive_pred, authentic_target))
+        forged_loss = F.mse_loss(severity_pred, severity)
+        # Balance authentic and pseudo-forged supervision. The previous
+        # implementation trained the head only on positive severities, while
+        # deployment thresholded an unrelated distance-to-centroid score.
+        loss_severity = 0.5 * (authentic_loss + forged_loss)
 
-        anomaly_score = torch.stack([
-            F.pairwise_distance(z_anchor[i:i + 1], z_neg[i:i + 1], p=2)
-            for i in range(z_anchor.size(0))
-        ])
+        anomaly_score = severity_pred.detach()
         return {
             "loss": loss_contrast + self.severity_weight * loss_severity,
             "loss_contrastive": loss_contrast.detach(),
             "loss_severity": loss_severity.detach(),
             "anomaly_score": anomaly_score,
             "severity_pred": severity_pred.detach(),
+            "authentic_severity_pred": (
+                0.5 * (authentic_anchor_pred + authentic_positive_pred)).detach(),
             "anomaly_direction": z_anchor - z_neg,
         }
