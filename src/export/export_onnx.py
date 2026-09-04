@@ -20,6 +20,7 @@ cosine similarity of the embedding), enabling the paper to report
 """
 
 import argparse
+import json
 from pathlib import Path
 
 import torch
@@ -101,7 +102,7 @@ class InferenceWrapper(torch.nn.Module):
     def __init__(self, encoder: torch.nn.Module,
                  projector: torch.nn.Module,
                  severity_head: torch.nn.Module,
-                 reference_anomaly: torch.Tensor | None = None,
+                 reference_anomaly: torch.Tensor,
                  export_mode: bool = False):
         super().__init__()
         self.projector = projector
@@ -116,11 +117,9 @@ class InferenceWrapper(torch.nn.Module):
             self.encoder = encoder
         # fixed reference embedding: the mean of N authentic clips, learned
         # once at export time from the training/validation set
-        if reference_anomaly is None:
-            ref = torch.randn(128)
-            ref = ref / ref.norm()
-        else:
-            ref = reference_anomaly
+        ref = reference_anomaly.detach().float().squeeze(0)
+        if ref.dim() != 1:
+            raise ValueError("reference_anomaly must be a 1-D embedding")
         self.register_buffer("reference", ref, persistent=True)
 
     def forward(self, audio: torch.Tensor, video: torch.Tensor) -> dict:
@@ -231,39 +230,64 @@ def verify_equivalence(model: InferenceWrapper, onnx_path: str | Path,
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--config", default="config/train.yaml")
-    p.add_argument("--device", default="cpu")
     p.add_argument("--out", default="artifacts/synctrace.onnx")
     p.add_argument("--quantize", action="store_true",
                    help="also produce an INT8 quantized graph")
     p.add_argument("--verify", action="store_true",
                    help="verify ONNX vs PyTorch equivalence")
-    p.add_argument("--ckpt", default=None, help="model checkpoint (optional)")
-    args, _ = p.parse_known_args()
-
-    import yaml
+    p.add_argument("--ckpt", required=True,
+                   help="trained checkpoint with reference embedding and calibrated threshold")
+    args = p.parse_args()
 
     from src.cml.contrastive_misalignment_learner import ContrastiveMisalignmentLearner
     from src.encoder.sync_encoder import SyncEncoder
 
-    cfg = yaml.safe_load(Path(args.config).read_text())
+    checkpoint_path = Path(args.ckpt)
+    if not checkpoint_path.exists():
+        p.error(f"checkpoint does not exist: {checkpoint_path}")
+    state = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+    required = {"model", "reference_embedding", "decision_threshold", "config"}
+    missing = required.difference(state)
+    if missing:
+        p.error(f"checkpoint missing keys: {', '.join(sorted(missing))}")
+    cfg = state["config"]
     mcfg = cfg.get("model", {})
     embed_dim = mcfg.get("embed_dim", 256)
 
     encoder = SyncEncoder(embed_dim=embed_dim,
                           stem_embed=mcfg.get("stem_embed", 64),
-                          num_mamba_blocks=mcfg.get("num_mamba_blocks", 2))
-    cml = ContrastiveMisalignmentLearner(encoder, embed_dim=embed_dim)
-    if args.ckpt and Path(args.ckpt).exists():
-        state = torch.load(args.ckpt, map_location="cpu", weights_only=True)
-        cml.load_state_dict(state.get("model", state), strict=False)
+                          num_mamba_blocks=mcfg.get("num_mamba_blocks", 2),
+                          d_state=mcfg.get("d_state", 16),
+                          keep_ratio=mcfg.get("keep_ratio", 0.5),
+                          frame_size=mcfg.get("frame_size", 112))
+    contrastive = cfg["contrastive"]
+    cml = ContrastiveMisalignmentLearner(
+        encoder, embed_dim=embed_dim,
+        projection_dim=mcfg.get("projection_dim", 128),
+        base_margin=contrastive.get("base_margin", 0.3),
+        max_margin=contrastive.get("max_margin", 1.2),
+        severity_weight=contrastive.get("severity_weight", 0.5),
+    )
+    cml.load_state_dict(state["model"])
 
     wrapper = InferenceWrapper(
         encoder=cml.encoder, projector=cml.projector,
-        severity_head=cml.severity_head, export_mode=True)
+        severity_head=cml.severity_head,
+        reference_anomaly=state["reference_embedding"], export_mode=False)
     wrapper.eval()
 
     summary = export_onnx(wrapper, args.out, quantize_int8=args.quantize)
+    metadata = {
+        "checkpoint": str(checkpoint_path),
+        "decision_threshold": float(state["decision_threshold"]),
+        "calibration": state.get("calibration"),
+    }
+    output_paths = [Path(args.out)]
+    if summary.get("int8_path"):
+        output_paths.append(Path(summary["int8_path"]))
+    for model_path in output_paths:
+        model_path.with_suffix(".json").write_text(
+            json.dumps(metadata, indent=2), encoding="utf-8")
     for k, v in summary.items():
         print(f"METRIC export_{k}={v}")
 

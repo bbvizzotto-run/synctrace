@@ -1,66 +1,126 @@
-# Guia de Execução Local: SyncTrace Experimental Campaign
+# Guia de execução local do SyncTrace
 
-Este guia orienta a configuração e execução da campanha experimental SyncTrace no seu computador local equipado com uma **NVIDIA RTX 5070 Ti**.
+Este roteiro separa explicitamente testes de software, treinamento com dados
+autorizados, avaliação e demonstração. Saídas do modo sintético servem apenas
+para validar o código e não constituem resultados científicos.
 
-## 1. Pré-requisitos do Sistema
+## 1. Preparação
 
-Certifique-se de que os seguintes componentes estão instalados:
-- **Drivers NVIDIA**: Versão 550+ (compatível com CUDA 12.x).
-- **FFmpeg**: Necessário para extração de frames e áudio.
-- **Python 3.12**: Recomendado o uso de Conda ou venv.
-
-## 2. Configuração do Ambiente
-
-Execute os seguintes comandos no seu terminal local:
+Pré-requisitos: Python 3.11 ou 3.12, FFmpeg disponível no `PATH`, driver NVIDIA
+compatível e um ambiente PyTorch/CUDA que reconheça a GPU.
 
 ```bash
-# 1. Clonar o repositório (se ainda não o fez)
 git clone https://github.com/bbvizzotto-run/synctrace.git
 cd synctrace
-
-# 2. Criar ambiente virtual
 python -m venv venv
-source venv/bin/activate  # No Windows: venv\Scripts\activate
-
-# 3. Instalar dependências
-pip install --upgrade pip
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
-pip install -r requirements.txt
 ```
 
-## 3. Diagnóstico de Hardware e Dados
-
-Antes de iniciar o treinamento, execute o script de diagnóstico para validar a GPU e os caminhos dos datasets:
+Ative o ambiente:
 
 ```bash
-python scripts/check_local_env.py --fakeavceleb /caminho/para/fakeavceleb --avtimit /caminho/para/avtimit
+# Linux
+source venv/bin/activate
+
+# Windows PowerShell
+venv\Scripts\Activate.ps1
 ```
 
-## 4. Execução da Campanha
+Instale primeiro a versão CUDA do PyTorch adequada ao driver da máquina e,
+depois, as dependências do projeto:
 
-A campanha está configurada em `config/campaign.yaml`. Para a **RTX 5070 Ti**, otimizamos o batch size para aproveitar a VRAM disponível.
-
-### Passo 1: Treinamento Principal (3 Sementes)
 ```bash
-# Executa o treinamento para as sementes 42, 52 e 62
-python src/engine/train.py --config config/campaign.yaml --seed 42
-python src/engine/train.py --config config/campaign.yaml --seed 52
-python src/engine/train.py --config config/campaign.yaml --seed 62
+python -m pip install --upgrade pip
+python -m pip install -r requirements-dev.txt
 ```
 
-### Passo 2: Ablações
+## 2. Diagnóstico e testes
+
 ```bash
-# Mamba-only ablation
-python src/engine/train.py --config config/campaign.yaml --ablation mamba
-# Attention-only ablation
-python src/engine/train.py --config config/campaign.yaml --ablation attention
+python scripts/check_local_env.py \
+  --fakeavceleb /caminho/para/fakeavceleb \
+  --avtimit /caminho/para/avspoof
+
+ruff check src tests
+PYTHONPATH=. pytest tests/ -q
+python -m src.engine.train --config config/train.yaml --epochs 1 --device cpu
 ```
 
-### Passo 3: Avaliação e Baselines
+No Windows PowerShell, defina `$env:PYTHONPATH = "."` antes do `pytest`, ou
+execute `python -m pytest tests/ -q` a partir da raiz do repositório.
+
+## 3. Treinamento oficial
+
+Use somente uma raiz de dataset autorizada. O argumento `--data-root` é
+obrigatório para ativar treinamento real; sem ele, `train.py` executa apenas o
+smoke test sintético.
+
 ```bash
-python src/engine/evaluate.py --checkpoint checkpoints/best_model.pth --dataset all
+python -m src.engine.train --config config/campaign_local.yaml \
+  --benchmark fakeavceleb --data-root /caminho/para/fakeavceleb \
+  --seed 42 --device cuda
 ```
 
-## 5. Coleta de Resultados
+Repita com `--seed 52` e `--seed 62`. Os checkpoints calibrados serão gravados
+em `experiments/checkpoints/synctrace_local_rtx5070ti/` e conterão o centróide
+autêntico, o limiar escolhido exclusivamente na validação e os pesos do SAE.
 
-Após a conclusão, envie os arquivos gerados em `results/` e `logs/` para que eu possa processar as métricas e atualizar automaticamente as tabelas e gráficos do seu manuscrito.
+Para AV-LipSync-TIMIT, altere apenas o loader e a raiz:
+
+```bash
+python -m src.engine.train --config config/campaign_local.yaml \
+  --benchmark avlipsync-timit --data-root /caminho/para/avspoof \
+  --seed 42 --device cuda
+```
+
+O `batch_size` inicial é 8. Se ocorrer falta de memória, reduza para 4 no YAML
+e registre a alteração. Se houver folga consistente de VRAM, teste 12 ou 16
+antes de iniciar todas as sementes.
+
+## 4. Ablações
+
+As opções implementadas são `full`, `fixed_severity`, `no_mamba`,
+`dense_attention` e `no_sae`. Cada ablação usa um diretório de checkpoint
+separado.
+
+```bash
+python -m src.engine.train --config config/campaign_local.yaml \
+  --data-root /caminho/para/fakeavceleb --seed 42 --device cuda \
+  --ablation no_mamba
+```
+
+Repita a matriz planejada de sementes para cada ablação. Não misture execuções
+com configurações diferentes ao calcular média e desvio padrão.
+
+## 5. Avaliação auditável
+
+Copie `experiments/test_manifest_template.csv`, preencha os caminhos relativos,
+rótulos, identidades e fontes e execute:
+
+```bash
+python -m src.engine.evaluate --config config/campaign_local.yaml \
+  --data-root /caminho/para/fakeavceleb \
+  --test-manifest experiments/test_manifest.csv \
+  --checkpoint experiments/checkpoints/synctrace_local_rtx5070ti/best_seed42.pt \
+  --seed 42 --device cuda \
+  --output experiments/reports/fakeavceleb_seed42.json
+```
+
+## 6. Exportação e demo
+
+```bash
+python -m src.export.export_onnx \
+  --ckpt experiments/checkpoints/synctrace_local_rtx5070ti/best_seed42.pt \
+  --out artifacts/synctrace.onnx --quantize --verify
+
+# Linux
+SYNCTRACE_ONNX_PATH=artifacts/synctrace_int8.onnx \
+  python -m uvicorn src.demo.app:app --port 8000
+
+# Windows PowerShell
+$env:SYNCTRACE_ONNX_PATH = "artifacts/synctrace_int8.onnx"
+python -m uvicorn src.demo.app:app --port 8000
+```
+
+A exportação cria um arquivo JSON ao lado de cada ONNX contendo o limiar
+calibrado. A aplicação retorna estado `unavailable` e recusa análises quando o
+checkpoint, o centróide autêntico ou esse metadado estiverem ausentes.

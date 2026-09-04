@@ -35,8 +35,20 @@ def _mel_spectrogram(waveform: np.ndarray, sample_rate: int = 16000,
                              n_mels=n_mels)
         spec = t(torch.from_numpy(waveform))
         return (spec + 1e-6).log().numpy()
-    except ImportError:
-        return np.zeros((n_mels, 320), dtype=np.float32)
+    except (ImportError, OSError) as exc:
+        raise RuntimeError(
+            "torchaudio with a working PyTorch backend is required to "
+            "compute log-mel features; zero-valued fallback features are disabled"
+        ) from exc
+
+
+def fit_mel_length(spectrogram: np.ndarray, frames: int = 320) -> np.ndarray:
+    """Pad or crop a log-mel spectrogram to the model's fixed time axis."""
+    if spectrogram.ndim != 2:
+        raise ValueError("expected a 2-D (mel, time) spectrogram")
+    if spectrogram.shape[1] < frames:
+        return np.pad(spectrogram, ((0, 0), (0, frames - spectrogram.shape[1])))
+    return spectrogram[:, :frames]
 
 
 class SyncTraceDataset(Dataset):
@@ -44,6 +56,7 @@ class SyncTraceDataset(Dataset):
 
     def __init__(self, clips: list[AVClip], generator: PseudoForgeryGenerator,
                  sample_rate: int = 16000, max_frames: int = 16,
+                 max_duration_s: float = 3.2, mel_frames: int = 320,
                  cache_audio: bool = True, severity_values: tuple[float, ...] = (0.3, 0.6, 1.0),
                  regions: tuple[str, ...] = ("lips", "lower_face"),
                  manipulate_frames_ratio: float = 0.6, seed: int = 42):
@@ -51,6 +64,8 @@ class SyncTraceDataset(Dataset):
         self.generator = generator
         self.sample_rate = sample_rate
         self.max_frames = max_frames
+        self.max_duration_s = max_duration_s
+        self.mel_frames = mel_frames
         self.cache_audio = cache_audio
         self.severity_values = tuple(value for value in severity_values if value > 0.0)
         if not self.severity_values:
@@ -76,6 +91,8 @@ class SyncTraceDataset(Dataset):
                                      seed=generator_config["seed"])
         return cls(clips, gen, sample_rate=d["sample_rate"],
                    max_frames=d["max_frames"],
+                   max_duration_s=d.get("max_duration_s", 3.2),
+                   mel_frames=d.get("mel_frames", 320),
                    severity_values=tuple(generator_config["severities"]),
                    regions=tuple(generator_config["regions"]),
                    manipulate_frames_ratio=generator_config["manipulate_frames_ratio"],
@@ -84,7 +101,9 @@ class SyncTraceDataset(Dataset):
     def _get_audio(self, clip: AVClip) -> np.ndarray:
         if self.cache_audio and clip.video_path in self._audio_cache:
             return self._audio_cache[clip.video_path]
-        audio = extract_audio(clip.video_path, self.sample_rate)
+        audio = extract_audio(
+            clip.video_path, self.sample_rate,
+            max_samples=int(self.sample_rate * self.max_duration_s))
         if self.cache_audio:
             self._audio_cache[clip.video_path] = audio
         return audio
@@ -102,7 +121,9 @@ class SyncTraceDataset(Dataset):
 
     def __getitem__(self, idx: int):
         clip = self.clips[idx]
-        frames = extract_frames(clip.video_path, max_frames=self.max_frames)
+        frames = extract_frames(
+            clip.video_path, max_frames=self.max_frames,
+            max_duration_s=self.max_duration_s)
         audio = self._get_audio(clip)
 
         # anchor & positive: two authentic augmented views of the same clip
@@ -114,14 +135,20 @@ class SyncTraceDataset(Dataset):
                       if candidate.speaker_id != clip.speaker_id]
         donor_idx = candidates[(idx + self.seed) % len(candidates)] if candidates else (idx + 1) % len(self.clips)
         donor = self.clips[donor_idx]
-        donor_frames = extract_frames(donor.video_path, max_frames=self.max_frames)
+        donor_frames = extract_frames(
+            donor.video_path, max_frames=self.max_frames,
+            max_duration_s=self.max_duration_s)
         donor_audio = self._get_audio(donor)
 
         rng = random.Random(self.seed + idx)
         severity = rng.choice(self.severity_values)
         mode = rng.choice(("visual", "audio", "joint"))
-        visual_severity = severity if mode in ("visual", "joint") else 0.0
-        audio_severity = severity if mode in ("audio", "joint") else 0.0
+        # Keep the requested value as the combined target. Joint recipes split
+        # it equally instead of accidentally doubling/capping the label.
+        visual_severity = severity if mode == "visual" else (
+            severity / 2 if mode == "joint" else 0.0)
+        audio_severity = severity if mode == "audio" else (
+            severity / 2 if mode == "joint" else 0.0)
         recipe = ForgeryRecipe(
             visual_severity=visual_severity, audio_severity=audio_severity,
             audio_offset_ms=int(80 + 220 * severity) if audio_severity else 0,
@@ -141,11 +168,14 @@ class SyncTraceDataset(Dataset):
 
         return {
             "anchor_v": torch.from_numpy(anchor_v).permute(0, 3, 1, 2).float() / 255.0,
-            "anchor_a": torch.from_numpy(_mel_spectrogram(anchor_a, self.sample_rate)).float(),
+            "anchor_a": torch.from_numpy(fit_mel_length(
+                _mel_spectrogram(anchor_a, self.sample_rate), self.mel_frames)).float(),
             "pos_v": torch.from_numpy(pos_v).permute(0, 3, 1, 2).float() / 255.0,
-            "pos_a": torch.from_numpy(_mel_spectrogram(pos_a, self.sample_rate)).float(),
+            "pos_a": torch.from_numpy(fit_mel_length(
+                _mel_spectrogram(pos_a, self.sample_rate), self.mel_frames)).float(),
             "neg_v": torch.from_numpy(forgery.frames).permute(0, 3, 1, 2).float() / 255.0,
-            "neg_a": torch.from_numpy(_mel_spectrogram(forgery.audio, self.sample_rate)).float(),
+            "neg_a": torch.from_numpy(fit_mel_length(
+                _mel_spectrogram(forgery.audio, self.sample_rate), self.mel_frames)).float(),
             "severity": torch.tensor(forgery.severity, dtype=torch.float32),
             "temporal_gt": torch.from_numpy(forgery.temporal_gt).float(),
             "visual_gt": torch.from_numpy(forgery.visual_gt_masks).float(),

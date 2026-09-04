@@ -65,8 +65,13 @@ class ContrastiveMisalignmentLearner(nn.Module):
     """
 
     def __init__(self, encoder: nn.Module, embed_dim: int = 256,
-                 projection_dim: int = 128):
+                 projection_dim: int = 128, base_margin: float = 0.3,
+                 max_margin: float = 1.2, severity_weight: float = 0.5):
         super().__init__()
+        if not 0.0 <= base_margin <= max_margin:
+            raise ValueError("expected 0 <= base_margin <= max_margin")
+        if severity_weight < 0.0:
+            raise ValueError("severity_weight must be non-negative")
         self.encoder = encoder  # SyncEncoder (Mamba-Attention hybrid)
         self.projector = nn.Sequential(
             nn.Linear(embed_dim, projection_dim),
@@ -74,7 +79,8 @@ class ContrastiveMisalignmentLearner(nn.Module):
             nn.Linear(projection_dim, projection_dim),
         )
         self.severity_head = SeverityRegressor(projection_dim)
-        self.triplet_loss = SeverityAwareTripletLoss()
+        self.triplet_loss = SeverityAwareTripletLoss(base_margin, max_margin)
+        self.severity_weight = severity_weight
 
     def encode(self, audio: torch.Tensor, video: torch.Tensor) -> torch.Tensor:
         fused = self.encoder(audio, video)          # (B, embed_dim)
@@ -95,7 +101,7 @@ class ContrastiveMisalignmentLearner(nn.Module):
             for i in range(z_anchor.size(0))
         ])
         return {
-            "loss": loss_contrast + 0.5 * loss_severity,
+            "loss": loss_contrast + self.severity_weight * loss_severity,
             "loss_contrastive": loss_contrast.detach(),
             "loss_severity": loss_severity.detach(),
             "anomaly_score": anomaly_score,

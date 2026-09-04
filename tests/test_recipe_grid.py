@@ -14,7 +14,7 @@ def test_default_recipe_grid_coverage():
     assert all(0.0 <= r.combined_severity <= 1.0 for r in recipes)
 
 
-def test_dataset_synthetic_sample_shape(tmp_path):
+def test_dataset_synthetic_sample_shape(tmp_path, monkeypatch):
     """Dataset __getitem__ works end-to-end on synthetic AVClip stubs."""
 
     # stub clip whose video path is a generated mp4
@@ -22,6 +22,11 @@ def test_dataset_synthetic_sample_shape(tmp_path):
 
     from src.data.dataloaders import AVClip
     from src.data.dataset import SyncTraceDataset
+
+    monkeypatch.setattr(
+        "src.data.dataset.extract_audio",
+        lambda *_args, **_kwargs: np.zeros(16000 * 8, dtype=np.float32),
+    )
 
     video_path = tmp_path / "stub.mp4"
     frames = [(np.random.randint(0, 255, (112, 112, 3), np.uint8))

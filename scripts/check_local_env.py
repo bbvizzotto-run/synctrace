@@ -1,8 +1,11 @@
-import torch
-import os
-import sys
-import subprocess
 import argparse
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import torch
+
 
 def check_gpu():
     print("=== GPU Diagnostic ===")
@@ -21,35 +24,60 @@ def check_gpu():
     
     return True
 
+
 def check_software():
     print("\n=== Software Diagnostic ===")
     print(f"Python Version: {sys.version}")
     print(f"PyTorch Version: {torch.__version__}")
     print(f"CUDA Version (PyTorch): {torch.version.cuda}")
     
-    try:
-        ffmpeg_ver = subprocess.check_output(["ffmpeg", "-version"]).decode().split('\n')[0]
-        print(f"FFmpeg: {ffmpeg_ver}")
-    except Exception:
+    if shutil.which("ffmpeg") is None:
         print("[ERROR] FFmpeg not found in PATH.")
+        return False
+    ffmpeg_ver = subprocess.check_output(
+        ["ffmpeg", "-version"], text=True).splitlines()[0]
+    print(f"FFmpeg: {ffmpeg_ver}")
+    try:
+        import cv2
+        import mediapipe
+        import torchaudio
+        if not hasattr(mediapipe, "solutions"):
+            raise RuntimeError(
+                f"MediaPipe {mediapipe.__version__} is incompatible; use 0.10.x")
+        print(f"OpenCV: {cv2.__version__}")
+        print(f"MediaPipe: {mediapipe.__version__}")
+        print(f"TorchAudio: {torchaudio.__version__}")
+    except (ImportError, OSError) as exc:
+        print(f"[ERROR] Required multimedia dependency failed to import: {exc}")
+        return False
+    return True
+
 
 def check_datasets(fakeavceleb_path, avtimit_path):
     print("\n=== Dataset Diagnostic ===")
     
-    def validate_dir(name, path):
+    def validate_dir(name, path, required_child):
         if not path:
             print(f"[SKIP] {name} path not provided.")
-            return
-        if os.path.exists(path):
-            print(f"[OK] {name} found at: {path}")
-            # Check for common subdirs
-            contents = os.listdir(path)
-            print(f"  Contents (sample): {contents[:5]}")
-        else:
+            return True
+        root = Path(path)
+        expected = root / required_child
+        if not expected.is_dir():
             print(f"[ERROR] {name} NOT found at: {path}")
+            print(f"  Expected directory: {expected}")
+            return False
+        videos = list(expected.rglob("*.mp4"))
+        if not videos:
+            print(f"[ERROR] {name} contains no MP4 files under: {expected}")
+            return False
+        print(f"[OK] {name}: {len(videos)} MP4 file(s) under {expected}")
+        return True
 
-    validate_dir("FakeAVCeleb", fakeavceleb_path)
-    validate_dir("AV-LipSync-TIMIT", avtimit_path)
+    return all((
+        validate_dir("FakeAVCeleb", fakeavceleb_path, Path("VideoData") / "Real"),
+        validate_dir("AV-LipSync-TIMIT", avtimit_path, Path("TIMIT")),
+    ))
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="SyncTrace Local Environment Diagnostic")
@@ -57,8 +85,10 @@ if __name__ == "__main__":
     parser.add_argument("--avtimit", type=str, help="Path to AV-LipSync-TIMIT dataset root")
     args = parser.parse_args()
 
-    check_gpu()
-    check_software()
-    check_datasets(args.fakeavceleb, args.avtimit)
-    
-    print("\nDiagnostic complete. If all [OK], you are ready to start the campaign.")
+    ok = all((check_gpu(), check_software(),
+              check_datasets(args.fakeavceleb, args.avtimit)))
+    if ok:
+        print("\nDiagnostic complete: environment is ready.")
+    else:
+        print("\nDiagnostic failed. Fix the errors above before training.")
+        sys.exit(1)

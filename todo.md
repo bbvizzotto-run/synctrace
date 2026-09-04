@@ -9,8 +9,8 @@
 - [x] Registrar a solicitação FakeAVCeleb enviada e manter a campanha oficial bloqueada até a aprovação dos mantenedores.
 - [x] Implementar e validar o protocolo reprodutível, os scripts de ablação e os comparadores sem declarar métricas de benchmark antes do acesso aos dados.
 - [x] Definir splits fixos, sementes, métricas, critérios de parada e comparadores multimodais.
-- [ ] Criar guia de execução local e script de diagnóstico para a RTX 5070 Ti.
-- [ ] Otimizar configurações de treinamento para o hardware local.
+- [x] Criar guia de execução local e script de diagnóstico para a RTX 5070 Ti.
+- [x] Preparar configuração inicial com mixed precision para validação na RTX 5070 Ti.
 - [ ] Preparar FakeAVCeleb e AV-LipSync-TIMIT para treinamento e avaliação reprodutíveis no ambiente local.
 - [ ] Executar treinamento completo do SyncTrace e registrar métricas por base e semente.
 - [ ] Executar ablações de severidade, Mamba--Attention e Spatiotemporal Attribution Engine.

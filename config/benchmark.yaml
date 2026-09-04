@@ -1,0 +1,20 @@
+# Synthetic protocol diagnostic only. Results from this configuration are not
+# dataset benchmarks and must not be reported as scientific results.
+model:
+  embed_dim: 256
+  projection_dim: 128
+  stem_embed: 128
+  num_mamba_blocks: 2
+  d_state: 16
+  keep_ratio: 0.5
+  num_frames: 16
+  frame_size: 112
+
+contrastive:
+  base_margin: 0.3
+  max_margin: 1.2
+  severity_weight: 0.5
+
+data:
+  generator:
+    backend: opencv

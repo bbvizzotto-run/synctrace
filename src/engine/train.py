@@ -15,6 +15,7 @@ from typing import Any
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 import yaml
 from torch.utils.data import DataLoader
 
@@ -47,7 +48,11 @@ def _make_dataset(config: dict[str, Any], clips, seed: int) -> SyncTraceDataset:
         backend=generator_config["backend"], seed=seed)
     return SyncTraceDataset(
         clips, generator, sample_rate=data["sample_rate"],
-        max_frames=data["max_frames"], severity_values=tuple(generator_config["severities"]),
+        max_frames=data["max_frames"],
+        max_duration_s=data.get("max_duration_s", 3.2),
+        mel_frames=data.get("mel_frames", 320),
+        cache_audio=config["training"].get("num_workers", 0) == 0,
+        severity_values=tuple(generator_config["severities"]),
         regions=tuple(generator_config["regions"]),
         manipulate_frames_ratio=generator_config["manipulate_frames_ratio"],
         seed=seed,
@@ -64,8 +69,10 @@ def build_real_loaders(config: dict[str, Any], root: str, seed: int) -> dict[str
         clips = AVLipSyncTIMITLoader(Path(root)).load()
     else:
         raise ValueError(f"unknown benchmark: {benchmark}")
-    partitions = identity_disjoint_splits(
-        clips, seed=seed, ratios=tuple(config.get("splits", {}).values()) or (0.7, 0.15, 0.15))
+    split_config = config.get("splits", {})
+    ratios = tuple(split_config.get(name, default) for name, default in (
+        ("train", 0.70), ("val", 0.15), ("test", 0.15)))
+    partitions = identity_disjoint_splits(clips, seed=seed, ratios=ratios)
     batch_size = config["training"]["batch_size"]
     workers = config["training"].get("num_workers", 0)
     return {
@@ -84,10 +91,15 @@ def _batch_metrics(
     device: torch.device,
     attribution_weight: float,
     optimizer: torch.optim.Optimizer | None = None,
+    scaler=None,
+    mixed_precision: bool = False,
 ) -> dict[str, float]:
     tensor_batch = {key: value.to(device) for key, value in batch.items() if isinstance(value, torch.Tensor)}
     training = optimizer is not None
-    with torch.set_grad_enabled(training):
+    amp_enabled = mixed_precision and device.type == "cuda"
+    with torch.set_grad_enabled(training), torch.autocast(
+        device_type=device.type, dtype=torch.float16, enabled=amp_enabled,
+    ):
         output = model(
             tensor_batch["anchor_a"], tensor_batch["anchor_v"],
             tensor_batch["pos_a"], tensor_batch["pos_v"],
@@ -97,8 +109,13 @@ def _batch_metrics(
         loss = output["loss"] + attribution_weight * attribution_loss
         if training:
             optimizer.zero_grad(set_to_none=True)
-            loss.backward()
-            optimizer.step()
+            if scaler is not None and scaler.is_enabled():
+                scaler.scale(loss).backward()
+                scaler.step(optimizer)
+                scaler.update()
+            else:
+                loss.backward()
+                optimizer.step()
     return {
         "loss": float(loss.detach()),
         "contrastive_loss": float(output["loss_contrastive"]),
@@ -109,7 +126,54 @@ def _batch_metrics(
 
 
 def _mean_metrics(rows: list[dict[str, float]]) -> dict[str, float]:
+    if not rows:
+        raise ValueError("dataset split produced no batches")
     return {key: float(np.mean([row[key] for row in rows])) for key in rows[0]}
+
+
+def _reference_embedding(model, loader: DataLoader, device: torch.device) -> torch.Tensor:
+    """Compute the normalized centroid of authentic training embeddings."""
+    embeddings = []
+    model.eval()
+    with torch.no_grad():
+        for batch in loader:
+            embeddings.append(model.encode(
+                batch["anchor_a"].to(device), batch["anchor_v"].to(device)))
+    if not embeddings:
+        raise ValueError("cannot compute an authentic reference from an empty loader")
+    return F.normalize(torch.cat(embeddings).mean(dim=0), dim=0)
+
+
+def _calibrate_threshold(model, loader: DataLoader, reference: torch.Tensor,
+                         device: torch.device) -> tuple[float, float]:
+    """Select a validation-only threshold maximizing balanced accuracy."""
+    authentic, forged = [], []
+    model.eval()
+    with torch.no_grad():
+        for batch in loader:
+            z_real = model.encode(batch["anchor_a"].to(device), batch["anchor_v"].to(device))
+            z_fake = model.encode(batch["neg_a"].to(device), batch["neg_v"].to(device))
+            ref = reference.unsqueeze(0)
+            authentic.append(F.pairwise_distance(z_real, ref.expand_as(z_real)).cpu())
+            forged.append(F.pairwise_distance(z_fake, ref.expand_as(z_fake)).cpu())
+    if not authentic or not forged:
+        raise ValueError("validation data is required to calibrate the decision threshold")
+    real_scores, fake_scores = torch.cat(authentic), torch.cat(forged)
+    values = torch.unique(torch.cat([real_scores, fake_scores])).sort().values
+    if values.numel() == 1:
+        threshold_candidates = values
+    else:
+        midpoints = (values[:-1] + values[1:]) / 2
+        threshold_candidates = torch.cat([values[:1], midpoints, values[-1:]])
+    best_threshold, best_balanced_accuracy = float(threshold_candidates[0]), -1.0
+    for threshold in threshold_candidates:
+        true_negative_rate = (real_scores < threshold).float().mean()
+        true_positive_rate = (fake_scores >= threshold).float().mean()
+        balanced_accuracy = float((true_negative_rate + true_positive_rate) / 2)
+        if balanced_accuracy > best_balanced_accuracy:
+            best_threshold = float(threshold)
+            best_balanced_accuracy = balanced_accuracy
+    return best_threshold, best_balanced_accuracy
 
 
 def run_real_training(config: dict[str, Any], root: str, seed: int, device: torch.device) -> dict[str, Any]:
@@ -117,6 +181,7 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
     _seed_everything(seed)
     loaders = build_real_loaders(config, root, seed)
     model_config = config["model"]
+    projection_dim = model_config.get("projection_dim", 128)
     encoder = SyncEncoder(
         embed_dim=model_config["embed_dim"], stem_embed=model_config.get("stem_embed", 128),
         num_mamba_blocks=model_config.get("num_mamba_blocks", 2),
@@ -124,9 +189,13 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
         frame_size=model_config["frame_size"],
     ).to(device)
     model = ContrastiveMisalignmentLearner(
-        encoder, embed_dim=model_config["embed_dim"], projection_dim=model_config["projection_dim"],
+        encoder, embed_dim=model_config["embed_dim"], projection_dim=projection_dim,
+        base_margin=config["contrastive"]["base_margin"],
+        max_margin=config["contrastive"]["max_margin"],
+        severity_weight=config["contrastive"]["severity_weight"],
     ).to(device)
-    attrib = AttributionDecoder(model_config["projection_dim"], num_frames=model_config["num_frames"]).to(device)
+    attrib = AttributionDecoder(
+        projection_dim, num_frames=model_config.get("num_frames", 16)).to(device)
     train_config = config["training"]
     optimizer = torch.optim.AdamW(
         list(model.parameters()) + list(attrib.parameters()), lr=train_config["lr"],
@@ -137,17 +206,22 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
     best_val = float("inf")
     history = []
     attribution_weight = config["contrastive"].get("attribution_weight", 0.0)
+    mixed_precision = bool(train_config.get("mixed_precision", False))
+    scaler = torch.cuda.amp.GradScaler(enabled=mixed_precision and device.type == "cuda")
+    checkpoint_path = checkpoint_dir / f"best_seed{seed}.pt"
     for epoch in range(train_config["epochs"]):
         model.train()
         attrib.train()
         train_metrics = _mean_metrics([
-            _batch_metrics(model, attrib, batch, device, attribution_weight, optimizer)
+            _batch_metrics(model, attrib, batch, device, attribution_weight, optimizer,
+                           scaler=scaler, mixed_precision=mixed_precision)
             for batch in loaders["train"]
         ])
         model.eval()
         attrib.eval()
         val_metrics = _mean_metrics([
-            _batch_metrics(model, attrib, batch, device, attribution_weight)
+            _batch_metrics(model, attrib, batch, device, attribution_weight,
+                           mixed_precision=mixed_precision)
             for batch in loaders["val"]
         ])
         record = {"epoch": epoch + 1, "train": train_metrics, "val": val_metrics}
@@ -159,16 +233,51 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
                 "seed": seed, "epoch": epoch + 1, "config": config,
                 "model": model.state_dict(), "attribution": attrib.state_dict(),
                 "validation": val_metrics,
-            }, checkpoint_dir / f"best_seed{seed}.pt")
+            }, checkpoint_path)
+
+    best_state = torch.load(checkpoint_path, map_location=device, weights_only=True)
+    model.load_state_dict(best_state["model"])
+    attrib.load_state_dict(best_state["attribution"])
+    reference = _reference_embedding(model, loaders["train"], device)
+    threshold, balanced_accuracy = _calibrate_threshold(
+        model, loaders["val"], reference, device)
+    best_state.update({
+        "reference_embedding": reference.detach().cpu(),
+        "decision_threshold": threshold,
+        "calibration": {
+            "split": "validation",
+            "metric": "balanced_accuracy",
+            "value": balanced_accuracy,
+        },
+    })
+    torch.save(best_state, checkpoint_path)
     return {"seed": seed, "best_val_loss": best_val, "history": history,
+            "decision_threshold": threshold,
+            "calibration_balanced_accuracy": balanced_accuracy,
             "n_train": len(loaders["train"].dataset), "n_val": len(loaders["val"].dataset),
             "n_test": len(loaders["test"].dataset)}
 
 
 def run_smoke(args: argparse.Namespace, config: dict[str, Any], device: torch.device) -> None:
     """Small synthetic execution for CI; its output is explicitly non-benchmark."""
-    model = ContrastiveMisalignmentLearner(SyncEncoder(embed_dim=args.embed_dim), embed_dim=args.embed_dim).to(device)
-    attrib = AttributionDecoder(128).to(device)
+    model_config = config["model"]
+    contrastive = config["contrastive"]
+    embed_dim = model_config["embed_dim"]
+    projection_dim = model_config.get("projection_dim", 128)
+    encoder = SyncEncoder(
+        embed_dim=embed_dim, stem_embed=model_config.get("stem_embed", 128),
+        num_mamba_blocks=model_config.get("num_mamba_blocks", 2),
+        d_state=model_config.get("d_state", 16),
+        keep_ratio=model_config.get("keep_ratio", 0.5),
+        frame_size=model_config.get("frame_size", 112),
+    )
+    model = ContrastiveMisalignmentLearner(
+        encoder, embed_dim=embed_dim, projection_dim=projection_dim,
+        base_margin=contrastive.get("base_margin", 0.3),
+        max_margin=contrastive.get("max_margin", 1.2),
+        severity_weight=contrastive.get("severity_weight", 0.5),
+    ).to(device)
+    attrib = AttributionDecoder(projection_dim).to(device)
     optimizer = torch.optim.Adam(list(model.parameters()) + list(attrib.parameters()), lr=1e-3)
     for epoch in range(args.epochs):
         losses = []
@@ -186,8 +295,11 @@ def run_smoke(args: argparse.Namespace, config: dict[str, Any], device: torch.de
         average = float(np.mean(losses))
         print(f"METRIC mode=smoke epoch={epoch} mean_loss={average:.4f}")
     Path("experiments").mkdir(exist_ok=True)
-    (Path("experiments") / f"smoke_embed{args.embed_dim}_margin{args.margin}.yaml").write_text(
-        yaml.dump({"mode": "synthetic_smoke_not_benchmark", "epochs": args.epochs, "mean_loss": average}),
+    margin = contrastive.get("base_margin", 0.3)
+    (Path("experiments") / f"smoke_embed{embed_dim}_margin{margin}.yaml").write_text(
+        yaml.dump({"mode": "synthetic_smoke_not_benchmark", "epochs": args.epochs,
+                   "embed_dim": embed_dim, "base_margin": margin,
+                   "mean_loss": average}),
         encoding="utf-8",
     )
     print(f"METRIC mode=smoke final_loss={average:.4f}")
@@ -196,17 +308,43 @@ def run_smoke(args: argparse.Namespace, config: dict[str, Any], device: torch.de
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="config/train.yaml")
-    parser.add_argument("--epochs", type=int, default=2)
-    parser.add_argument("--device", default="cpu")
-    parser.add_argument("--embed_dim", type=int, default=256)
-    parser.add_argument("--margin", type=float, default=0.3)
+    parser.add_argument("--epochs", type=int)
+    parser.add_argument("--device")
+    parser.add_argument("--embed-dim", "--embed_dim", dest="embed_dim", type=int)
+    parser.add_argument("--margin", type=float)
+    parser.add_argument("--ablation", choices=("full", "fixed_severity", "no_mamba",
+                                                "dense_attention", "no_sae"), default="full")
+    parser.add_argument("--benchmark", choices=("fakeavceleb", "avlipsync-timit"))
     parser.add_argument("--data-root", help="officially authorized benchmark root; activates real training")
     parser.add_argument("--seed", type=int, default=42)
-    args, _ = parser.parse_known_args()
+    args = parser.parse_args()
     config = _load_config(args.config)
-    device = torch.device(args.device)
+    if args.epochs is not None:
+        config["training"]["epochs"] = args.epochs
+    if args.embed_dim is not None:
+        config["model"]["embed_dim"] = args.embed_dim
+    if args.margin is not None:
+        config["contrastive"]["base_margin"] = args.margin
+    if args.benchmark is not None:
+        config["data"]["benchmark"] = args.benchmark
+    if args.ablation == "fixed_severity":
+        config["data"]["generator"]["severities"] = [0.5]
+    elif args.ablation == "no_mamba":
+        config["model"]["num_mamba_blocks"] = 0
+    elif args.ablation == "dense_attention":
+        config["model"]["keep_ratio"] = 1.0
+    elif args.ablation == "no_sae":
+        config["contrastive"]["attribution_weight"] = 0.0
+    if args.ablation != "full":
+        config["campaign_name"] = (
+            f"{config.get('campaign_name', 'synctrace')}_{args.ablation}")
+    requested_device = args.device or config["training"].get("device", "cpu")
+    if requested_device.startswith("cuda") and not torch.cuda.is_available():
+        raise RuntimeError("CUDA was requested but is not available; pass --device cpu for a smoke run")
+    device = torch.device(requested_device)
+    args.epochs = config["training"]["epochs"]
     if args.data_root:
-        config["training"]["device"] = args.device
+        config["training"]["device"] = requested_device
         run = run_real_training(config, args.data_root, args.seed, device)
         report = Path("experiments") / f"training_{config['data']['benchmark']}_seed{args.seed}.yaml"
         report.parent.mkdir(exist_ok=True)

@@ -44,7 +44,7 @@ class FakeAVCelebLoader:
     LANGUAGES = ("English", "Hindi", "Tamil", "Telugu")
 
     def __init__(self, root: Path, sample_rate: int = 16000,
-                 max_duration_s: float = 8.0, max_clips: int | None = None):
+                 max_duration_s: float = 3.2, max_clips: int | None = None):
         self.root = Path(root)
         self.sample_rate = sample_rate
         self.max_duration_s = max_duration_s
@@ -86,7 +86,7 @@ class AVLipSyncTIMITLoader:
     """
 
     def __init__(self, root: Path, sample_rate: int = 16000,
-                 max_duration_s: float = 8.0, max_clips: int | None = None):
+                 max_duration_s: float = 3.2, max_clips: int | None = None):
         self.root = Path(root)
         self.sample_rate = sample_rate
         self.max_duration_s = max_duration_s
@@ -113,7 +113,8 @@ class AVLipSyncTIMITLoader:
 # ---------------------------------------------------------------------------
 
 def extract_frames(video_path: Path, max_frames: int = 32,
-                   target_size: int = 112, fps: float = 25.0) -> np.ndarray:
+                   target_size: int = 112, fps: float = 25.0,
+                   max_duration_s: float | None = None) -> np.ndarray:
     """Extracts up to max_frames evenly spaced frames at target fps.
 
     Returns (F, H, W, 3) BGR uint8.
@@ -127,9 +128,13 @@ def extract_frames(video_path: Path, max_frames: int = 32,
     if n_frames <= 0:
         n_frames = int(cap.get(cv2.CAP_PROP_DURATION_MS) / 1000 * src_fps)
     n_frames = max(1, n_frames)
+    if max_duration_s is not None:
+        n_frames = min(n_frames, max(1, int(src_fps * max_duration_s)))
 
-    # evenly spaced frame selection up to target fps
+    # Evenly spaced frame selection inside the same bounded time window used
+    # by audio preprocessing.
     indices = np.linspace(0, n_frames - 1, max_frames).astype(int)
+    selected = set(indices.tolist())
 
     frames = []
     idx = 0
@@ -137,7 +142,7 @@ def extract_frames(video_path: Path, max_frames: int = 32,
         ret, frame = cap.read()
         if not ret:
             break
-        if idx in set(indices) and len(frames) < max_frames:
+        if idx in selected and len(frames) < max_frames:
             frame = cv2.resize(frame, (target_size, target_size))
             frames.append(frame)
         idx += 1
@@ -155,25 +160,38 @@ def extract_frames(video_path: Path, max_frames: int = 32,
 
 def extract_audio(video_or_audio_path: Path, sample_rate: int = 16000,
                   max_samples: int = 16000 * 8) -> np.ndarray:
-    """Extracts mono waveform via ffmpeg (graceful fallback to zeros)."""
+    """Extract mono waveform via ffmpeg, failing on missing/invalid audio."""
     import subprocess
     import tempfile
 
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp:
+    with tempfile.TemporaryDirectory(prefix="synctrace-audio-") as tmp_dir:
+        wav_path = Path(tmp_dir) / "audio.wav"
         cmd = [
             "ffmpeg", "-y", "-loglevel", "error",
             "-i", str(video_or_audio_path),
             "-ac", "1", "-ar", str(sample_rate),
             "-t", str(max_samples / sample_rate),
-            tmp.name,
+            str(wav_path),
         ]
         try:
             subprocess.run(cmd, check=True, capture_output=True)
             from scipy.io import wavfile
-            _, data = wavfile.read(tmp.name)
-            audio = data.astype(np.float32) / (2 ** 15)
-        except (subprocess.CalledProcessError, FileNotFoundError):
-            audio = np.zeros(max_samples, dtype=np.float32)
+            actual_rate, data = wavfile.read(wav_path)
+            if actual_rate != sample_rate:
+                raise RuntimeError(
+                    f"ffmpeg returned {actual_rate} Hz instead of {sample_rate} Hz")
+            if np.issubdtype(data.dtype, np.integer):
+                scale = max(abs(np.iinfo(data.dtype).min), np.iinfo(data.dtype).max)
+                audio = data.astype(np.float32) / float(scale)
+            else:
+                audio = data.astype(np.float32)
+        except FileNotFoundError as exc:
+            raise RuntimeError("ffmpeg is required for audio extraction") from exc
+        except subprocess.CalledProcessError as exc:
+            message = exc.stderr.decode(errors="replace").strip()
+            raise RuntimeError(
+                f"failed to extract audio from {video_or_audio_path}: {message}"
+            ) from exc
     if len(audio) < max_samples:
         audio = np.pad(audio, (0, max_samples - len(audio)))
     return audio[:max_samples]

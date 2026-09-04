@@ -32,6 +32,8 @@ data:
   benchmark: fakeavceleb
   root: /data/fakeavceleb
   sample_rate: 16000
+  max_duration_s: 3.2
+  mel_frames: 320
   max_frames: 16
   generator:
     backend: mediapipe

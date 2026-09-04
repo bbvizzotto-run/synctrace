@@ -85,16 +85,22 @@ def test_attribution_map_with_gt():
 
     audio = torch.randn(1, 80, 320, requires_grad=True)
     video = torch.randn(1, 16, 3, 112, 112, requires_grad=True)
-    gt = torch.zeros(16, 112, 112)
-    gt[8:16] = 1.0  # manipulated second half
+    temporal_gt = torch.zeros(16)
+    temporal_gt[8:16] = 1.0
+    spatial_gt = torch.zeros(16, 112, 112)
+    spatial_gt[8:16, 56:, :] = 1.0
 
-    result = engine.attribution_map(model, audio, video, gt_mask=gt, )
+    reference = torch.nn.functional.normalize(torch.randn(128), dim=0)
+    result = engine.attribution_map(
+        model, audio, video, reference_embedding=reference,
+        temporal_gt=temporal_gt, spatial_gt=spatial_gt)
     assert result["video_heatmap"].shape == (1, 16, 112, 112)
     assert result["frame_saliency"].shape == (1, 16)
     assert result["audio_band_scores"].shape[0] == 1
-    assert result["audio_band_scores"].shape[2] == 4  # (B, T_mel, 4)
+    assert result["audio_band_scores"].shape[1] == 16
+    assert result["audio_band_scores"].shape[2] == 4  # (B, video frames, bands)
     assert "lips" in result["region_scores"]
     m = result["metrics"]
     assert isinstance(m, LocalizationMetrics)
     assert 0.0 <= m.precision_at_k <= 1.0
-    assert m.miou_spatial in (0.0, 1.0)
+    assert 0.0 <= m.miou_spatial <= 1.0

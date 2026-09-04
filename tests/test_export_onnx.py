@@ -11,12 +11,15 @@ torch.manual_seed(0)
 
 encoder = SyncEncoder(embed_dim=128, stem_embed=64, num_mamba_blocks=1)
 cml = ContrastiveMisalignmentLearner(encoder, embed_dim=128)
-wrapper = InferenceWrapper(cml.encoder, cml.projector, cml.severity_head)
+reference = torch.nn.functional.normalize(torch.randn(128), dim=0)
+wrapper = InferenceWrapper(
+    cml.encoder, cml.projector, cml.severity_head, reference)
 wrapper.eval()
 
-# export uses the static-shape (dense-attention) variant of the encoder
+# Batch size is static at one, so the original sparse top-k attention can be
+# exported without changing the trained architecture.
 export_wrapper = InferenceWrapper(cml.encoder, cml.projector,
-                                  cml.severity_head, export_mode=True)
+                                  cml.severity_head, reference, export_mode=False)
 export_wrapper.eval()
 
 
@@ -50,19 +53,11 @@ def test_onnx_runtime_equivalence(tmp_path):
     pytest.importorskip("onnxruntime")
     out = tmp_path / "model.onnx"
     export_onnx(export_wrapper, out)
-    # exported graph uses dense attention (export-mode variant); comparing
-    # against the export-mode wrapper (identical graph, exact)
+    # The exported graph preserves the trained sparse-attention architecture.
     res = verify_equivalence(export_wrapper, out, batch=1)
     assert res.get("equivalent") is True, res
     assert res["anom_max_abs_error"] < 1e-5
     assert res["emb_cosine_similarity"] > 0.999
-
-    # deploy-vs-research: the top-k sparse attention of the research model
-    # and the dense exported attention differ by at most ~1-2% on the
-    # anomaly score (the model learns its own frame weights)
-    res2 = verify_equivalence(wrapper, out, batch=1, atol=2e-2, rtol=2e-2)
-    assert res2.get("equivalent") is True, res2
-
 
 def test_wrapper_shapes():
     audio = torch.randn(3, 80, 320)

@@ -25,7 +25,8 @@ data:
   benchmark: fakeavceleb            # fakeavceleb | avlipsync-timit
   root: /data/fakeavceleb           # overridden per environment
   sample_rate: 16000
-  max_duration_s: 8.0
+  max_duration_s: 3.2
+  mel_frames: 320
   max_frames: 16
   fps: 25.0
   generator:

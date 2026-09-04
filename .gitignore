@@ -30,6 +30,8 @@ data/*
 experiments/checkpoints/
 experiments/reports/
 experiments/smoke_*.yaml
+experiments/*smoke*.json
+nohup.out
 
 # LaTeX build artifacts
 paper/*.aux

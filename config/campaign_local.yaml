@@ -1,47 +1,51 @@
-# SyncTrace Experimental Campaign - Local RTX 5070 Ti Optimization
-project_name: "synctrace-mtap-local"
-experiment_name: "full-campaign-rtx5070ti"
+# Local campaign configuration for an NVIDIA RTX 5070 Ti (16 GB).
+# Use --data-root to provide the authorized dataset location and --benchmark
+# to select the matching loader.
+campaign_name: synctrace_local_rtx5070ti
+seeds: [42, 52, 62]
+splits:
+  train: 0.70
+  val: 0.15
+  test: 0.15
 
-# Model Hyperparameters
 model:
-  backbone: "hybrid-mamba-attention"
-  audio_dim: 128
-  vision_dim: 256
-  fusion_dim: 512
-  dropout: 0.1
+  embed_dim: 256
+  projection_dim: 128
+  stem_embed: 128
+  num_mamba_blocks: 2
+  d_state: 16
+  keep_ratio: 0.5
+  num_frames: 16
+  frame_size: 112
 
-# Training Protocol
+contrastive:
+  base_margin: 0.3
+  max_margin: 1.2
+  severity_weight: 0.5
+  attribution_weight: 0.25
+
 training:
-  batch_size: 32  # Optimized for 12GB+ VRAM
-  num_workers: 8   # Take advantage of local CPU cores
-  learning_rate: 0.0001
-  weight_decay: 0.01
   epochs: 50
-  early_stopping_patience: 7
-  
-# Dataset Config
-datasets:
-  fakeavceleb:
-    enabled: true
-    root: "./data/fakeavceleb"  # Should be overridden by CLI or symlink
-  avtimit:
-    enabled: true
-    root: "./data/avtimit"
-  splits:
-    train: 0.70
-    val: 0.15
-    test: 0.15
-    strategy: "identity-disjoint"
+  batch_size: 8
+  lr: 0.0001
+  weight_decay: 0.0001
+  num_workers: 4
+  device: cuda
+  mixed_precision: true
+  checkpoint_metric: val_loss
 
-# Metrics
-metrics:
-  - "accuracy"
-  - "auc-roc"
-  - "eer"
-  - "severity-mae"
-  - "miou-explainability"
+data:
+  benchmark: fakeavceleb
+  root: ./data/fakeavceleb
+  sample_rate: 16000
+  max_duration_s: 3.2
+  mel_frames: 320
+  max_frames: 16
+  generator:
+    backend: mediapipe
+    seed: 42
+    severities: [0.2, 0.4, 0.6, 0.8]
+    regions: [lips, lower_face, full_face]
+    manipulate_frames_ratio: 0.6
 
-# Hardware
-hardware:
-  device: "cuda"
-  precision: "mixed"  # Use FP16 for speedup on RTX cards
+ablations: [full, fixed_severity, no_mamba, dense_attention, no_sae]

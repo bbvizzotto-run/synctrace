@@ -2,10 +2,9 @@
 SyncTrace — web demo
 =====================
 FastAPI app exposing a single `/analyze` endpoint plus a self-contained
-HTML interface.  The demo loads the INT8-quantized ONNX graph when
-`artifacts/synctrace_int8.onnx` exists (edge deployment target); otherwise
-it falls back to the trained PyTorch CML model, and finally to a synthetic
-(no-checkpoint) mode that still demonstrates the UI contract.
+HTML interface. The demo loads the INT8-quantized ONNX graph when available,
+or a trained PyTorch checkpoint. It never presents random-weight output as a
+real detector result.
 
 Run locally:
     pip install fastapi uvicorn
@@ -13,6 +12,8 @@ Run locally:
 """
 from __future__ import annotations
 
+import json
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -28,18 +29,45 @@ app = FastAPI(title="SyncTrace Demo", version="0.1.0")
 _demo = None
 _demo_info: dict = {}
 
+DEFAULT_ONNX = Path("artifacts/synctrace_int8.onnx")
+DEFAULT_CHECKPOINT = Path(
+    "experiments/checkpoints/synctrace_official_v1/best_seed42.pt")
+MAX_UPLOAD_BYTES = 100 * 1024 * 1024
+
 
 def _make_demo():
     global _demo, _demo_info
     if _demo is not None:
         return
-    onnx_path = Path("artifacts/synctrace_int8.onnx")
+    onnx_path = Path(os.getenv("SYNCTRACE_ONNX_PATH", DEFAULT_ONNX))
     if onnx_path.exists():
-        _demo = OnnxSyncTraceDemo(onnx_path)
-        _demo_info = {"backend": "onnx_int8", "model": str(onnx_path)}
+        metadata_path = onnx_path.with_suffix(".json")
+        try:
+            if not metadata_path.exists():
+                raise FileNotFoundError(f"missing ONNX metadata: {metadata_path}")
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            _demo = OnnxSyncTraceDemo(
+                onnx_path, decision_threshold=metadata["decision_threshold"])
+            _demo_info = {"backend": "onnx_int8", "model": str(onnx_path)}
+        except Exception as exc:  # noqa: BLE001
+            _demo = None
+            _demo_info = {
+                "backend": "unavailable",
+                "error": str(exc),
+            }
+        return
+    checkpoint_path = Path(os.getenv("SYNCTRACE_CHECKPOINT", DEFAULT_CHECKPOINT))
+    if not checkpoint_path.exists():
+        _demo_info = {
+            "backend": "unavailable",
+            "error": (
+                "no trained model found; set SYNCTRACE_CHECKPOINT or "
+                "SYNCTRACE_ONNX_PATH"
+            ),
+        }
         return
     try:
-        import yaml
+        import torch
 
         from src.cml.contrastive_misalignment_learner import (
             ContrastiveMisalignmentLearner,
@@ -47,19 +75,48 @@ def _make_demo():
         from src.encoder.sync_encoder import SyncEncoder
         from src.sae.spatiotemporal_attribution import AttributionDecoder
 
-        with open("config/train.yaml") as fh:
-            cfg = yaml.safe_load(fh)
-        model_cfg = cfg.get("model", {})
-        encoder = SyncEncoder(embed_dim=model_cfg.get("embed_dim", 256))
-        cml = ContrastiveMisalignmentLearner(encoder,
-                                             embed_dim=model_cfg.get("embed_dim", 256))
-        decoder = AttributionDecoder(model_cfg.get("embed_dim", 256))
+        state = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+        required = {
+            "model", "attribution", "reference_embedding",
+            "decision_threshold", "config",
+        }
+        missing = required.difference(state)
+        if missing:
+            raise ValueError(f"checkpoint missing keys: {', '.join(sorted(missing))}")
+        cfg = state["config"]
+        model_cfg = cfg["model"]
+        contrastive = cfg["contrastive"]
+        projection_dim = model_cfg.get("projection_dim", 128)
+        encoder = SyncEncoder(
+            embed_dim=model_cfg["embed_dim"],
+            stem_embed=model_cfg.get("stem_embed", 128),
+            num_mamba_blocks=model_cfg.get("num_mamba_blocks", 2),
+            d_state=model_cfg.get("d_state", 16),
+            keep_ratio=model_cfg.get("keep_ratio", 0.5),
+            frame_size=model_cfg.get("frame_size", 112),
+        )
+        cml = ContrastiveMisalignmentLearner(
+            encoder, embed_dim=model_cfg["embed_dim"],
+            projection_dim=projection_dim,
+            base_margin=contrastive["base_margin"],
+            max_margin=contrastive["max_margin"],
+            severity_weight=contrastive["severity_weight"],
+        )
+        decoder = AttributionDecoder(
+            projection_dim, num_frames=model_cfg.get("num_frames", 16))
+        cml.load_state_dict(state["model"])
+        decoder.load_state_dict(state["attribution"])
         device = "cpu"
-        _demo = SyncTraceDemo(cml, decoder, device=device)
-        _demo_info = {"backend": "pytorch", "device": device}
+        _demo = SyncTraceDemo(
+            cml, decoder, state["reference_embedding"],
+            state["decision_threshold"], device=device)
+        _demo_info = {
+            "backend": "pytorch", "device": device,
+            "model": str(checkpoint_path),
+        }
     except Exception as exc:  # noqa: BLE001
-        _demo = SyncTraceDemo(None, None, "cpu")
-        _demo_info = {"backend": "synthetic", "note": str(exc)}
+        _demo = None
+        _demo_info = {"backend": "unavailable", "error": str(exc)}
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -71,6 +128,8 @@ async def index(request: Request):
 @app.post("/analyze")
 async def analyze(video: UploadFile = File(...)):  # noqa: B008
     _make_demo()
+    if _demo is None:
+        raise HTTPException(503, _demo_info.get("error", "model unavailable"))
     if not video.filename:
         raise HTTPException(400, "no filename")
     ext = Path(video.filename).suffix.lower()
@@ -79,7 +138,10 @@ async def analyze(video: UploadFile = File(...)):  # noqa: B008
     with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp:
         shutil.copyfileobj(video.file, tmp)
         tmp_path = tmp.name
+        upload_size = tmp.tell()
     try:
+        if upload_size > MAX_UPLOAD_BYTES:
+            raise HTTPException(413, "video exceeds the 100 MB upload limit")
         result = _demo.score(tmp_path)
         result.update(_demo_info)
         return result
@@ -90,7 +152,7 @@ async def analyze(video: UploadFile = File(...)):  # noqa: B008
 @app.get("/health")
 async def health():
     _make_demo()
-    return {"status": "ok", **_demo_info}
+    return {"status": "ok" if _demo is not None else "unavailable", **_demo_info}
 
 
 INDEX_HTML = """
@@ -135,7 +197,7 @@ pre{white-space:pre-wrap;font-size:.75rem;opacity:.6;margin-top:.75rem;max-heigh
   <div class="card">
     <label class="drop" id="drop">
       <strong>Click or drop a video here</strong><br>
-      <small>MP4 / WebM / MOV / AVI — short clips (&le; 8 s) work best</small>
+      <small>MP4 / WebM / MOV / AVI — the first 3.2 s are analyzed</small>
       <input type="file" id="file" accept="video/*">
     </label>
     <div style="text-align:center"><div id="spin"></div></div>

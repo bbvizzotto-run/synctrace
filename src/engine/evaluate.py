@@ -21,7 +21,7 @@ import yaml
 
 from src.cml.contrastive_misalignment_learner import ContrastiveMisalignmentLearner
 from src.data.dataloaders import extract_audio, extract_frames
-from src.data.dataset import _mel_spectrogram
+from src.data.dataset import _mel_spectrogram, fit_mel_length
 from src.encoder.sync_encoder import SyncEncoder
 from src.engine.benchmark import auroc_from_scores, average_precision, eer_from_scores
 from src.engine.train import build_real_loaders
@@ -57,6 +57,7 @@ def load_test_manifest(path: str, data_root: str) -> list[dict[str, str]]:
 
 def _build_model(config: dict[str, Any], checkpoint: str, device: torch.device):
     model_config = config["model"]
+    projection_dim = model_config.get("projection_dim", 128)
     encoder = SyncEncoder(
         embed_dim=model_config["embed_dim"], stem_embed=model_config.get("stem_embed", 128),
         num_mamba_blocks=model_config.get("num_mamba_blocks", 2),
@@ -64,20 +65,36 @@ def _build_model(config: dict[str, Any], checkpoint: str, device: torch.device):
         frame_size=model_config["frame_size"],
     )
     model = ContrastiveMisalignmentLearner(
-        encoder, embed_dim=model_config["embed_dim"], projection_dim=model_config["projection_dim"])
-    decoder = AttributionDecoder(model_config["projection_dim"], num_frames=model_config["num_frames"])
+        encoder, embed_dim=model_config["embed_dim"], projection_dim=projection_dim,
+        base_margin=config["contrastive"]["base_margin"],
+        max_margin=config["contrastive"]["max_margin"],
+        severity_weight=config["contrastive"]["severity_weight"])
+    decoder = AttributionDecoder(
+        projection_dim, num_frames=model_config.get("num_frames", 16))
     state = torch.load(checkpoint, map_location=device, weights_only=True)
     model.load_state_dict(state["model"])
     decoder.load_state_dict(state["attribution"])
-    return model.to(device).eval(), decoder.to(device).eval()
+    required = {"reference_embedding", "decision_threshold"}
+    missing = required.difference(state)
+    if missing:
+        raise ValueError(f"checkpoint missing keys: {', '.join(sorted(missing))}")
+    return model.to(device).eval(), decoder.to(device).eval(), state
 
 
 def _clip_tensors(path: str, config: dict[str, Any], device: torch.device):
     data = config["data"]
-    frames = extract_frames(Path(path), max_frames=data["max_frames"], target_size=config["model"]["frame_size"])
-    audio = extract_audio(Path(path), sample_rate=data["sample_rate"])
+    duration = data.get("max_duration_s", 3.2)
+    frames = extract_frames(
+        Path(path), max_frames=data["max_frames"],
+        target_size=config["model"]["frame_size"], max_duration_s=duration)
+    audio = extract_audio(
+        Path(path), sample_rate=data["sample_rate"],
+        max_samples=int(data["sample_rate"] * duration))
     video = torch.from_numpy(frames).permute(0, 3, 1, 2).float().unsqueeze(0).to(device) / 255.0
-    mel = torch.from_numpy(_mel_spectrogram(audio, data["sample_rate"])).float().unsqueeze(0).to(device)
+    mel_array = fit_mel_length(
+        _mel_spectrogram(audio, data["sample_rate"]),
+        data.get("mel_frames", 320))
+    mel = torch.from_numpy(mel_array).float().unsqueeze(0).to(device)
     return mel, video
 
 
@@ -103,8 +120,11 @@ def _pseudo_metrics(model, decoder, loader, device: torch.device) -> dict[str, f
             logits, _ = decoder(output["anomaly_direction"])
             temporal_scores = logits.sigmoid().amax(dim=-1).cpu()
             for score, target in zip(temporal_scores, batch["temporal_gt"]):
-                temporal_iou.append(frame_iou(score, target))
-                temporal_patk.append(precision_at_k(score, target, k=min(4, score.numel())))
+                k = min(4, score.numel())
+                predicted = score.argsort(descending=True)[:k]
+                expected = target.flatten().nonzero().squeeze(-1)
+                temporal_iou.append(frame_iou(predicted, expected))
+                temporal_patk.append(precision_at_k(score, target, k=k))
     return {
         "severity_mae": float(np.mean(severity_errors)),
         "temporal_miou": float(np.mean(temporal_iou)),
@@ -149,9 +169,10 @@ def main() -> None:
     args = parser.parse_args()
     config = _load_config(args.config)
     device = torch.device(args.device)
-    model, decoder = _build_model(config, args.checkpoint, device)
+    model, decoder, checkpoint_state = _build_model(
+        config, args.checkpoint, device)
     loaders = build_real_loaders(config, args.data_root, args.seed)
-    reference = _reference_embedding(model, loaders["train"], device)
+    reference = checkpoint_state["reference_embedding"].to(device).reshape(1, -1)
     real_scores, fake_scores = [], []
     rows = load_test_manifest(args.test_manifest, args.data_root)
     with torch.no_grad():
@@ -170,6 +191,7 @@ def main() -> None:
             "eer": eer_from_scores(fake_scores, real_scores),
             "average_precision": average_precision(fake_scores, real_scores),
             "n_real": len(real_scores), "n_fake": len(fake_scores),
+            "decision_threshold": float(checkpoint_state["decision_threshold"]),
         },
         "pseudo_forgery": _pseudo_metrics(model, decoder, loaders["test"], device),
         "efficiency": _efficiency(model, config, device),
