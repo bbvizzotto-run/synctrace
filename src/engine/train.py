@@ -64,9 +64,15 @@ def build_real_loaders(config: dict[str, Any], root: str, seed: int) -> dict[str
     data = config["data"]
     benchmark = data["benchmark"]
     if benchmark == "fakeavceleb":
-        clips = FakeAVCelebLoader(Path(root)).load()
+        clips = FakeAVCelebLoader(
+            Path(root), sample_rate=data["sample_rate"],
+            max_duration_s=data.get("max_duration_s", 3.2),
+            max_clips=data.get("max_clips")).load()
     elif benchmark == "avlipsync-timit":
-        clips = AVLipSyncTIMITLoader(Path(root)).load()
+        clips = AVLipSyncTIMITLoader(
+            Path(root), sample_rate=data["sample_rate"],
+            max_duration_s=data.get("max_duration_s", 3.2),
+            max_clips=data.get("max_clips")).load()
     else:
         raise ValueError(f"unknown benchmark: {benchmark}")
     split_config = config.get("splits", {})
@@ -315,6 +321,8 @@ def main() -> None:
     parser.add_argument("--ablation", choices=("full", "fixed_severity", "no_mamba",
                                                 "dense_attention", "no_sae"), default="full")
     parser.add_argument("--benchmark", choices=("fakeavceleb", "avlipsync-timit"))
+    parser.add_argument("--max-clips", type=int,
+                        help="deterministic dataset subset for pilot runs only")
     parser.add_argument("--data-root", help="officially authorized benchmark root; activates real training")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
@@ -327,6 +335,14 @@ def main() -> None:
         config["contrastive"]["base_margin"] = args.margin
     if args.benchmark is not None:
         config["data"]["benchmark"] = args.benchmark
+    if args.max_clips is not None:
+        if args.max_clips < 12:
+            parser.error(
+                "--max-clips must be at least 12 so every split can contain "
+                "multiple identities")
+        config["data"]["max_clips"] = args.max_clips
+        config["campaign_name"] = (
+            f"{config.get('campaign_name', 'synctrace')}_pilot{args.max_clips}")
     if args.ablation == "fixed_severity":
         config["data"]["generator"]["severities"] = [0.5]
     elif args.ablation == "no_mamba":
@@ -346,7 +362,9 @@ def main() -> None:
     if args.data_root:
         config["training"]["device"] = requested_device
         run = run_real_training(config, args.data_root, args.seed, device)
-        report = Path("experiments") / f"training_{config['data']['benchmark']}_seed{args.seed}.yaml"
+        report = Path("experiments") / (
+            f"training_{config.get('campaign_name', 'synctrace')}_"
+            f"{config['data']['benchmark']}_seed{args.seed}.yaml")
         report.parent.mkdir(exist_ok=True)
         report.write_text(yaml.dump(run, sort_keys=False), encoding="utf-8")
         print(f"METRIC mode=licensed_dataset best_val_loss={run['best_val_loss']:.4f}")

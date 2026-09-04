@@ -37,7 +37,7 @@ python -m pip install -r requirements-dev.txt
 
 ```bash
 python scripts/check_local_env.py \
-  --fakeavceleb /caminho/para/fakeavceleb \
+  --fakeavceleb /caminho/para/FakeAV \
   --avtimit /caminho/para/avspoof
 
 ruff check src tests
@@ -54,9 +54,23 @@ Use somente uma raiz de dataset autorizada. O argumento `--data-root` é
 obrigatório para ativar treinamento real; sem ele, `train.py` executa apenas o
 smoke test sintético.
 
+A raiz pode apontar diretamente para `FakeAVCeleb_v1.2` ou para sua pasta pai
+`FakeAV`; o loader detecta ambas. Antes da campanha completa, faça um piloto
+determinístico com 12 identidades, uma época e saídas isoladas:
+
 ```bash
 python -m src.engine.train --config config/campaign_local.yaml \
-  --benchmark fakeavceleb --data-root /caminho/para/fakeavceleb \
+  --benchmark fakeavceleb --data-root "$PWD/FakeAV" \
+  --max-clips 12 --epochs 1 --seed 42 --device cuda
+```
+
+O piloto grava o checkpoint em
+`experiments/checkpoints/synctrace_local_rtx5070ti_pilot12/`. Se terminar sem
+erro, execute a campanha completa sem `--max-clips` e sem `--epochs 1`:
+
+```bash
+python -m src.engine.train --config config/campaign_local.yaml \
+  --benchmark fakeavceleb --data-root "$PWD/FakeAV" \
   --seed 42 --device cuda
 ```
 

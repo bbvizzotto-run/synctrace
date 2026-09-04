@@ -81,9 +81,15 @@ class SyncTraceDataset(Dataset):
         d = config["data"]
         root = Path(d["root"])
         if d["benchmark"] == "fakeavceleb":
-            clips = FakeAVCelebLoader(root).load()
+            clips = FakeAVCelebLoader(
+                root, sample_rate=d["sample_rate"],
+                max_duration_s=d.get("max_duration_s", 3.2),
+                max_clips=d.get("max_clips")).load()
         elif d["benchmark"] == "avlipsync-timit":
-            clips = AVLipSyncTIMITLoader(root).load()
+            clips = AVLipSyncTIMITLoader(
+                root, sample_rate=d["sample_rate"],
+                max_duration_s=d.get("max_duration_s", 3.2),
+                max_clips=d.get("max_clips")).load()
         else:
             raise ValueError(f"unknown benchmark {d['benchmark']}")
         generator_config = d["generator"]

@@ -47,7 +47,7 @@ def check_software():
         print(f"OpenCV: {cv2.__version__}")
         print(f"MediaPipe: {mediapipe.__version__}")
         print(f"TorchAudio: {torchaudio.__version__}")
-    except (ImportError, OSError) as exc:
+    except (ImportError, OSError, RuntimeError) as exc:
         print(f"[ERROR] Required multimedia dependency failed to import: {exc}")
         return False
     return True
@@ -55,7 +55,32 @@ def check_software():
 
 def check_datasets(fakeavceleb_path, avtimit_path):
     print("\n=== Dataset Diagnostic ===")
-    
+
+    def validate_fakeavceleb(path):
+        if not path:
+            print("[SKIP] FakeAVCeleb path not provided.")
+            return True
+        root = Path(path)
+        candidates = (
+            root / "RealVideo-RealAudio",
+            root / "FakeAVCeleb_v1.2" / "RealVideo-RealAudio",
+            root / "VideoData" / "Real",
+        )
+        expected = next((candidate for candidate in candidates
+                         if candidate.is_dir()), None)
+        if expected is None:
+            print(f"[ERROR] FakeAVCeleb NOT found at: {path}")
+            print("  Expected one of:")
+            for candidate in candidates:
+                print(f"    - {candidate}")
+            return False
+        videos = list(expected.rglob("*.mp4"))
+        if not videos:
+            print(f"[ERROR] FakeAVCeleb contains no MP4 files under: {expected}")
+            return False
+        print(f"[OK] FakeAVCeleb: {len(videos)} authentic MP4 file(s) under {expected}")
+        return True
+
     def validate_dir(name, path, required_child):
         if not path:
             print(f"[SKIP] {name} path not provided.")
@@ -74,7 +99,7 @@ def check_datasets(fakeavceleb_path, avtimit_path):
         return True
 
     return all((
-        validate_dir("FakeAVCeleb", fakeavceleb_path, Path("VideoData") / "Real"),
+        validate_fakeavceleb(fakeavceleb_path),
         validate_dir("AV-LipSync-TIMIT", avtimit_path, Path("TIMIT")),
     ))
 

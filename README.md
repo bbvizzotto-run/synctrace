@@ -46,7 +46,7 @@ src/
                               severity, verdict and heatmap visualization
   export/                     ONNX export (torch dynamo, opset 17) + INT8 quantization
                               and exact PyTorch↔ONNX Runtime equivalence verification
-tests/                        37 unit/integration tests (pytest)
+tests/                        Unit and integration test suite (pytest)
 experiments/                  Protocols, run configs and execution guides
 .github/workflows/            ci.yml (lint/tests/smoke), experiment.yml (CPU smoke grid)
 scripts/check_run.sh          Helper to poll GitHub Actions run status
@@ -61,8 +61,9 @@ pip install -r requirements-dev.txt
 # Software-only synthetic smoke test (not a scientific benchmark)
 python -m src.engine.train --config config/train.yaml --epochs 1 --device cpu
 
-# Licensed-data training
-python -m src.engine.train --config config/campaign.yaml --data-root /path/to/fakeavceleb --device cuda
+# Small licensed-data pilot (the official v1.2 parent directory is detected)
+python -m src.engine.train --config config/campaign.yaml \
+  --data-root /path/to/FakeAV --max-clips 12 --epochs 1 --device cuda
 
 # Export a calibrated checkpoint
 python -m src.export.export_onnx \
@@ -75,7 +76,7 @@ SYNCTRACE_CHECKPOINT=experiments/checkpoints/synctrace_official_v1/best_seed42.p
   python -m uvicorn src.demo.app:app --port 8000
 ```
 
-Run the test suite with `PYTHONPATH=. pytest tests/` (37 tests) and lint with
+Run the test suite with `PYTHONPATH=. pytest tests/` and lint with
 `ruff check src tests`.
 
 Training and diagnostic commands emit `METRIC`-formatted lines. Real-training
