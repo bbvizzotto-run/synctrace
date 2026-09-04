@@ -100,7 +100,7 @@ class FakeAVCelebLoader:
             metadata = {
                 "benchmark": "fakeavceleb",
                 "type": self.OFFICIAL_REAL_DIR,
-                "relative_path": str(video.relative_to(base)),
+                "relative_path": video.relative_to(base).as_posix(),
             }
             if len(relative_parts) >= 4:
                 metadata.update({
@@ -158,7 +158,7 @@ def extract_frames(video_path: Path, max_frames: int = 32,
                    max_duration_s: float | None = None) -> np.ndarray:
     """Extracts up to max_frames evenly spaced frames at target fps.
 
-    Returns (F, H, W, 3) BGR uint8.
+    Returns (F, H, W, 3) RGB uint8.
     """
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
@@ -185,6 +185,7 @@ def extract_frames(video_path: Path, max_frames: int = 32,
             break
         if idx in selected and len(frames) < max_frames:
             frame = cv2.resize(frame, (target_size, target_size))
+            frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             frames.append(frame)
         idx += 1
     cap.release()

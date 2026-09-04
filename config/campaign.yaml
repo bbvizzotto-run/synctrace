@@ -1,5 +1,5 @@
 # Official campaign configuration. Do not report metrics until licensed data is available.
-campaign_name: synctrace_official_v2
+campaign_name: synctrace_official_v3
 seeds: [42, 52, 62]
 splits:
   train: 0.70
@@ -18,9 +18,11 @@ contrastive:
   base_margin: 0.3
   max_margin: 1.2
   severity_weight: 0.5
+  manifold_weight: 1.0
+  compactness_weight: 0.25
   attribution_weight: 0.25
 training:
-  epochs: 25
+  epochs: 50
   batch_size: 8
   lr: 0.0003
   weight_decay: 0.0001
@@ -38,6 +40,7 @@ data:
   generator:
     backend: mediapipe
     seed: 42
+    donor_strategy: self_temporal
     severities: [0.2, 0.4, 0.6, 0.8]
     regions: [lips, lower_face, full_face]
     manipulate_frames_ratio: 0.6

@@ -22,8 +22,9 @@ class SeverityAwareTripletLoss(nn.Module):
     """Triplet margin loss whose margin scales with forged severity.
 
     Severe forgeries must be pushed further from the legitimate synchrony
-    manifold than subtle ones — this yields a smooth anomaly manifold whose
-    magnitude doubles as the severity score.
+    manifold than subtle ones. Detection still uses calibrated distance to a
+    training-only authentic centroid; severity is estimated by a separate
+    auxiliary regressor.
     """
 
     def __init__(self, base_margin: float = 0.3, max_margin: float = 1.2):
@@ -33,10 +34,14 @@ class SeverityAwareTripletLoss(nn.Module):
 
     def forward(self, anchor: torch.Tensor, positive: torch.Tensor,
                 negative: torch.Tensor, severity: torch.Tensor) -> torch.Tensor:
-        margin = self.base_margin + (self.max_margin - self.base_margin) * severity
+        margin = self.margin_for(severity)
         d_pos = F.pairwise_distance(anchor, positive, p=2)
         d_neg = F.pairwise_distance(anchor, negative, p=2)
         return F.relu(d_pos - d_neg + margin).mean()
+
+    def margin_for(self, severity: torch.Tensor) -> torch.Tensor:
+        return self.base_margin + (
+            self.max_margin - self.base_margin) * severity
 
 
 class SeverityRegressor(nn.Module):
@@ -66,12 +71,16 @@ class ContrastiveMisalignmentLearner(nn.Module):
 
     def __init__(self, encoder: nn.Module, embed_dim: int = 256,
                  projection_dim: int = 128, base_margin: float = 0.3,
-                 max_margin: float = 1.2, severity_weight: float = 0.5):
+                 max_margin: float = 1.2, severity_weight: float = 0.5,
+                 manifold_weight: float = 1.0,
+                 compactness_weight: float = 0.1):
         super().__init__()
         if not 0.0 <= base_margin <= max_margin:
             raise ValueError("expected 0 <= base_margin <= max_margin")
         if severity_weight < 0.0:
             raise ValueError("severity_weight must be non-negative")
+        if manifold_weight < 0.0 or compactness_weight < 0.0:
+            raise ValueError("manifold weights must be non-negative")
         self.encoder = encoder  # SyncEncoder (Mamba-Attention hybrid)
         self.projector = nn.Sequential(
             nn.Linear(embed_dim, projection_dim),
@@ -81,6 +90,8 @@ class ContrastiveMisalignmentLearner(nn.Module):
         self.severity_head = SeverityRegressor(projection_dim)
         self.triplet_loss = SeverityAwareTripletLoss(base_margin, max_margin)
         self.severity_weight = severity_weight
+        self.manifold_weight = manifold_weight
+        self.compactness_weight = compactness_weight
 
     def encode(self, audio: torch.Tensor, video: torch.Tensor) -> torch.Tensor:
         fused = self.encoder(audio, video)          # (B, embed_dim)
@@ -88,7 +99,7 @@ class ContrastiveMisalignmentLearner(nn.Module):
 
     def severity_score(self, audio: torch.Tensor,
                        video: torch.Tensor) -> torch.Tensor:
-        """Return the calibrated deployment score in the [0, 1] range."""
+        """Return the complementary learned severity estimate in [0, 1]."""
         return self.severity_head(self.encode(audio, video))
 
     def forward(self, anchor_a, anchor_v, pos_a, pos_v, neg_a, neg_v,
@@ -97,7 +108,27 @@ class ContrastiveMisalignmentLearner(nn.Module):
         z_pos = self.encode(pos_a, pos_v)
         z_neg = self.encode(neg_a, neg_v)
 
-        loss_contrast = self.triplet_loss(z_anchor, z_pos, z_neg, severity)
+        paired_triplet_loss = self.triplet_loss(
+            z_anchor, z_pos, z_neg, severity)
+        authentic_embeddings = torch.cat([z_anchor, z_pos], dim=0)
+        authentic_center = F.normalize(
+            authentic_embeddings.mean(dim=0), dim=0).detach()
+        center_for_authentic = authentic_center.unsqueeze(0).expand_as(
+            authentic_embeddings)
+        compactness_loss = F.pairwise_distance(
+            authentic_embeddings, center_for_authentic, p=2).square().mean()
+        center_for_anchor = authentic_center.unsqueeze(0).expand_as(z_anchor)
+        authentic_radius = F.pairwise_distance(
+            z_anchor, center_for_anchor, p=2)
+        pseudo_radius = F.pairwise_distance(
+            z_neg, center_for_anchor, p=2)
+        manifold_separation_loss = F.relu(
+            authentic_radius - pseudo_radius +
+            self.triplet_loss.margin_for(severity)).mean()
+        loss_contrast = (
+            paired_triplet_loss +
+            self.manifold_weight * manifold_separation_loss +
+            self.compactness_weight * compactness_loss)
         authentic_anchor_pred = self.severity_head(z_anchor)
         authentic_positive_pred = self.severity_head(z_pos)
         severity_pred = self.severity_head(z_neg)
@@ -111,14 +142,17 @@ class ContrastiveMisalignmentLearner(nn.Module):
         # deployment thresholded an unrelated distance-to-centroid score.
         loss_severity = 0.5 * (authentic_loss + forged_loss)
 
-        anomaly_score = severity_pred.detach()
+        anomaly_score = pseudo_radius.detach()
         return {
             "loss": loss_contrast + self.severity_weight * loss_severity,
             "loss_contrastive": loss_contrast.detach(),
+            "loss_paired_triplet": paired_triplet_loss.detach(),
+            "loss_manifold_separation": manifold_separation_loss.detach(),
+            "loss_authentic_compactness": compactness_loss.detach(),
             "loss_severity": loss_severity.detach(),
             "anomaly_score": anomaly_score,
             "severity_pred": severity_pred.detach(),
             "authentic_severity_pred": (
                 0.5 * (authentic_anchor_pred + authentic_positive_pred)).detach(),
-            "anomaly_direction": z_anchor - z_neg,
+            "anomaly_direction": z_neg - center_for_anchor,
         }

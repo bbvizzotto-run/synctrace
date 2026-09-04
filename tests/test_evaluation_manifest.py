@@ -3,8 +3,10 @@
 import csv
 
 import pytest
+import torch
 
-from src.engine.evaluate import load_test_manifest
+from scripts.build_fakeavceleb_manifest import build_manifest
+from src.engine.evaluate import load_test_manifest, validate_manifest_split
 
 
 def test_manifest_loads_labeled_clips_under_dataset_root(tmp_path):
@@ -23,3 +25,66 @@ def test_manifest_rejects_paths_outside_dataset_root(tmp_path):
     manifest.write_text("relative_path,label,speaker_id,source\n../outside.mp4,fake,s1,test\n")
     with pytest.raises(FileNotFoundError):
         load_test_manifest(str(manifest), str(tmp_path))
+
+
+def _checkpoint_split():
+    return {
+        "data_split": {"splits": {
+            "train": {"identities": ["train_id"]},
+            "val": {"identities": ["val_id"]},
+            "test": {"identities": ["test_id"]},
+        }},
+    }
+
+
+def test_manifest_rejects_any_train_identity_in_a_fake_pair(tmp_path):
+    (tmp_path / "fake.mp4").touch()
+    manifest = tmp_path / "test.csv"
+    manifest.write_text(
+        "relative_path,label,speaker_id,identity_ids,source\n"
+        "fake.mp4,fake,test_id,test_id;train_id,faceswap\n")
+    rows = load_test_manifest(str(manifest), str(tmp_path))
+    with pytest.raises(ValueError, match="held-out test identities"):
+        validate_manifest_split(rows, _checkpoint_split())
+
+
+def test_builder_uses_only_checkpoint_test_identities(tmp_path):
+    release = tmp_path / "FakeAVCeleb_v1.2"
+    real_dir = release / "RealVideo-RealAudio" / "group" / "men" / "test_id"
+    fake_dir = release / "FakeVideo-RealAudio" / "group" / "men" / "test_id"
+    leaked_dir = release / "FakeVideo-RealAudio" / "group" / "men" / "train_id"
+    for directory, name in (
+        (real_dir, "real.mp4"), (fake_dir, "fake.mp4"),
+        (leaked_dir, "leaked.mp4")):
+        directory.mkdir(parents=True)
+        (directory / name).touch()
+    metadata = release / "meta_data.csv"
+    fields = [
+        "source", "target1", "target2", "method", "category", "type",
+        "race", "gender", "path", ""]
+    with metadata.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows([
+            {"source": "test_id", "target1": "-", "target2": "-",
+             "method": "real", "type": "RealVideo-RealAudio",
+             "path": "real.mp4", "": "FakeAVCeleb/RealVideo-RealAudio/group/men/test_id"},
+            {"source": "test_id", "target1": "test_id", "target2": "-",
+             "method": "faceswap", "type": "FakeVideo-RealAudio",
+             "path": "fake.mp4", "": "FakeAVCeleb/FakeVideo-RealAudio/group/men/test_id"},
+            {"source": "test_id", "target1": "train_id", "target2": "-",
+             "method": "faceswap", "type": "FakeVideo-RealAudio",
+             "path": "leaked.mp4", "": "FakeAVCeleb/FakeVideo-RealAudio/group/men/train_id"},
+        ])
+    checkpoint = tmp_path / "checkpoint.pt"
+    torch.save(_checkpoint_split(), checkpoint)
+    output = tmp_path / "manifest.csv"
+
+    counts = build_manifest(tmp_path, checkpoint, output)
+
+    assert counts == {"real": 1, "fake": 1, "test_identities": 1}
+    rows = list(csv.DictReader(output.open()))
+    assert {row["relative_path"] for row in rows} == {
+        "FakeAVCeleb_v1.2/RealVideo-RealAudio/group/men/test_id/real.mp4",
+        "FakeAVCeleb_v1.2/FakeVideo-RealAudio/group/men/test_id/fake.mp4",
+    }

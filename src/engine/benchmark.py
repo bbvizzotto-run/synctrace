@@ -95,11 +95,24 @@ def make_pair(generator: PseudoForgeryGenerator, sev: float, seed: int):
 def eer_from_scores(positives: list, negatives: list, n_thr: int = 400):
     pos = torch.cat([s.flatten() for s in positives])
     neg = torch.cat([s.flatten() for s in negatives])
-    thr = torch.linspace(min(pos.min(), neg.min()),
-                         max(pos.max(), neg.max()), n_thr)
-    far = (neg.unsqueeze(-1) > thr.unsqueeze(0)).float().mean(0)
-    frr = (pos.unsqueeze(-1) <= thr.unsqueeze(0)).float().mean(0)
-    return float((far - frr).abs().min())
+    if pos.numel() == 0 or neg.numel() == 0:
+        return float("nan")
+    values = torch.unique(torch.cat([pos, neg])).sort().values
+    scale = max(1.0, float(values.abs().max()))
+    epsilon = torch.finfo(values.dtype).eps * scale * 4
+    if values.numel() == 1:
+        thresholds = torch.stack([
+            values[0] - epsilon, values[0] + epsilon])
+    else:
+        thresholds = torch.cat([
+            values[:1] - epsilon,
+            (values[:-1] + values[1:]) / 2,
+            values[-1:] + epsilon,
+        ])
+    far = (neg.unsqueeze(-1) >= thresholds.unsqueeze(0)).float().mean(0)
+    frr = (pos.unsqueeze(-1) < thresholds.unsqueeze(0)).float().mean(0)
+    crossing = (far - frr).abs().argmin()
+    return float(0.5 * (far[crossing] + frr[crossing]))
 
 
 def auroc_from_scores(positives: list, negatives: list):
@@ -116,8 +129,11 @@ def average_precision(positives: list, negatives: list):
     flat_pos = [s.flatten() for s in positives]
     flat_neg = [s.flatten() for s in negatives]
     scores = torch.cat(flat_pos + flat_neg)
-    labels = torch.cat([torch.ones(s.numel()) for s in flat_pos]
-                       + [torch.zeros(s.numel()) for s in flat_neg])
+    labels = torch.cat([
+        torch.ones(s.numel(), device=scores.device) for s in flat_pos
+    ] + [
+        torch.zeros(s.numel(), device=scores.device) for s in flat_neg
+    ])
     order = scores.argsort(descending=True)
     labels_sorted = labels[order]
     n_pos = labels.sum()
@@ -164,6 +180,8 @@ def main() -> None:
         base_margin=ccfg.get("base_margin", 0.3),
         max_margin=ccfg.get("max_margin", 1.2),
         severity_weight=ccfg.get("severity_weight", 0.5),
+        manifold_weight=ccfg.get("manifold_weight", 1.0),
+        compactness_weight=ccfg.get("compactness_weight", 0.1),
     ).to(device)
     decoder = AttributionDecoder(projection_dim).to(device)
     engine = SpatiotemporalAttributionEngine(decoder)

@@ -9,7 +9,12 @@ checkpoint using validation loss only. Smoke metrics are never benchmark data.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
+import platform
 import random
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -41,7 +46,8 @@ def _load_config(path: str) -> dict[str, Any]:
         return yaml.safe_load(stream)
 
 
-def _make_dataset(config: dict[str, Any], clips, seed: int) -> SyncTraceDataset:
+def _make_dataset(config: dict[str, Any], clips, seed: int,
+                  augment: bool) -> SyncTraceDataset:
     data = config["data"]
     generator_config = data["generator"]
     generator = PseudoForgeryGenerator(
@@ -56,6 +62,9 @@ def _make_dataset(config: dict[str, Any], clips, seed: int) -> SyncTraceDataset:
         regions=tuple(generator_config["regions"]),
         manipulate_frames_ratio=generator_config["manipulate_frames_ratio"],
         seed=seed,
+        donor_strategy=generator_config.get(
+            "donor_strategy", "self_temporal"),
+        augment=augment,
     )
 
 
@@ -81,14 +90,78 @@ def build_real_loaders(config: dict[str, Any], root: str, seed: int) -> dict[str
     partitions = identity_disjoint_splits(clips, seed=seed, ratios=ratios)
     batch_size = config["training"]["batch_size"]
     workers = config["training"].get("num_workers", 0)
-    return {
-        split: DataLoader(
-            _make_dataset(config, split_clips, seed + offset), batch_size=batch_size,
+    loaders = {}
+    for offset, (split, split_clips) in enumerate(partitions.items()):
+        loader_seed = seed + offset
+        loaders[split] = DataLoader(
+            _make_dataset(
+                config, split_clips, loader_seed, augment=split == "train"),
+            batch_size=batch_size,
             shuffle=split == "train", num_workers=workers, pin_memory=True,
-            persistent_workers=workers > 0,
+            generator=torch.Generator().manual_seed(loader_seed),
         )
-        for offset, (split, split_clips) in enumerate(partitions.items())
+    return loaders
+
+
+def _split_provenance(loaders: dict[str, DataLoader], seed: int,
+                      ratios: tuple[float, float, float]) -> dict[str, Any]:
+    """Record identity membership and a root-independent clip manifest hash."""
+    splits = {}
+    for name, loader in loaders.items():
+        clips = loader.dataset.clips
+        identities = sorted({clip.speaker_id for clip in clips})
+        manifest_rows = sorted(
+            f"{clip.speaker_id}\t{clip.metadata.get('relative_path', clip.video_path.name)}"
+            for clip in clips
+        )
+        digest = hashlib.sha256("\n".join(manifest_rows).encode()).hexdigest()
+        splits[name] = {
+            "n_clips": len(clips),
+            "n_identities": len(identities),
+            "identities": identities,
+            "clip_manifest_sha256": digest,
+        }
+    identity_sets = {
+        name: set(details["identities"]) for name, details in splits.items()}
+    if any(identity_sets[left] & identity_sets[right] for left, right in (
+        ("train", "val"), ("train", "test"), ("val", "test"))):
+        raise RuntimeError("identity leakage detected while recording splits")
+    return {
+        "strategy": "identity_disjoint_v1",
+        "seed": seed,
+        "ratios": {name: ratio for name, ratio in zip(
+            ("train", "val", "test"), ratios)},
+        "splits": splits,
     }
+
+
+def _runtime_provenance(device: torch.device) -> dict[str, Any]:
+    """Capture enough environment metadata to reproduce reported runs."""
+    git_commit = "unavailable"
+    git_dirty = None
+    try:
+        git_commit = subprocess.run(
+            ["git", "rev-parse", "HEAD"], check=True, capture_output=True,
+            text=True).stdout.strip()
+        git_dirty = bool(subprocess.run(
+            ["git", "status", "--porcelain"], check=True,
+            capture_output=True, text=True).stdout.strip())
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        pass
+    runtime = {
+        "python": sys.version.split()[0],
+        "pytorch": str(torch.__version__),
+        "numpy": np.__version__,
+        "platform": platform.platform(),
+        "device": str(device),
+        "cuda": torch.version.cuda,
+        "cudnn": torch.backends.cudnn.version(),
+        "git_commit": git_commit,
+        "git_dirty": git_dirty,
+    }
+    if device.type == "cuda":
+        runtime["gpu"] = torch.cuda.get_device_name(device)
+    return runtime
 
 
 def _batch_metrics(
@@ -123,21 +196,51 @@ def _batch_metrics(
             else:
                 loss.backward()
                 optimizer.step()
+    modes = batch.get("manipulation_mode", [])
+    batch_count = max(1, len(modes))
+    fallback_count = sum("fallback" in mode for mode in modes)
+    cross_identity_fallback_count = sum(
+        "cross_identity_fallback" in mode for mode in modes)
+    visual_requested_count = sum(
+        mode.startswith(("visual", "joint")) for mode in modes)
     return {
+        "_n_samples": float(batch_count),
         "loss": float(loss.detach()),
         "contrastive_loss": float(output["loss_contrastive"]),
+        "paired_triplet_loss": float(output["loss_paired_triplet"]),
+        "manifold_separation_loss": float(
+            output["loss_manifold_separation"]),
+        "authentic_compactness_loss": float(
+            output["loss_authentic_compactness"]),
         "severity_loss": float(output["loss_severity"]),
         "severity_mae": float((output["severity_pred"] - tensor_batch["severity"]).abs().mean()),
         "authentic_severity_mae": float(
             output["authentic_severity_pred"].abs().mean()),
         "attribution_loss": float(attribution_loss.detach()),
+        "fallback_rate": fallback_count / batch_count,
+        "cross_identity_fallback_rate": (
+            cross_identity_fallback_count / batch_count),
+        "visual_requested_rate": visual_requested_count / batch_count,
+        "visual_applied_rate": float(
+            batch.get("visual_applied", torch.zeros(batch_count)).float().mean()),
+        "severity_label_mae": float((
+            tensor_batch.get("requested_severity", tensor_batch["severity"]) -
+            tensor_batch["severity"]).abs().mean()),
+        "ineffective_manipulation_rate": 1.0 - float(
+            tensor_batch["manipulation_effective"].float().mean()),
     }
 
 
 def _mean_metrics(rows: list[dict[str, float]]) -> dict[str, float]:
     if not rows:
         raise ValueError("dataset split produced no batches")
-    return {key: float(np.mean([row[key] for row in rows])) for key in rows[0]}
+    total = sum(row["_n_samples"] for row in rows)
+    return {
+        key: float(sum(
+            row[key] * row["_n_samples"] for row in rows) / total)
+        for key in rows[0]
+        if key != "_n_samples"
+    }
 
 
 def _reference_embedding(model, loader: DataLoader, device: torch.device) -> torch.Tensor:
@@ -153,26 +256,33 @@ def _reference_embedding(model, loader: DataLoader, device: torch.device) -> tor
     return F.normalize(torch.cat(embeddings).mean(dim=0), dim=0)
 
 
-def _calibrate_threshold(model, loader: DataLoader,
+def _calibrate_threshold(model, loader: DataLoader, reference: torch.Tensor,
                          device: torch.device) -> tuple[float, float, dict[str, float]]:
-    """Calibrate the deployed severity score using validation data only."""
+    """Calibrate distance to the authentic reference using validation only."""
     authentic, forged = [], []
     model.eval()
     with torch.no_grad():
         for batch in loader:
             z_real = model.encode(batch["anchor_a"].to(device), batch["anchor_v"].to(device))
             z_fake = model.encode(batch["neg_a"].to(device), batch["neg_v"].to(device))
-            authentic.append(model.severity_head(z_real).cpu())
-            forged.append(model.severity_head(z_fake).cpu())
+            ref = reference.unsqueeze(0)
+            authentic.append(F.pairwise_distance(
+                z_real, ref.expand_as(z_real)).cpu())
+            forged.append(F.pairwise_distance(
+                z_fake, ref.expand_as(z_fake)).cpu())
     if not authentic or not forged:
         raise ValueError("validation data is required to calibrate the decision threshold")
     real_scores, fake_scores = torch.cat(authentic), torch.cat(forged)
     values = torch.unique(torch.cat([real_scores, fake_scores])).sort().values
+    scale = max(1.0, float(values.abs().max()))
+    epsilon = torch.finfo(values.dtype).eps * scale * 4
     if values.numel() == 1:
-        threshold_candidates = values
+        threshold_candidates = torch.stack([
+            values[0] - epsilon, values[0] + epsilon])
     else:
         midpoints = (values[:-1] + values[1:]) / 2
-        threshold_candidates = torch.cat([values[:1], midpoints, values[-1:]])
+        threshold_candidates = torch.cat([
+            values[:1] - epsilon, midpoints, values[-1:] + epsilon])
     best_threshold, best_balanced_accuracy = float(threshold_candidates[0]), -1.0
     for threshold in threshold_candidates:
         true_negative_rate = (real_scores < threshold).float().mean()
@@ -202,6 +312,13 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
     """Train a single seed with real, licensed clips and validation checkpointing."""
     _seed_everything(seed)
     loaders = build_real_loaders(config, root, seed)
+    split_config = config.get("splits", {})
+    split_ratios = tuple(split_config.get(name, default) for name, default in (
+        ("train", 0.70), ("val", 0.15), ("test", 0.15)))
+    data_split = _split_provenance(loaders, seed, split_ratios)
+    runtime = _runtime_provenance(device)
+    config_sha256 = hashlib.sha256(json.dumps(
+        config, sort_keys=True, default=str).encode()).hexdigest()
     model_config = config["model"]
     projection_dim = model_config.get("projection_dim", 128)
     encoder = SyncEncoder(
@@ -215,6 +332,9 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
         base_margin=config["contrastive"]["base_margin"],
         max_margin=config["contrastive"]["max_margin"],
         severity_weight=config["contrastive"]["severity_weight"],
+        manifold_weight=config["contrastive"].get("manifold_weight", 1.0),
+        compactness_weight=config["contrastive"].get(
+            "compactness_weight", 0.1),
     ).to(device)
     attrib = AttributionDecoder(
         projection_dim, num_frames=model_config.get("num_frames", 16)).to(device)
@@ -233,6 +353,8 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
         device.type, enabled=mixed_precision and device.type == "cuda")
     checkpoint_path = checkpoint_dir / f"best_seed{seed}.pt"
     for epoch in range(train_config["epochs"]):
+        loaders["train"].dataset.set_epoch(epoch)
+        loaders["val"].dataset.set_epoch(0)
         model.train()
         attrib.train()
         train_metrics = _mean_metrics([
@@ -254,6 +376,10 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
             best_val = val_metrics["loss"]
             torch.save({
                 "seed": seed, "epoch": epoch + 1, "config": config,
+                "config_sha256": config_sha256,
+                "methodology_version": "synctrace_manifold_v2",
+                "data_split": data_split,
+                "runtime": runtime,
                 "model": model.state_dict(), "attribution": attrib.state_dict(),
                 "validation": val_metrics,
             }, checkpoint_path)
@@ -261,12 +387,15 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
     best_state = torch.load(checkpoint_path, map_location=device, weights_only=True)
     model.load_state_dict(best_state["model"])
     attrib.load_state_dict(best_state["attribution"])
+    loaders["train"].dataset.set_epoch(0)
+    loaders["train"].dataset.set_augment(False)
+    loaders["val"].dataset.set_epoch(0)
     reference = _reference_embedding(model, loaders["train"], device)
     threshold, balanced_accuracy, calibration_diagnostics = _calibrate_threshold(
-        model, loaders["val"], device)
+        model, loaders["val"], reference, device)
     calibration = {
         "split": "validation",
-        "score_type": "severity_head_v1",
+        "score_type": "authentic_centroid_l2_v2",
         "metric": "balanced_accuracy",
         "value": balanced_accuracy,
         **calibration_diagnostics,
@@ -274,11 +403,17 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
     best_state.update({
         "reference_embedding": reference.detach().cpu(),
         "decision_threshold": threshold,
-        "score_type": "severity_head_v1",
+        "score_type": "authentic_centroid_l2_v2",
         "calibration": calibration,
     })
     torch.save(best_state, checkpoint_path)
-    return {"seed": seed, "best_val_loss": best_val, "history": history,
+    return {"seed": seed, "best_epoch": best_state["epoch"],
+            "methodology_version": best_state["methodology_version"],
+            "score_type": best_state["score_type"],
+            "config_sha256": config_sha256,
+            "resolved_config": config,
+            "runtime": runtime, "data_split": data_split,
+            "best_val_loss": best_val, "history": history,
             "decision_threshold": threshold,
             "calibration_balanced_accuracy": balanced_accuracy,
             "calibration_auroc": calibration_diagnostics["auroc"],
@@ -306,6 +441,8 @@ def run_smoke(args: argparse.Namespace, config: dict[str, Any], device: torch.de
         base_margin=contrastive.get("base_margin", 0.3),
         max_margin=contrastive.get("max_margin", 1.2),
         severity_weight=contrastive.get("severity_weight", 0.5),
+        manifold_weight=contrastive.get("manifold_weight", 1.0),
+        compactness_weight=contrastive.get("compactness_weight", 0.1),
     ).to(device)
     attrib = AttributionDecoder(projection_dim).to(device)
     optimizer = torch.optim.Adam(list(model.parameters()) + list(attrib.parameters()), lr=1e-3)
@@ -368,7 +505,7 @@ def main() -> None:
         config["campaign_name"] = (
             f"{config.get('campaign_name', 'synctrace')}_pilot{args.max_clips}")
     if args.ablation == "fixed_severity":
-        config["data"]["generator"]["severities"] = [0.5]
+        config["data"]["generator"]["severities"] = [0.6]
     elif args.ablation == "no_mamba":
         config["model"]["num_mamba_blocks"] = 0
     elif args.ablation == "dense_attention":

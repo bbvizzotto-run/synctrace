@@ -14,7 +14,10 @@ contrastive:
   base_margin: 0.3
   max_margin: 1.2
   severity_weight: 0.5
+  manifold_weight: 1.0
+  compactness_weight: 0.25
 
 data:
   generator:
     backend: opencv
+    donor_strategy: self_temporal

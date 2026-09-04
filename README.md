@@ -19,13 +19,15 @@ learning the manifold of **legitimate lip–speech synchrony** exclusively from
 authentic videos. No labeled synthetic deepfakes are required: a
 controlled-severity pseudo-forgery generator supplies both the contrastive
 signal and the automatic ground truth for localization evaluation.
+Its default perturbations shift audio and facial motion within the same clip,
+preserving identity so speaker/timbre mismatch cannot become a shortcut.
 
 ## Scientific contributions
 
 | Contribution | What it means |
 |---|---|
 | Self-supervised contrastive learning | Trained only on real videos — no dataset/generator bias from synthetic labels |
-| Continuous severity regression | Learns authentic clips as severity 0 and pseudo-forgeries on a 0–1 scale; the same score is calibrated for real/fake decisions |
+| Continuous severity regression | Learns authentic clips as severity 0 and pseudo-forgeries on a 0–1 scale alongside manifold-distance detection |
 | Localizable explainability | GradCAM-based heatmaps over frames, facial regions (lips / lower face / full face) and mel-frequency audio bands, with objective metrics (mIoU, Precision@k, AUROC) |
 | Edge-oriented backbone | Hybrid Mamba SSM + sparse frame Attention, exportable to ONNX opset 17 with optional INT8 dynamic quantization; latency must be measured on the target hardware |
 
@@ -67,12 +69,12 @@ python -m src.engine.train --config config/campaign.yaml \
 
 # Export a calibrated checkpoint
 python -m src.export.export_onnx \
-  --ckpt experiments/checkpoints/synctrace_official_v2/best_seed42.pt \
+  --ckpt experiments/checkpoints/synctrace_official_v3/best_seed42.pt \
   --out artifacts/synctrace.onnx --quantize --verify
 
 # Web demo. It refuses to produce predictions without a trained checkpoint
 # (or an ONNX graph plus its generated JSON metadata sidecar).
-SYNCTRACE_CHECKPOINT=experiments/checkpoints/synctrace_official_v2/best_seed42.pt \
+SYNCTRACE_CHECKPOINT=experiments/checkpoints/synctrace_official_v3/best_seed42.pt \
   python -m uvicorn src.demo.app:app --port 8000
 ```
 
@@ -82,8 +84,10 @@ Run the test suite with `PYTHONPATH=. pytest tests/` and lint with
 Training and diagnostic commands emit `METRIC`-formatted lines. Real-training
 checkpoints embed the resolved configuration, seed, validation metrics,
 authentic reference centroid, score type and validation-calibrated decision
-threshold. Training, evaluation, ONNX export and the demo all use the same
-continuous-severity score for detection.
+threshold, plus software/GPU and identity-split provenance. Manifold
+separation is optimized during training, and evaluation,
+ONNX export, attribution and the demo all use distance to that same authentic
+reference as the anomaly score.
 
 ## CI / automation
 

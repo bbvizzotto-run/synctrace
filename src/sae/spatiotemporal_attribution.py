@@ -221,10 +221,17 @@ class SpatiotemporalAttributionEngine:
         self._register_hook(self.get_target_layer(model))
 
         embedding = model.encode(audio, video)
-        # Explain the exact score used for the deployed verdict. The
-        # reference embedding remains in the checkpoint for provenance and
-        # optional manifold analyses, but is not the calibrated classifier.
-        anomaly = model.severity_head(embedding)
+        reference = reference_embedding.to(
+            device=embedding.device, dtype=embedding.dtype)
+        if reference.dim() == 1:
+            reference = reference.unsqueeze(0)
+        if reference.size(0) == 1:
+            reference = reference.expand_as(embedding)
+        if reference.shape != embedding.shape:
+            raise ValueError(
+                f"reference shape {tuple(reference.shape)} does not match "
+                f"embedding shape {tuple(embedding.shape)}")
+        anomaly = torch.nn.functional.pairwise_distance(embedding, reference)
 
         activation = self._activation.get("v")
         if activation is None:

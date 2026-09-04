@@ -10,7 +10,8 @@ CONTINUOUS severity label (0.0 .. 1.0), enabling:
 Manipulation modes:
   1. VISUAL: region-level identity-preserving replacement (donor face region
      blended into the source frame with severity-controlled alpha)
-  2. AUDIO:  cross-speaker audio swap with controlled temporal offset
+  2. AUDIO:  donor-audio blend with a controlled temporal offset. The
+     training dataset uses the source clip itself as donor by default.
 
 Backends: "opencv" (Haar cascade, fast, coarse) or "mediapipe" (478-landmark
 FaceMesh, precise region masks for lips / lower_face / full_face).
@@ -29,7 +30,8 @@ class ForgeryRecipe:
     """Describes one pseudo-forgery with controllable severity."""
     visual_severity: float = 0.0   # 0.0 = untouched, 1.0 = full region replaced
     audio_severity: float = 0.0    # 0.0 = original audio, 1.0 = swapped audio
-    audio_offset_ms: int = 0       # extra lip-sync jitter in ms (0..500)
+    audio_offset_ms: int = 0       # signed extra lip-sync jitter in ms
+    visual_offset_frames: int = 0  # temporal donor offset for facial regions
     region: str = "lips"           # "lips" | "lower_face" | "full_face"
     donor_video_path: str | None = None
     rng_seed: int | None = None
@@ -42,7 +44,7 @@ class ForgeryRecipe:
 @dataclass
 class GeneratedForgery:
     """Output of one generation step with automatic ground truth."""
-    frames: np.ndarray            # (T, H, W, 3) BGR
+    frames: np.ndarray            # (T, H, W, 3) RGB
     audio: np.ndarray             # raw waveform
     severity: float               # ground-truth combined severity
     visual_gt_masks: np.ndarray   # (T, H, W) bool — replaced pixels
@@ -106,7 +108,7 @@ class PseudoForgeryGenerator:
                 self._face_detector = cv2.CascadeClassifier(model)
             if self._face_detector.empty():
                 return None
-            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            gray = cv2.cvtColor(frame, cv2.COLOR_RGB2GRAY)
             faces = self._face_detector.detectMultiScale(
                 gray, scaleFactor=1.1, minNeighbors=5, minSize=(24, 24))
             if len(faces) == 0:
@@ -221,12 +223,9 @@ class PseudoForgeryGenerator:
         alpha = float(np.clip(recipe.audio_severity, 0.0, 1.0))
 
         shift = int(recipe.audio_offset_ms * sample_rate / 1000.0)
-        shifted = np.zeros_like(s)
-        if shift >= 0:
-            if shift < n:
-                shifted[shift:] = s[:n - shift]
-        elif -shift < n:
-            shifted[:shift] = s[-shift:]
+        # Circular displacement avoids a zero-padded edge that could become
+        # an unintended shortcut for the detector.
+        shifted = np.roll(s, shift)
         mixed = (1 - alpha) * a + alpha * shifted
         return mixed.astype(original_audio.dtype)
 
@@ -255,8 +254,12 @@ class PseudoForgeryGenerator:
         n_manip = max(1, int(t * manipulate_frames_ratio))
         manipulated = sorted(rng.sample(range(t), n_manip))
 
-        # pick donor frames cycling through the donor clip
-        donor_idx = [i % len(donor_frames) for i in range(t)]
+        # A non-zero offset creates an identity-preserving lip-motion
+        # mismatch when donor_frames come from the source clip itself.
+        donor_idx = [
+            (i + recipe.visual_offset_frames) % len(donor_frames)
+            for i in range(t)
+        ]
 
         for i in range(t):
             frame = src_frames[i].copy()

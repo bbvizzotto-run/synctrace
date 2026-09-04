@@ -38,6 +38,11 @@ def identity_disjoint_splits(
         "test": set(shuffled[n_train + n_val:]),
     }
     return {
-        name: [clip for speaker in speaker_ids for clip in grouped[speaker]]
+        name: [
+            clip
+            for speaker in sorted(speaker_ids)
+            for clip in sorted(
+                grouped[speaker], key=lambda item: str(item.video_path))
+        ]
         for name, speaker_ids in split_speakers.items()
     }

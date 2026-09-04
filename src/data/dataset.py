@@ -59,7 +59,9 @@ class SyncTraceDataset(Dataset):
                  max_duration_s: float = 3.2, mel_frames: int = 320,
                  cache_audio: bool = True, severity_values: tuple[float, ...] = (0.3, 0.6, 1.0),
                  regions: tuple[str, ...] = ("lips", "lower_face"),
-                 manipulate_frames_ratio: float = 0.6, seed: int = 42):
+                 manipulate_frames_ratio: float = 0.6, seed: int = 42,
+                 donor_strategy: str = "self_temporal",
+                 augment: bool = True):
         self.clips = clips
         self.generator = generator
         self.sample_rate = sample_rate
@@ -73,7 +75,23 @@ class SyncTraceDataset(Dataset):
         self.regions = regions
         self.manipulate_frames_ratio = manipulate_frames_ratio
         self.seed = seed
+        if donor_strategy not in {"self_temporal", "cross_identity"}:
+            raise ValueError(
+                "donor_strategy must be 'self_temporal' or 'cross_identity'")
+        self.donor_strategy = donor_strategy
+        self.augment = augment
+        self.epoch = 0
         self._audio_cache = {}
+
+    def set_epoch(self, epoch: int) -> None:
+        """Select a deterministic, epoch-specific pseudo-forgery recipe."""
+        if epoch < 0:
+            raise ValueError("epoch must be non-negative")
+        self.epoch = epoch
+
+    def set_augment(self, enabled: bool) -> None:
+        """Enable training views or deterministic raw evaluation views."""
+        self.augment = enabled
 
     @classmethod
     def from_config(cls, config: dict) -> "SyncTraceDataset":
@@ -102,7 +120,9 @@ class SyncTraceDataset(Dataset):
                    severity_values=tuple(generator_config["severities"]),
                    regions=tuple(generator_config["regions"]),
                    manipulate_frames_ratio=generator_config["manipulate_frames_ratio"],
-                   seed=generator_config["seed"])
+                   seed=generator_config["seed"],
+                   donor_strategy=generator_config.get(
+                       "donor_strategy", "self_temporal"))
 
     def _get_audio(self, clip: AVClip) -> np.ndarray:
         if self.cache_audio and clip.video_path in self._audio_cache:
@@ -114,10 +134,10 @@ class SyncTraceDataset(Dataset):
             self._audio_cache[clip.video_path] = audio
         return audio
 
-    def _augment(self, frames: np.ndarray, audio: np.ndarray):
+    def _augment(self, frames: np.ndarray, audio: np.ndarray, flip: bool):
         """Cheap authentic augmentation: random horizontal flip + time crop."""
         frames = frames.copy()
-        if np.random.random() > 0.5:
+        if self.augment and flip:
             frames = frames[:, :, ::-1].copy()
         audio = audio.copy()
         return frames, audio
@@ -127,43 +147,111 @@ class SyncTraceDataset(Dataset):
 
     def __getitem__(self, idx: int):
         clip = self.clips[idx]
+        recipe_seed = self.seed + self.epoch * len(self.clips) + idx
         frames = extract_frames(
             clip.video_path, max_frames=self.max_frames,
             max_duration_s=self.max_duration_s)
         audio = self._get_audio(clip)
 
         # anchor & positive: two authentic augmented views of the same clip
-        anchor_v, anchor_a = self._augment(frames, audio)
-        pos_v, pos_a = self._augment(frames, audio)
+        view_rng = random.Random(recipe_seed + 1_000_003)
+        anchor_flip = view_rng.random() > 0.5
+        anchor_v, anchor_a = self._augment(frames, audio, anchor_flip)
+        pos_v, pos_a = self._augment(frames, audio, not anchor_flip)
 
-        # negative: pseudo-forgery built against a DIFFERENT speaker's clip
+        # Prefer within-clip temporal perturbations. They preserve identity and
+        # stop the model from solving the task through speaker/timbre cues.
         candidates = [i for i, candidate in enumerate(self.clips)
                       if candidate.speaker_id != clip.speaker_id]
-        donor_idx = candidates[(idx + self.seed) % len(candidates)] if candidates else (idx + 1) % len(self.clips)
-        donor = self.clips[donor_idx]
-        donor_frames = extract_frames(
-            donor.video_path, max_frames=self.max_frames,
-            max_duration_s=self.max_duration_s)
-        donor_audio = self._get_audio(donor)
-
-        rng = random.Random(self.seed + idx)
-        severity = rng.choice(self.severity_values)
+        rng = random.Random(recipe_seed)
+        requested_severity = rng.choice(self.severity_values)
         mode = rng.choice(("visual", "audio", "joint"))
+        temporal_direction = rng.choice((-1, 1))
+        if self.donor_strategy == "cross_identity" and candidates:
+            donor = self.clips[candidates[recipe_seed % len(candidates)]]
+            donor_frames = extract_frames(
+                donor.video_path, max_frames=self.max_frames,
+                max_duration_s=self.max_duration_s)
+            donor_audio = self._get_audio(donor)
+            visual_offset_frames = 0
+        else:
+            donor = clip
+            donor_frames = frames
+            donor_audio = audio
+            visual_offset_frames = max(
+                1, round(requested_severity * max(1, self.max_frames // 4)))
+            visual_offset_frames *= temporal_direction
         # Keep the requested value as the combined target. Joint recipes split
         # it equally instead of accidentally doubling/capping the label.
-        visual_severity = severity if mode == "visual" else (
-            severity / 2 if mode == "joint" else 0.0)
-        audio_severity = severity if mode == "audio" else (
-            severity / 2 if mode == "joint" else 0.0)
+        visual_severity = requested_severity if mode == "visual" else (
+            requested_severity / 2 if mode == "joint" else 0.0)
+        audio_severity = requested_severity if mode == "audio" else (
+            requested_severity / 2 if mode == "joint" else 0.0)
         recipe = ForgeryRecipe(
             visual_severity=visual_severity, audio_severity=audio_severity,
-            audio_offset_ms=int(80 + 220 * severity) if audio_severity else 0,
+            audio_offset_ms=(
+                temporal_direction * int(80 + 220 * requested_severity)
+                if audio_severity else 0),
+            visual_offset_frames=(
+                visual_offset_frames if visual_severity else 0),
             region=rng.choice(self.regions), donor_video_path=str(donor.video_path),
-            rng_seed=self.seed + idx,
+            rng_seed=recipe_seed,
         )
         forgery = self.generator.generate(
             frames, audio, donor_frames, donor_audio,
             self.sample_rate, recipe, self.manipulate_frames_ratio)
+        visual_applied = bool(forgery.visual_gt_masks.any())
+        if recipe.visual_severity > 0.0 and not visual_applied:
+            # A missed face must never create a mislabeled, unchanged
+            # negative. Preserve the requested severity with an audio-only
+            # fallback and record that fact for campaign diagnostics.
+            mode = f"{mode}_audio_fallback"
+            recipe = ForgeryRecipe(
+                visual_severity=0.0,
+                audio_severity=requested_severity,
+                audio_offset_ms=(
+                    temporal_direction * int(80 + 220 * requested_severity)),
+                region=recipe.region,
+                donor_video_path=str(donor.video_path),
+                rng_seed=recipe_seed,
+            )
+            forgery = self.generator.generate(
+                frames, audio, donor_frames, donor_audio,
+                self.sample_rate, recipe, self.manipulate_frames_ratio)
+
+        changed = bool(
+            np.any(forgery.frames != frames) or
+            not np.allclose(forgery.audio, audio, rtol=0.0, atol=1e-7))
+        if not changed:
+            if not candidates:
+                raise RuntimeError(
+                    f"could not create an effective pseudo-forgery for {clip.video_path}")
+            # Exceptional rescue for silent/static clips. This path is
+            # measured separately because it may reintroduce identity cues.
+            rescue = self.clips[candidates[recipe_seed % len(candidates)]]
+            rescue_audio = self._get_audio(rescue)
+            mode = f"{mode}_cross_identity_fallback"
+            recipe = ForgeryRecipe(
+                visual_severity=0.0,
+                audio_severity=requested_severity,
+                audio_offset_ms=(
+                    temporal_direction * int(80 + 220 * requested_severity)),
+                region=recipe.region,
+                donor_video_path=str(rescue.video_path),
+                rng_seed=recipe_seed,
+            )
+            forgery = self.generator.generate(
+                frames, audio, frames, rescue_audio,
+                self.sample_rate, recipe, self.manipulate_frames_ratio)
+            changed = not np.allclose(
+                forgery.audio, audio, rtol=0.0, atol=1e-7)
+            if not changed:
+                raise RuntimeError(
+                    f"pseudo-forgery rescue was ineffective for {clip.video_path}")
+
+        # Report the final recipe, not a visual attempt that was replaced by
+        # one of the explicit audio fallbacks above.
+        visual_applied = bool(forgery.visual_gt_masks.any())
 
         attribution_gt = np.zeros((self.max_frames, 7), dtype=np.float32)
         if recipe.visual_severity > 0:
@@ -183,6 +271,18 @@ class SyncTraceDataset(Dataset):
             "neg_a": torch.from_numpy(fit_mel_length(
                 _mel_spectrogram(forgery.audio, self.sample_rate), self.mel_frames)).float(),
             "severity": torch.tensor(forgery.severity, dtype=torch.float32),
+            "requested_severity": torch.tensor(
+                requested_severity, dtype=torch.float32),
+            "manipulation_mode": mode,
+            "donor_strategy": (
+                "cross_identity_fallback" if "cross_identity_fallback" in mode
+                else self.donor_strategy),
+            "visual_offset_frames": torch.tensor(
+                recipe.visual_offset_frames, dtype=torch.int64),
+            "audio_offset_ms": torch.tensor(
+                recipe.audio_offset_ms, dtype=torch.int64),
+            "visual_applied": torch.tensor(visual_applied),
+            "manipulation_effective": torch.tensor(changed),
             "temporal_gt": torch.from_numpy(forgery.temporal_gt).float(),
             "visual_gt": torch.from_numpy(forgery.visual_gt_masks).float(),
             "attribution_gt": torch.from_numpy(attribution_gt),

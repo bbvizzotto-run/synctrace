@@ -13,6 +13,8 @@ contrastive:
   base_margin: 0.3
   max_margin: 1.2
   severity_weight: 0.5
+  manifold_weight: 1.0
+  compactness_weight: 0.25
 
 training:
   epochs: 50
@@ -32,6 +34,7 @@ data:
   generator:
     backend: mediapipe              # opencv | mediapipe
     seed: 42
+    donor_strategy: self_temporal   # preserves identity; shifts A/V in time
     severities: [0.0, 0.3, 0.6, 1.0]
     regions: [lips, lower_face]
     manipulate_frames_ratio: 0.6

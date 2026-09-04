@@ -4,8 +4,8 @@ SyncTrace — ONNX export for edge deployment
 Exports the SyncTrace inference pipeline as ONNX, suitable for ONNX Runtime
 (CPU edge, x86/ARM) or Mobile runtime (CoreML/Core ML via conversion).
 
-Exported graph: inference-only wrapper (encoder + projector + severity head)
-that maps (audio mel, video frames) -> (anomaly_score,
+Exported graph: inference-only wrapper (encoder + projector + severity head
++ anomaly distance) that maps (audio mel, video frames) -> (anomaly_score,
 severity_pred, normalized_embedding). No training artifacts (dropout,
 contrastive heads) in the graph.
 
@@ -67,13 +67,18 @@ class _ExportSyncEncoder(torch.nn.Module):
     frame weights itself.
     """
 
-    def __init__(self, audio_stem, video_stem, mamba_blocks,
-                 audio_pool, attention, fuse):
+    def __init__(self, audio_stem, video_stem, audio_projection,
+                 video_projection, cross_modal_fusion, fusion_gate,
+                 mamba_blocks, mamba_gates, attention, fuse):
         super().__init__()
         self.audio_stem = audio_stem
         self.video_stem = video_stem
+        self.audio_projection = audio_projection
+        self.video_projection = video_projection
+        self.cross_modal_fusion = cross_modal_fusion
+        self.fusion_gate = fusion_gate
         self.mamba_blocks = mamba_blocks
-        self.audio_pool = audio_pool
+        self.mamba_gates = mamba_gates
         self.attention = _FixedSparseAttention(
             attention.attn.embed_dim, num_heads=attention.attn.num_heads)
         self.fuse = fuse
@@ -83,13 +88,27 @@ class _ExportSyncEncoder(torch.nn.Module):
             for k, v in attention.state_dict().items()})
 
     def forward(self, audio, video):
-        a = self.audio_stem(audio)
-        for block in self.mamba_blocks:
-            a = block(a)
-        a = self.audio_pool(a.transpose(1, 2)).squeeze(-1)
-        v = self.video_stem(video)
-        v = self.attention(v)
-        return self.fuse(torch.cat([a, v], dim=-1))
+        audio_tokens = self.audio_stem(audio)
+        video_tokens = self.video_stem(video)
+        audio_tokens = F.interpolate(
+            audio_tokens.transpose(1, 2), size=video_tokens.size(1),
+            mode="linear", align_corners=False).transpose(1, 2)
+        audio_tokens = self.audio_projection(audio_tokens)
+        video_tokens = self.video_projection(video_tokens)
+        interaction = self.cross_modal_fusion(torch.cat([
+            audio_tokens, video_tokens,
+            (audio_tokens - video_tokens).abs(),
+            audio_tokens * video_tokens,
+        ], dim=-1))
+        gate = self.fusion_gate(torch.cat([
+            audio_tokens, video_tokens], dim=-1))
+        joint = gate * interaction + (1.0 - gate) * 0.5 * (
+            audio_tokens + video_tokens)
+        for block, gate_layer in zip(self.mamba_blocks, self.mamba_gates):
+            transformed = block(joint)
+            joint = joint + torch.sigmoid(gate_layer(joint)) * (
+                transformed - joint)
+        return self.fuse(self.attention(joint))
 
 
 class InferenceWrapper(torch.nn.Module):
@@ -111,7 +130,9 @@ class InferenceWrapper(torch.nn.Module):
             # build the export-safe encoder with dense (static-shape) attention
             self.encoder = _ExportSyncEncoder(
                 encoder.audio_stem, encoder.video_stem,
-                encoder.mamba_blocks, encoder.audio_pool,
+                encoder.audio_projection, encoder.video_projection,
+                encoder.cross_modal_fusion, encoder.fusion_gate,
+                encoder.mamba_blocks, encoder.mamba_gates,
                 encoder.attention, encoder.fuse)
         else:
             self.encoder = encoder
@@ -126,10 +147,8 @@ class InferenceWrapper(torch.nn.Module):
         fused = self.encoder(audio, video)          # (B, embed)
         z = F.normalize(self.projector(fused), dim=-1)  # (B, proj)
         severity_pred = self.severity_head(z)           # (B,)
-        # Detection and continuous severity deliberately share the trained,
-        # validation-calibrated score. Keep a distinct tensor for stable ONNX
-        # output naming.
-        anomaly_score = severity_pred.clone()
+        anomaly_score = F.pairwise_distance(
+            z, self.reference.unsqueeze(0).expand_as(z))
         return anomaly_score, severity_pred, z
 
 
@@ -253,7 +272,7 @@ def main() -> None:
     missing = required.difference(state)
     if missing:
         p.error(f"checkpoint missing keys: {', '.join(sorted(missing))}")
-    if state["score_type"] != "severity_head_v1":
+    if state["score_type"] != "authentic_centroid_l2_v2":
         p.error(f"unsupported checkpoint score type: {state['score_type']}")
     cfg = state["config"]
     mcfg = cfg.get("model", {})
@@ -272,6 +291,8 @@ def main() -> None:
         base_margin=contrastive.get("base_margin", 0.3),
         max_margin=contrastive.get("max_margin", 1.2),
         severity_weight=contrastive.get("severity_weight", 0.5),
+        manifold_weight=contrastive.get("manifold_weight", 1.0),
+        compactness_weight=contrastive.get("compactness_weight", 0.1),
     )
     cml.load_state_dict(state["model"])
 

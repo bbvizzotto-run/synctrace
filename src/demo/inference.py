@@ -45,7 +45,7 @@ def extract_inputs(video_path: str | Path):
     video_path = Path(video_path)
     raw_audio = extract_audio(video_path, SAMPLE_RATE, MAX_AUDIO_SAMPLES)
     frames = extract_frames(
-        video_path, MAX_FRAMES, max_duration_s=MAX_AUDIO_S)  # (16,112,112,3) BGR
+        video_path, MAX_FRAMES, max_duration_s=MAX_AUDIO_S)  # (16,112,112,3) RGB
     mel = fit_mel_length(_mel_spectrogram(raw_audio, SAMPLE_RATE), 320)
     video = frames.transpose(0, 3, 1, 2).astype(np.float32) / 255.0
     return torch.from_numpy(np.ascontiguousarray(mel)).float(), \
@@ -99,8 +99,10 @@ class SyncTraceDemo:
 
         with torch.no_grad():
             embedding = self.cml.encode(audio, video)
+            reference = self._reference.unsqueeze(0).expand_as(embedding)
+            anomaly = float(torch.nn.functional.pairwise_distance(
+                embedding, reference)[0])
             severity = float(self.cml.severity_head(embedding)[0].clamp(0, 1))
-            anomaly = severity
 
         heatmaps = []
         audio.requires_grad_(True)

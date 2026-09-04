@@ -14,7 +14,6 @@ Region definitions (MediaPipe FaceMesh landmark indices, canonical tess):
 
 from dataclasses import dataclass
 
-import cv2
 import numpy as np
 
 # ---------------------------------------------------------------------------
@@ -72,8 +71,7 @@ class FaceMeshDetector:
     def detect(self, frame: np.ndarray) -> FaceRegionBox:
         """Detects the dominant face and returns region boxes in pixels."""
         h, w = frame.shape[:2]
-        results = self.face_mesh.process(cv2.cvtColor(
-            frame, cv2.COLOR_BGR2RGB))
+        results = self.face_mesh.process(frame)
         if not results.multi_face_landmarks:
             return None
 

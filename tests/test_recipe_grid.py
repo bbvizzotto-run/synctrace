@@ -25,7 +25,8 @@ def test_dataset_synthetic_sample_shape(tmp_path, monkeypatch):
 
     monkeypatch.setattr(
         "src.data.dataset.extract_audio",
-        lambda *_args, **_kwargs: np.zeros(16000 * 8, dtype=np.float32),
+        lambda *_args, **_kwargs: np.linspace(
+            -1.0, 1.0, 16000 * 8, dtype=np.float32),
     )
 
     video_path = tmp_path / "stub.mp4"

@@ -11,6 +11,12 @@ def test_eer_perfect_separation():
     assert eer_from_scores(pos, neg) < 1e-9
 
 
+def test_eer_reports_error_rate_not_crossing_gap():
+    pos = [torch.tensor([0.1, 0.2, 0.3, 0.4])]
+    neg = [torch.tensor([0.1, 0.2, 0.3, 0.4])]
+    assert eer_from_scores(pos, neg) == 0.5
+
+
 def test_auroc_perfect():
     pos = [torch.tensor([0.9, 0.8])]
     neg = [torch.tensor([0.2, 0.1])]

@@ -31,7 +31,7 @@ _demo_info: dict = {}
 
 DEFAULT_ONNX = Path("artifacts/synctrace_int8.onnx")
 DEFAULT_CHECKPOINT = Path(
-    "experiments/checkpoints/synctrace_official_v2/best_seed42.pt")
+    "experiments/checkpoints/synctrace_official_v3/best_seed42.pt")
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 
 
@@ -46,7 +46,7 @@ def _make_demo():
             if not metadata_path.exists():
                 raise FileNotFoundError(f"missing ONNX metadata: {metadata_path}")
             metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-            if metadata.get("score_type") != "severity_head_v1":
+            if metadata.get("score_type") != "authentic_centroid_l2_v2":
                 raise ValueError("ONNX metadata has an unsupported score type")
             _demo = OnnxSyncTraceDemo(
                 onnx_path, decision_threshold=metadata["decision_threshold"])
@@ -85,7 +85,7 @@ def _make_demo():
         missing = required.difference(state)
         if missing:
             raise ValueError(f"checkpoint missing keys: {', '.join(sorted(missing))}")
-        if state["score_type"] != "severity_head_v1":
+        if state["score_type"] != "authentic_centroid_l2_v2":
             raise ValueError(f"unsupported checkpoint score type: {state['score_type']}")
         cfg = state["config"]
         model_cfg = cfg["model"]
@@ -105,6 +105,8 @@ def _make_demo():
             base_margin=contrastive["base_margin"],
             max_margin=contrastive["max_margin"],
             severity_weight=contrastive["severity_weight"],
+            manifold_weight=contrastive.get("manifold_weight", 1.0),
+            compactness_weight=contrastive.get("compactness_weight", 0.1),
         )
         decoder = AttributionDecoder(
             projection_dim, num_frames=model_cfg.get("num_frames", 16))

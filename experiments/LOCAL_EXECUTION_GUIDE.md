@@ -48,15 +48,32 @@ python -m src.engine.train --config config/train.yaml --epochs 1 --device cpu
 No Windows PowerShell, defina `$env:PYTHONPATH = "."` antes do `pytest`, ou
 execute `python -m pytest tests/ -q` a partir da raiz do repositório.
 
-## 3. Treinamento oficial
+## 3. Auditoria das pseudo-falsificações
+
+Antes de treinar, valide 30 amostras de validação de um subconjunto com 100
+identidades:
+
+```bash
+python scripts/audit_pseudo_forgeries.py \
+  --config config/campaign_local.yaml \
+  --benchmark fakeavceleb --data-root "$PWD/FakeAV" \
+  --max-clips 100 --max-samples 30 --seed 42
+```
+
+O comando deve terminar com `effective_rate=1.0000`, MAE de rótulo zero no
+JSON e uma taxa pequena de fallback entre identidades. O fallback visual para
+áudio é esperado quando o FaceMesh não localiza uma face e fica registrado;
+um fallback entre identidades elevado exige revisar os clipes antes do treino.
+
+## 4. Treinamento oficial
 
 Use somente uma raiz de dataset autorizada. O argumento `--data-root` é
 obrigatório para ativar treinamento real; sem ele, `train.py` executa apenas o
 smoke test sintético.
 
 A raiz pode apontar diretamente para `FakeAVCeleb_v1.2` ou para sua pasta pai
-`FakeAV`; o loader detecta ambas. Antes da campanha completa, faça um piloto
-determinístico com 12 identidades, uma época e saídas isoladas:
+`FakeAV`; o loader detecta ambas. Antes da campanha completa, faça o teste
+funcional com 12 identidades, uma época e saídas isoladas:
 
 ```bash
 python -m src.engine.train --config config/campaign_local.yaml \
@@ -64,9 +81,22 @@ python -m src.engine.train --config config/campaign_local.yaml \
   --max-clips 12 --epochs 1 --seed 42 --device cuda
 ```
 
-O piloto grava o checkpoint em
-`experiments/checkpoints/synctrace_local_rtx5070ti_scorev1_pilot12/`. Se terminar sem
-erro, execute a campanha completa sem `--max-clips` e sem `--epochs 1`:
+O teste grava o checkpoint em
+`experiments/checkpoints/synctrace_local_rtx5070ti_manifoldv2_pilot12/`.
+Depois, faça o piloto metodológico com 100 identidades e 10 épocas:
+
+```bash
+python -m src.engine.train --config config/campaign_local.yaml \
+  --benchmark fakeavceleb --data-root "$PWD/FakeAV" \
+  --max-clips 100 --epochs 10 --seed 42 --device cuda
+```
+
+No YAML, confirme: perdas finitas, `ineffective_manipulation_rate: 0`, média
+do escore pseudo maior que a média real e AUROC de calibração acima do acaso.
+Se a direção do escore estiver invertida ou sem separação, não inicie as três
+execuções completas.
+
+Com o piloto aprovado, execute sem `--max-clips` e sem `--epochs`:
 
 ```bash
 python -m src.engine.train --config config/campaign_local.yaml \
@@ -75,14 +105,15 @@ python -m src.engine.train --config config/campaign_local.yaml \
 ```
 
 Repita com `--seed 52` e `--seed 62`. Os checkpoints calibrados serão gravados
-em `experiments/checkpoints/synctrace_local_rtx5070ti_scorev1/` e conterão o centróide
+em `experiments/checkpoints/synctrace_local_rtx5070ti_manifoldv2/` e conterão o centróide
 autêntico, o tipo de escore, o limiar escolhido exclusivamente na validação e
-os pesos do SAE. O escore implantado é o regressor de severidade treinado com
-alvo zero para clips autênticos e alvo contínuo para pseudo-falsificações.
+os pesos do SAE. O escore de detecção é a distância ao centróide autêntico,
+explicitamente otimizada pela perda de compactação e separação do manifold. O
+regressor permanece uma saída contínua complementar.
 
-Não reutilize checkpoints sem o campo `score_type: severity_head_v1`: eles
-foram produzidos pela calibração antiga baseada em distância ao centróide e
-são recusados pela avaliação, exportação e demonstração atuais.
+Não reutilize checkpoints sem o campo
+`score_type: authentic_centroid_l2_v2`: versões anteriores não alinham
+treinamento, calibração e inferência e são recusadas pelas ferramentas atuais.
 
 Para AV-LipSync-TIMIT, altere apenas o loader e a raiz:
 
@@ -96,7 +127,7 @@ O `batch_size` inicial é 8. Se ocorrer falta de memória, reduza para 4 no YAML
 e registre a alteração. Se houver folga consistente de VRAM, teste 12 ou 16
 antes de iniciar todas as sementes.
 
-## 4. Ablações
+## 5. Ablações
 
 As opções implementadas são `full`, `fixed_severity`, `no_mamba`,
 `dense_attention` e `no_sae`. Cada ablação usa um diretório de checkpoint
@@ -111,25 +142,50 @@ python -m src.engine.train --config config/campaign_local.yaml \
 Repita a matriz planejada de sementes para cada ablação. Não misture execuções
 com configurações diferentes ao calcular média e desvio padrão.
 
-## 5. Avaliação auditável
+## 6. Avaliação auditável
 
-Copie `experiments/test_manifest_template.csv`, preencha os caminhos relativos,
-rótulos, identidades e fontes e execute:
+Gere automaticamente um manifesto sem vazamento a partir do checkpoint e do
+`meta_data.csv`:
+
+```bash
+python scripts/build_fakeavceleb_manifest.py \
+  --data-root "$PWD/FakeAV" \
+  --checkpoint experiments/checkpoints/synctrace_local_rtx5070ti_manifoldv2/best_seed42.pt \
+  --output experiments/manifests/fakeavceleb_seed42.csv
+```
+
+O construtor inclui uma falsificação somente se origem e todos os alvos forem
+identidades de teste. Em seguida, execute:
 
 ```bash
 python -m src.engine.evaluate --config config/campaign_local.yaml \
-  --data-root /caminho/para/fakeavceleb \
-  --test-manifest experiments/test_manifest.csv \
-  --checkpoint experiments/checkpoints/synctrace_local_rtx5070ti_scorev1/best_seed42.pt \
+  --data-root "$PWD/FakeAV" \
+  --test-manifest experiments/manifests/fakeavceleb_seed42.csv \
+  --checkpoint experiments/checkpoints/synctrace_local_rtx5070ti_manifoldv2/best_seed42.pt \
   --seed 42 --device cuda \
   --output experiments/reports/fakeavceleb_seed42.json
 ```
 
-## 6. Exportação e demo
+Repita treinamento, manifesto e avaliação para 52 e 62. Agregue somente os
+três relatórios da mesma configuração:
+
+```bash
+python scripts/summarize_campaign.py \
+  experiments/reports/fakeavceleb_seed42.json \
+  experiments/reports/fakeavceleb_seed52.json \
+  experiments/reports/fakeavceleb_seed62.json \
+  --output experiments/reports/fakeavceleb_summary.json
+```
+
+Cada relatório conserva as predições por clipe para análise de erros e
+subgrupos. O resumo calcula média, desvio-padrão amostral e IC95% entre
+sementes.
+
+## 7. Exportação e demo
 
 ```bash
 python -m src.export.export_onnx \
-  --ckpt experiments/checkpoints/synctrace_local_rtx5070ti_scorev1/best_seed42.pt \
+  --ckpt experiments/checkpoints/synctrace_local_rtx5070ti_manifoldv2/best_seed42.pt \
   --out artifacts/synctrace.onnx --quantize --verify
 
 # Linux

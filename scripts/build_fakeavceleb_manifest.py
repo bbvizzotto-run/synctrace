@@ -1,0 +1,134 @@
+"""Build a leakage-safe FakeAVCeleb test manifest from checkpoint splits."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+from pathlib import Path
+
+import torch
+
+
+def _release_root(root: Path) -> Path:
+    candidates = (root, root / "FakeAVCeleb_v1.2")
+    for candidate in candidates:
+        if (candidate / "meta_data.csv").is_file():
+            return candidate
+    rendered = ", ".join(str(candidate) for candidate in candidates)
+    raise FileNotFoundError(f"FakeAVCeleb meta_data.csv not found under: {rendered}")
+
+
+def _identity_ids(row: dict[str, str]) -> list[str]:
+    return [
+        value.strip()
+        for key in ("source", "target1", "target2")
+        if (value := (row.get(key) or "").strip()) and value != "-"
+    ]
+
+
+def _video_path(release: Path, row: dict[str, str]) -> Path:
+    """Resolve the v1.2 CSV's split directory/filename representation."""
+    filename = (row.get("path") or "").strip()
+    directory = (row.get("") or "").strip()
+    if not directory:
+        # Some corrected metadata releases omit the unnamed trailing column.
+        directory = "/".join(filter(None, (
+            row.get("type"), row.get("race"), row.get("gender"),
+            row.get("source"))))
+    normalized = directory.replace("\\", "/").strip("/")
+    for prefix in ("FakeAVCeleb_v1.2/", "FakeAVCeleb/"):
+        if normalized.startswith(prefix):
+            normalized = normalized[len(prefix):]
+            break
+    return release / normalized / filename
+
+
+def build_manifest(
+    data_root: Path, checkpoint_path: Path, output_path: Path,
+) -> dict[str, int]:
+    """Write all available rows restricted to the checkpoint's test IDs."""
+    root = data_root.resolve()
+    release = _release_root(root)
+    checkpoint = torch.load(
+        checkpoint_path, map_location="cpu", weights_only=True)
+    try:
+        test_ids = set(
+            checkpoint["data_split"]["splits"]["test"]["identities"])
+    except KeyError as exc:
+        raise ValueError(
+            "checkpoint lacks auditable identity-disjoint split provenance") from exc
+    if not test_ids:
+        raise ValueError("checkpoint test split contains no identities")
+
+    rows = []
+    missing = []
+    metadata_path = release / "meta_data.csv"
+    with metadata_path.open(newline="", encoding="utf-8-sig") as stream:
+        for metadata in csv.DictReader(stream):
+            identities = _identity_ids(metadata)
+            if not identities or not set(identities).issubset(test_ids):
+                continue
+            video = _video_path(release, metadata).resolve()
+            if not video.is_relative_to(root) or not video.is_file():
+                missing.append(video)
+                continue
+            label = "real" if (
+                metadata.get("method", "").lower() == "real" or
+                metadata.get("type") == "RealVideo-RealAudio"
+            ) else "fake"
+            rows.append({
+                "relative_path": video.relative_to(root).as_posix(),
+                "label": label,
+                "speaker_id": identities[0],
+                "identity_ids": ";".join(identities),
+                "source": ":".join(filter(None, (
+                    metadata.get("method", ""), metadata.get("type", "")))),
+                "race": metadata.get("race", ""),
+                "gender": metadata.get("gender", ""),
+                "method": metadata.get("method", ""),
+                "type": metadata.get("type", ""),
+            })
+
+    if missing:
+        examples = "\n  - ".join(str(path) for path in missing[:5])
+        raise FileNotFoundError(
+            f"{len(missing)} metadata-selected videos are missing; examples:\n"
+            f"  - {examples}")
+    rows.sort(key=lambda row: (row["label"], row["relative_path"]))
+    real_count = sum(row["label"] == "real" for row in rows)
+    fake_count = len(rows) - real_count
+    if not real_count or not fake_count:
+        raise ValueError(
+            "held-out manifest must contain both authentic and fake videos; "
+            f"found real={real_count}, fake={fake_count}")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fieldnames = (
+        "relative_path", "label", "speaker_id", "identity_ids", "source",
+        "race", "gender", "method", "type")
+    with output_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+    return {
+        "real": real_count,
+        "fake": fake_count,
+        "test_identities": len(test_ids),
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--data-root", required=True)
+    parser.add_argument("--checkpoint", required=True)
+    parser.add_argument("--output", required=True)
+    args = parser.parse_args()
+    counts = build_manifest(
+        Path(args.data_root), Path(args.checkpoint), Path(args.output))
+    print(
+        "METRIC manifest_real={real} manifest_fake={fake} "
+        "test_identities={test_identities}".format(**counts))
+    print(f"METRIC manifest={args.output}")
+
+
+if __name__ == "__main__":
+    main()
