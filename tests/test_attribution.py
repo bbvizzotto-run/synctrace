@@ -71,6 +71,24 @@ def test_decoder_forward_shape():
     assert loss is not None and loss.dim() == 0
 
 
+def test_decoder_can_emit_negative_logits_and_train_sparse_targets():
+    dec = AttributionDecoder(embed_dim=4, num_frames=2, num_regions=1,
+                             num_bands=1)
+    with torch.no_grad():
+        dec.head.weight.zero_()
+        dec.head.bias.fill_(-1.0)
+    x = torch.ones(2, 4)
+    gt = torch.zeros(2, 2, 2)
+    gt[0, 0, 0] = 1.0
+
+    logits, loss = dec(x, gt)
+
+    assert (logits < 0).all()
+    assert torch.isfinite(loss)
+    loss.backward()
+    assert dec.head.weight.grad is not None
+
+
 def test_attribution_map_with_gt():
     """End-to-end SAE attribution using a real CML + SyncEncoder pipeline."""
     from src.cml.contrastive_misalignment_learner import ContrastiveMisalignmentLearner

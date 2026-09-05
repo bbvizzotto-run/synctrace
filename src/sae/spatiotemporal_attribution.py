@@ -64,26 +64,62 @@ class AttributionDecoder(nn.Module):
     """
 
     def __init__(self, embed_dim: int, num_frames: int = 16,
-                 num_regions: int = 3, num_bands: int = 4):
+                 num_regions: int = 3, num_bands: int = 4,
+                 iou_weight: float = 0.5,
+                 positive_weight_cap: float = 10.0):
         super().__init__()
+        if iou_weight < 0.0:
+            raise ValueError("iou_weight must be non-negative")
+        if positive_weight_cap < 1.0:
+            raise ValueError("positive_weight_cap must be at least 1")
         self.num_frames = num_frames
         self.num_regions = num_regions
         self.num_bands = num_bands
+        self.iou_weight = iou_weight
+        self.positive_weight_cap = positive_weight_cap
         channels = num_regions + num_bands
-        self.head = nn.Sequential(
-            nn.Linear(embed_dim, channels * num_frames),
-            nn.ReLU(),
-        )
-        self.criterion = nn.BCEWithLogitsLoss()
+        # This layer must emit unrestricted logits. A ReLU here would force
+        # every probability to be >= 0.5 and make negative regions impossible
+        # to learn.
+        self.head = nn.Linear(embed_dim, channels * num_frames)
 
     def forward(self, delta_embedding: torch.Tensor, gt: torch.Tensor = None):
         """delta_embedding: (B, embed_dim) anomaly direction.
 
-        Returns logits (B, T, R+Bands) and, optionally, BCE loss vs GT.
+        Returns logits (B, T, R+Bands) and, optionally, a class-balanced
+        BCE + soft-IoU loss vs GT.
         """
         logits = self.head(delta_embedding).view(
             delta_embedding.size(0), self.num_frames, -1)
-        loss = self.criterion(logits, gt) if gt is not None else None
+        loss = None
+        if gt is not None:
+            if gt.shape != logits.shape:
+                raise ValueError(
+                    f"ground truth shape {tuple(gt.shape)} does not match "
+                    f"logits shape {tuple(logits.shape)}")
+            gt = gt.to(device=logits.device, dtype=logits.dtype)
+            positives = gt.sum(dim=(0, 1))
+            observations = gt.size(0) * gt.size(1)
+            negatives = observations - positives
+            positive_weight = (
+                negatives / positives.clamp_min(1.0)
+            ).clamp(min=1.0, max=self.positive_weight_cap).detach()
+            bce = nnF.binary_cross_entropy_with_logits(
+                logits, gt, pos_weight=positive_weight)
+
+            probabilities = logits.sigmoid()
+            intersection = (probabilities * gt).sum(dim=(0, 1))
+            union = (probabilities + gt - probabilities * gt).sum(
+                dim=(0, 1))
+            represented_channels = positives > 0
+            if represented_channels.any():
+                soft_iou = (
+                    intersection[represented_channels] + 1e-6
+                ) / (union[represented_channels] + 1e-6)
+                iou_loss = 1.0 - soft_iou.mean()
+            else:
+                iou_loss = logits.sum() * 0.0
+            loss = bce + self.iou_weight * iou_loss
         return logits, loss
 
 
