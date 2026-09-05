@@ -174,6 +174,7 @@ def _batch_metrics(
     optimizer: torch.optim.Optimizer | None = None,
     scaler=None,
     mixed_precision: bool = False,
+    gradient_clip_norm: float | None = None,
 ) -> dict[str, float]:
     tensor_batch = {key: value.to(device) for key, value in batch.items() if isinstance(value, torch.Tensor)}
     training = optimizer is not None
@@ -192,14 +193,49 @@ def _batch_metrics(
             output["anomaly_direction"].detach(), tensor_batch["attribution_gt"]
         )
         loss = output["loss"] + attribution_weight * attribution_loss
+        if not torch.isfinite(loss):
+            components = {
+                key: float(value.detach())
+                for key, value in output.items()
+                if (
+                    key.startswith("loss_")
+                    and isinstance(value, torch.Tensor)
+                    and value.numel() == 1
+                )
+            }
+            components["attribution_loss"] = float(attribution_loss.detach())
+            raise FloatingPointError(
+                f"non-finite objective detected: {components}"
+            )
         if training:
             optimizer.zero_grad(set_to_none=True)
             if scaler is not None and scaler.is_enabled():
                 scaler.scale(loss).backward()
+                scaler.unscale_(optimizer)
+                if gradient_clip_norm is not None:
+                    torch.nn.utils.clip_grad_norm_(
+                        [
+                            parameter
+                            for group in optimizer.param_groups
+                            for parameter in group["params"]
+                        ],
+                        max_norm=gradient_clip_norm,
+                        error_if_nonfinite=True,
+                    )
                 scaler.step(optimizer)
                 scaler.update()
             else:
                 loss.backward()
+                if gradient_clip_norm is not None:
+                    torch.nn.utils.clip_grad_norm_(
+                        [
+                            parameter
+                            for group in optimizer.param_groups
+                            for parameter in group["params"]
+                        ],
+                        max_norm=gradient_clip_norm,
+                        error_if_nonfinite=True,
+                    )
                 optimizer.step()
     modes = batch.get("manipulation_mode", [])
     batch_count = max(1, len(modes))
@@ -358,6 +394,9 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
     history = []
     attribution_weight = config["contrastive"].get("attribution_weight", 0.0)
     mixed_precision = bool(train_config.get("mixed_precision", False))
+    gradient_clip_norm = train_config.get("gradient_clip_norm", 1.0)
+    if gradient_clip_norm is not None and gradient_clip_norm <= 0.0:
+        raise ValueError("training.gradient_clip_norm must be positive or null")
     scaler = torch.amp.GradScaler(
         device.type, enabled=mixed_precision and device.type == "cuda")
     checkpoint_path = checkpoint_dir / f"best_seed{seed}.pt"
@@ -368,7 +407,8 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
         attrib.train()
         train_metrics = _mean_metrics([
             _batch_metrics(model, attrib, batch, device, attribution_weight, optimizer,
-                           scaler=scaler, mixed_precision=mixed_precision)
+                           scaler=scaler, mixed_precision=mixed_precision,
+                           gradient_clip_norm=gradient_clip_norm)
             for batch in loaders["train"]
         ])
         model.eval()

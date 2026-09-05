@@ -28,7 +28,8 @@ training:
   weight_decay: 0.0001
   num_workers: 4
   device: cuda
-  mixed_precision: true
+  mixed_precision: false
+  gradient_clip_norm: 1.0
   checkpoint_metric: val_contrastive_loss
 data:
   benchmark: fakeavceleb
