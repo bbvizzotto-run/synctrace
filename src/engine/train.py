@@ -3,7 +3,8 @@
 Without ``--data-root`` this module intentionally performs a synthetic smoke
 run. With a root of an approved dataset it creates identity-disjoint splits,
 trains on authentic clips plus on-the-fly pseudo-forgeries, and selects a
-checkpoint using validation loss only. Smoke metrics are never benchmark data.
+checkpoint using the configured validation detection objective. Smoke metrics
+are never benchmark data.
 """
 
 from __future__ import annotations
@@ -185,7 +186,11 @@ def _batch_metrics(
             tensor_batch["pos_a"], tensor_batch["pos_v"],
             tensor_batch["neg_a"], tensor_batch["neg_v"], tensor_batch["severity"],
         )
-        _, attribution_loss = attrib(output["anomaly_direction"], tensor_batch["attribution_gt"])
+        # SAE is a post-hoc explainer: train the decoder without allowing its
+        # auxiliary objective to reshape the primary detection manifold.
+        _, attribution_loss = attrib(
+            output["anomaly_direction"].detach(), tensor_batch["attribution_gt"]
+        )
         loss = output["loss"] + attribution_weight * attribution_loss
         if training:
             optimizer.zero_grad(set_to_none=True)
@@ -345,7 +350,11 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
     )
     checkpoint_dir = Path("experiments/checkpoints") / config.get("campaign_name", "synctrace")
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
-    best_val = float("inf")
+    checkpoint_metric = train_config.get("checkpoint_metric", "val_contrastive_loss")
+    if not checkpoint_metric.startswith("val_"):
+        raise ValueError("training.checkpoint_metric must start with 'val_'")
+    checkpoint_key = checkpoint_metric.removeprefix("val_")
+    best_checkpoint_value = float("inf")
     history = []
     attribution_weight = config["contrastive"].get("attribution_weight", 0.0)
     mixed_precision = bool(train_config.get("mixed_precision", False))
@@ -371,9 +380,19 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
         ])
         record = {"epoch": epoch + 1, "train": train_metrics, "val": val_metrics}
         history.append(record)
-        print(f"METRIC epoch={epoch + 1} train_loss={train_metrics['loss']:.4f} val_loss={val_metrics['loss']:.4f}")
-        if val_metrics["loss"] < best_val:
-            best_val = val_metrics["loss"]
+        if checkpoint_key not in val_metrics:
+            available = ", ".join(sorted(f"val_{key}" for key in val_metrics))
+            raise ValueError(
+                f"unknown checkpoint metric {checkpoint_metric!r}; available: {available}"
+            )
+        selection_value = val_metrics[checkpoint_key]
+        print(
+            f"METRIC epoch={epoch + 1} train_loss={train_metrics['loss']:.4f} "
+            f"val_loss={val_metrics['loss']:.4f} "
+            f"val_contrastive_loss={val_metrics['contrastive_loss']:.4f}"
+        )
+        if selection_value < best_checkpoint_value:
+            best_checkpoint_value = selection_value
             torch.save({
                 "seed": seed, "epoch": epoch + 1, "config": config,
                 "config_sha256": config_sha256,
@@ -382,9 +401,12 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
                 "runtime": runtime,
                 "model": model.state_dict(), "attribution": attrib.state_dict(),
                 "validation": val_metrics,
+                "checkpoint_metric": checkpoint_metric,
+                "checkpoint_value": selection_value,
             }, checkpoint_path)
 
     best_state = torch.load(checkpoint_path, map_location=device, weights_only=True)
+    best_val = float(best_state["validation"]["loss"])
     model.load_state_dict(best_state["model"])
     attrib.load_state_dict(best_state["attribution"])
     loaders["train"].dataset.set_epoch(0)
@@ -453,7 +475,10 @@ def run_smoke(args: argparse.Namespace, config: dict[str, Any], device: torch.de
             video = torch.randn(2, 16, 3, 112, 112, device=device)
             severity = torch.tensor([0.3, 0.7], device=device)
             output = model(audio, video, audio, video, audio, video, severity)
-            _, attribution_loss = attrib(output["anomaly_direction"], torch.zeros(2, 16, 7, device=device))
+            _, attribution_loss = attrib(
+                output["anomaly_direction"].detach(),
+                torch.zeros(2, 16, 7, device=device),
+            )
             loss = output["loss"] + 0.25 * attribution_loss
             optimizer.zero_grad()
             loss.backward()

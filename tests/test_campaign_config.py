@@ -9,4 +9,5 @@ def test_campaign_config_has_three_seeds_and_identity_splits():
     config = yaml.safe_load(Path("config/campaign.yaml").read_text())
     assert len(config["seeds"]) == 3
     assert sum(config["splits"].values()) == 1.0
+    assert config["training"]["checkpoint_metric"] == "val_contrastive_loss"
     assert {"fixed_severity", "no_mamba", "dense_attention", "no_sae"}.issubset(config["ablations"])
