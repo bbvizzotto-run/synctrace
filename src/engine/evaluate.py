@@ -19,8 +19,9 @@ import torch
 import yaml
 
 from src.cml.contrastive_misalignment_learner import ContrastiveMisalignmentLearner
+from src.data.identity_audit import validate_external_identities
 from src.data.preprocessing import Preprocessing, extract_inputs
-from src.encoder.sync_encoder import SyncEncoder
+from src.encoder.factory import build_encoder
 from src.engine.metrics import (
     METRICS_VERSION,
     auroc_from_scores,
@@ -118,12 +119,7 @@ def _build_model(config: dict[str, Any], checkpoint: str, device: torch.device):
             "evaluation preprocessing config differs from the checkpoint")
     model_config = checkpoint_config["model"]
     projection_dim = model_config.get("projection_dim", 128)
-    encoder = SyncEncoder(
-        embed_dim=model_config["embed_dim"], stem_embed=model_config.get("stem_embed", 128),
-        num_mamba_blocks=model_config.get("num_mamba_blocks", 2),
-        d_state=model_config.get("d_state", 16), keep_ratio=model_config.get("keep_ratio", 0.5),
-        frame_size=model_config["frame_size"],
-    )
+    encoder = build_encoder(model_config)
     model = ContrastiveMisalignmentLearner(
         encoder, embed_dim=model_config["embed_dim"], projection_dim=projection_dim,
         base_margin=checkpoint_config["contrastive"]["base_margin"],
@@ -306,6 +302,9 @@ def main() -> None:
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", default="cuda")
+    parser.add_argument("--evaluation-mode", choices=("in_domain", "cross_dataset"), default="in_domain")
+    parser.add_argument("--target-dataset")
+    parser.add_argument("--identity-audit", help="curated canonical-person mapping for external evaluation")
     parser.add_argument("--output", default="experiments/reports/evaluation.json")
     args = parser.parse_args()
     config = _load_config(args.config)
@@ -317,16 +316,24 @@ def main() -> None:
         raise ValueError(
             f"--seed {args.seed} does not match checkpoint seed "
             f"{checkpoint_state.get('seed')}")
-    loaders = build_real_loaders(config, args.data_root, args.seed)
-    rebuilt = _split_provenance(loaders, args.seed, tuple(
-        checkpoint_state["data_split"]["ratios"][key]
-        for key in ("train", "val", "test")))
-    if rebuilt != checkpoint_state["data_split"]:
-        raise ValueError("dataset identity splits or clip manifests changed since training")
     reference = checkpoint_state["reference_embedding"].to(device).reshape(1, -1)
     real_scores, fake_scores, predictions = [], [], []
     rows = load_test_manifest(args.test_manifest, args.data_root)
-    identity_coverage = validate_manifest_split(rows, checkpoint_state)
+    if args.evaluation_mode == "cross_dataset":
+        if not args.target_dataset or not args.identity_audit:
+            parser.error("cross_dataset requires --target-dataset and --identity-audit")
+        identity_coverage = validate_external_identities(
+            rows, checkpoint_state, args.target_dataset, args.identity_audit)
+        loaders = None
+    else:
+        if args.target_dataset or args.identity_audit:
+            parser.error("external dataset arguments require --evaluation-mode cross_dataset")
+        loaders = build_real_loaders(config, args.data_root, args.seed)
+        rebuilt = _split_provenance(loaders, args.seed, tuple(
+            checkpoint_state["data_split"]["ratios"][key] for key in ("train", "val", "test")))
+        if rebuilt != checkpoint_state["data_split"]:
+            raise ValueError("dataset identity splits or clip manifests changed since training")
+        identity_coverage = validate_manifest_split(rows, checkpoint_state)
     threshold = float(checkpoint_state["decision_threshold"])
     with torch.no_grad():
         for index, row in enumerate(rows):
@@ -360,13 +367,15 @@ def main() -> None:
         "metrics_version": METRICS_VERSION,
         "evaluation_target_version": "pixel_visual_gt_v1",
         "status": "licensed_dataset_result",
-        "evaluation_mode": "in_domain",
+        "evaluation_mode": args.evaluation_mode,
         "campaign_name": config.get("campaign_name", "synctrace"),
+        "backbone": config["model"].get("backbone", "synctrace"),
         "preprocessing": Preprocessing.from_config(config).to_dict(),
         "runtime": runtime,
         "training_runtime": checkpoint_state.get("runtime"),
         "checkpoint_sha256": sha256_file(args.checkpoint),
-        "dataset": config["data"]["benchmark"], "seed": args.seed,
+        "dataset": args.target_dataset or config["data"]["benchmark"], "seed": args.seed,
+        "training_dataset": config["data"]["benchmark"],
         "methodology_version": checkpoint_state.get("methodology_version"),
         "config_sha256": checkpoint_state.get("config_sha256"),
         "score_type": checkpoint_state["score_type"],
@@ -388,9 +397,11 @@ def main() -> None:
         "pseudo_forgery": _pseudo_metrics(
             model, decoder, loaders["test"], device,
             attribution_enabled=config["contrastive"].get(
-                "attribution_weight", 0.0) > 0.0),
+                "attribution_weight", 0.0) > 0.0) if loaders is not None else {
+                    "attribution_status": "not_evaluated_external_without_pseudo_ground_truth"},
         "gradcam": _gradcam_metrics(
-            model, decoder, loaders["test"], reference.squeeze(0), device),
+            model, decoder, loaders["test"], reference.squeeze(0), device) if loaders is not None else {
+                "status": "not_evaluated_external_without_localization_ground_truth"},
         "efficiency": _efficiency(model, config, device),
         "predictions": predictions,
     }

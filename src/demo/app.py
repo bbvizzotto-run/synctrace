@@ -86,7 +86,7 @@ def _make_demo_unlocked():
         from src.cml.contrastive_misalignment_learner import (
             ContrastiveMisalignmentLearner,
         )
-        from src.encoder.sync_encoder import SyncEncoder
+        from src.encoder.factory import build_encoder
         from src.sae.spatiotemporal_attribution import AttributionDecoder
 
         state = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
@@ -103,14 +103,7 @@ def _make_demo_unlocked():
         model_cfg = cfg["model"]
         contrastive = cfg["contrastive"]
         projection_dim = model_cfg.get("projection_dim", 128)
-        encoder = SyncEncoder(
-            embed_dim=model_cfg["embed_dim"],
-            stem_embed=model_cfg.get("stem_embed", 128),
-            num_mamba_blocks=model_cfg.get("num_mamba_blocks", 2),
-            d_state=model_cfg.get("d_state", 16),
-            keep_ratio=model_cfg.get("keep_ratio", 0.5),
-            frame_size=model_cfg.get("frame_size", 112),
-        )
+        encoder = build_encoder(model_cfg)
         cml = ContrastiveMisalignmentLearner(
             encoder, embed_dim=model_cfg["embed_dim"],
             projection_dim=projection_dim,

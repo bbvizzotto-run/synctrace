@@ -20,6 +20,8 @@ def campaign_runs(config_path, root, device, seeds=(42, 52, 62), ablations=ABLAT
         raise ValueError("this frozen campaign requires FP32")
     if config["training"].get("checkpoint_metric") != "val_contrastive_loss":
         raise ValueError("freeze checkpoint selection at val_contrastive_loss")
+    if config["model"].get("backbone", "synctrace") != "synctrace" and tuple(ablations) != ("full",):
+        raise ValueError("reference baselines require --ablations full")
     for ablation in ablations:
         campaign = config["campaign_name"] + (f"_{ablation}" if ablation != "full" else "")
         for seed in seeds:

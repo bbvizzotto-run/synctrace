@@ -81,26 +81,25 @@ def check_datasets(fakeavceleb_path, avtimit_path):
         print(f"[OK] FakeAVCeleb: {len(videos)} authentic MP4 file(s) under {expected}")
         return True
 
-    def validate_dir(name, path, required_child):
+    def validate_external(path):
         if not path:
-            print(f"[SKIP] {name} path not provided.")
+            print("[SKIP] External authentic dataset path not provided.")
             return True
-        root = Path(path)
-        expected = root / required_child
-        if not expected.is_dir():
-            print(f"[ERROR] {name} NOT found at: {path}")
-            print(f"  Expected directory: {expected}")
+        # Support direct `python scripts/check_local_env.py` invocation.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from src.data.dataloaders import AVLipSyncTIMITLoader
+        try:
+            clips = AVLipSyncTIMITLoader(Path(path)).load()
+        except (ValueError, FileNotFoundError) as error:
+            print(f"[ERROR] External authentic manifest: {error}")
             return False
-        videos = list(expected.rglob("*.mp4"))
-        if not videos:
-            print(f"[ERROR] {name} contains no MP4 files under: {expected}")
-            return False
-        print(f"[OK] {name}: {len(videos)} MP4 file(s) under {expected}")
+        print(f"[OK] External authentic data: {len(clips)} clips, "
+              f"{len({clip.speaker_id for clip in clips})} person IDs")
         return True
 
     return all((
         validate_fakeavceleb(fakeavceleb_path),
-        validate_dir("AV-LipSync-TIMIT", avtimit_path, Path("TIMIT")),
+        validate_external(avtimit_path),
     ))
 
 

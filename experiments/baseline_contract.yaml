@@ -13,7 +13,7 @@ required_output_columns:
   - latency_ms_p95
   - peak_memory_mb
 methods:
-  - audio_video_xception
+  - av_cnn
   - cnn_lstm_transformer
   - cross_modal_transformer
 fairness_requirements:
@@ -22,3 +22,5 @@ fairness_requirements:
   - identical_3_2_second_logmel_window
   - same_device_and_batch_size
   - three_reported_seeds
+
+comparison_scope: matched_objective_architecture_controls_not_SOTA_reproductions
