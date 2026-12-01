@@ -20,6 +20,9 @@
 - [x] Implementar três controles de arquitetura com mesmo objetivo e concluir nove treinos; não são reproduções SOTA.
 - [x] Validar extensão com 95 testes e medir eficiência dos 24 checkpoints sem treino concorrente.
 - [ ] Diagnosticar falha científica em treino/validação e definir metodologia/avaliação independente antes de nova campanha.
+- [x] Executar primeira fase do diagnóstico: memorização, probes congelados, controle de normalização e referência audiovisual pré-treinada.
+- [x] Comparar os mesmos 407 vídeos de validação: SyncTrace 0,4363 versus SyncNet adaptado 0,8166 de AUROC, sem reutilizar teste.
+- [ ] Implementar candidata de alinhamento local e isolar contribuição de objetivo, pré-treino e arquitetura; resultado da referência não é resultado do SyncTrace revisado.
 - [ ] Reproduzir referência publicada se mantida comparação SOTA.
 - [ ] Obter AV-LipSync-TIMIT completo ou decidir formalmente retirar a avaliação externa do escopo.
 - [x] Conferir ZIP FakeAVCeleb: CRC válido em 22.046 arquivos; extração idêntica; SHA-256 registrado.

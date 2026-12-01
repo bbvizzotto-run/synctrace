@@ -49,7 +49,8 @@ def test_manifest_rejects_any_train_identity_in_a_fake_pair(tmp_path):
 
 
 @pytest.mark.parametrize("duplicate", [None, "method_conflict", "hidden_train_identity"])
-def test_builder_uses_only_checkpoint_test_identities(tmp_path, duplicate):
+@pytest.mark.parametrize("split", ["val", "test"])
+def test_builder_uses_only_checkpoint_test_identities(tmp_path, duplicate, split):
     release = tmp_path / "FakeAVCeleb_v1.2"
     real_dir = release / "RealVideo-RealAudio" / "group" / "men" / "test_id"
     fake_dir = release / "FakeVideo-RealAudio" / "group" / "men" / "test_id"
@@ -83,16 +84,20 @@ def test_builder_uses_only_checkpoint_test_identities(tmp_path, duplicate):
                 "target2": "-", "method": "wav2lip", "type": "FakeVideo-RealAudio",
                 "path": "fake.mp4", "": "FakeAVCeleb/FakeVideo-RealAudio/group/men/test_id"})
     checkpoint = tmp_path / "checkpoint.pt"
-    torch.save(_checkpoint_split(), checkpoint)
+    split_state = _checkpoint_split()
+    if split == "val":
+        split_state["data_split"]["splits"]["val"]["identities"] = ["test_id"]
+        split_state["data_split"]["splits"]["test"]["identities"] = ["other_id"]
+    torch.save(split_state, checkpoint)
     output = tmp_path / "manifest.csv"
 
     if duplicate == "hidden_train_identity":
         with pytest.raises(ValueError, match="both authentic and fake"):
-            build_manifest(tmp_path, checkpoint, output)
+            build_manifest(tmp_path, checkpoint, output, split)
         return
-    counts = build_manifest(tmp_path, checkpoint, output)
+    counts = build_manifest(tmp_path, checkpoint, output, split)
 
-    assert counts == {"real": 1, "fake": 1, "test_identities": 1}
+    assert counts == {"real": 1, "fake": 1, f"{split}_identities": 1}
     rows = list(csv.DictReader(output.open()))
     if duplicate:
         fake = next(row for row in rows if row["label"] == "fake")

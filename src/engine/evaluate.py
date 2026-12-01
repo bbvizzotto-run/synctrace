@@ -131,7 +131,8 @@ def _build_model(config: dict[str, Any], checkpoint: str, device: torch.device):
         severity_weight=checkpoint_config["contrastive"]["severity_weight"],
         manifold_weight=checkpoint_config["contrastive"].get("manifold_weight", 1.0),
         compactness_weight=checkpoint_config["contrastive"].get(
-            "compactness_weight", 0.1))
+            "compactness_weight", 0.1),
+        view_encoding=checkpoint_config["contrastive"].get("view_encoding", "separate"))
     decoder = AttributionDecoder(
         projection_dim, num_frames=model_config.get("num_frames", 16))
     model.load_state_dict(state["model"])
