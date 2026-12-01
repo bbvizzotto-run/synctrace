@@ -42,10 +42,17 @@ e exploratórios, não uma garantia de generalização populacional.
   referência Hassan 2023 do original. Usa treino em vídeos autênticos,
   pseudomanipulações regionais e alinhamento audiovisual; revisar as alegações
   de novidade do SyncTrace. [Registro original](https://arxiv.org/abs/2603.25140).
-- O trabalho LIPINC-V2 apresenta LipSyncTIMIT. Confirmar a identidade exata do
-  dataset pretendido, sua versão e acesso antes de equipará-lo ao nome
-  AV-LipSync-TIMIT. [Artigo](https://arxiv.org/abs/2504.01470) e
-  [repositório dos autores](https://github.com/skrantidatta/LIPINC-V2).
+- A seção IV-A do SAVe usa explicitamente AV-LipSync-TIMIT e LipSyncTIMIT
+  para o mesmo benchmark e cita Datta, Jia e Lyu (2025), o trabalho LIPINC-V2.
+  A ligação entre os nomes está, portanto, apoiada no artigo, sem substituir
+  a verificação da versão e dos arquivos recebidos.
+  [SAVe, seção IV-A](https://arxiv.org/html/2603.25140v1),
+  [LIPINC-V2](https://arxiv.org/abs/2504.01470) e
+  [acesso pelos autores](https://github.com/skrantidatta/LIPINC-V2).
+  As contagens descritas nas fontes exigem conferência no material real:
+  3.232 entradas por versão e três versões corresponderiam a 9.696 entradas;
+  9.090 corresponde a três vezes os 3.030 falsos. Não copiar o total sem
+  identificar se inclui autênticos.
 - Citar FakeAVCeleb conforme o [repositório oficial](https://github.com/DASH-Lab/FakeAVCeleb)
   e o artigo indicado pelos responsáveis, preservando os termos de acesso.
 

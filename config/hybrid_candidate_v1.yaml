@@ -1,0 +1,25 @@
+# Frozen development candidate; weights remain a local ignored artifact.
+protocol: hybrid_candidate_v1
+status: development_candidate_not_independently_confirmed
+bundle: experiments/checkpoints/hybrid_candidate_v1/model.pt
+bundle_sha256: cbca84fc8c08597cff4b275353ac5d4cc0bdd9dc0c03495d11c5bd502046fa9b
+kind: hybrid
+parameters: 8490304
+initialization_seed: 42
+identity_split_seed: 42
+selection: retain_first_registered_seed_not_highest_validation_seed
+selection_timing: after_development_diagnostics_before_any_new_independent_test
+score: unit_l2_zero_lag_common_interior
+calibrated_threshold: null
+dtype: float32
+preprocessing:
+  duration_s: 3.2
+  fps: 25
+  visual: BGR224_contextual_median_mediapipe_face
+  audio: MFCC13_PCM16_with_authentic_train_normalization
+  window_frames: 5
+  interior_margin: 12
+reference_weights_sha256: 961e8696f888fce4f3f3a6c3d5b3267cf5b343100b238e79b2659bff2c605442
+pretraining_identity_audit: pending
+independent_dataset_evaluation: pending
+ready_for_submission: false

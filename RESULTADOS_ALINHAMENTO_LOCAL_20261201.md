@@ -1,5 +1,10 @@
 # SyncTrace: piloto de alinhamento local executado
 
+Atualização posterior: o controle híbrido foi implementado e verificado em
+vídeo bruto, com sementes de otimização adicionais e medição completa em
+[RESULTADOS_HIBRIDO_20261201.md](RESULTADOS_HIBRIDO_20261201.md). Os resultados
+deste piloto permanecem históricos, sem substituição pelo novo controle.
+
 ## Resultado e decisão
 
 O primeiro encoder local foi implementado, treinado e avaliado. A distilação
