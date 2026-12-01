@@ -117,3 +117,7 @@ and any external evaluation that remains in scope. See
 
 There is no accepted publication yet. For software use, identify this
 repository and the exact commit. Dataset use must cite its official papers.
+
+## License
+
+The project code is available under the [MIT license](LICENSE). Dataset, third-party dependency and publisher-template licenses remain separate.

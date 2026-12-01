@@ -1,37 +1,30 @@
-# Manuscript status
+# Manuscript status — 1 December 2026
 
-`manuscript.pdf` is an archival pre-campaign snapshot, not a submission-ready
-version. Its source is maintained outside this repository.
+The supplied `synctrace_latex_overleaf(2)(1).zip` was checked and imported into
+`latex_original_20261201/`. That ignored directory preserves the original source,
+PDF, figures and import hashes. The existing `manuscript.pdf` is also archival.
+Neither PDF is ready for submission.
 
-Before submission, replace or remove the following statements using verified
-outputs from the licensed-data campaign:
+The target is Signal, Image and Video Processing (SIVP, Springer), with the
+subscription publication route previously selected by the authors. Author names,
+emails and UNIPAMPA affiliation are recorded in `sivp/author_metadata.json` and
+`sivp/authors.tex`. The SKKU team supplied dataset material; it is not the authors'
+affiliation. Author order follows the list provided by the user and remains
+subject to normal final author review.
 
-- historical test counts (the current suite contains 77 tests);
-- approximately 1.30 M parameters;
-- approximately 14 ms inference latency;
-- the warm-start detection, severity and localization table;
-- claims that the CI workflow performs a publishable GPU/CPU benchmark;
-- any comparison expressed as an order-of-magnitude advantage without matched
-  measurements on the same hardware and input protocol.
+The completed campaign contains 24 runs: five SyncTrace variants and three
+architecture controls, each with seeds 42, 52 and 62. Full SyncTrace obtained
+AUROC 0.4503 ± 0.0268. The evidence does not support the original manuscript's
+claims of competitive detection, superior efficiency or validated generalization.
+The three controls use the same learning objective; they are not reproductions
+of published state-of-the-art methods.
 
-The final manuscript should report mean and dispersion across seeds 42, 52 and
-62, identify the exact commit and dataset manifests, separate preprocessing
-latency from model latency, and retain the distinction between synthetic smoke
-validation and licensed-dataset evaluation.
+Read [the manuscript review](sivp/REVISAO_MANUSCRITO.md) and
+[the completed-campaign assessment](../PENDENCIAS_SIVP_20261201.md) before editing
+the article. Machine-readable evidence is in
+`../experiments/results/sivp_v1_completed_evidence.json`.
 
-The confirmed target is Signal, Image and Video Processing (SIVP, Springer),
-using the subscription route without APC. The author is affiliated with
-Universidade Federal do Pampa (UNIPAMPA), Brazil. Replace the placeholder
-Independent Research affiliation and user@example.com contact in the source.
-The SKKU team supplied dataset material; cite the official dataset papers
-and acknowledge the actual contribution without assigning the author a SKKU
-affiliation.
-
-The author will download the LaTeX source from Prism into this project.
-Article writing/revision follows the validated campaign, not the historical
-v3 test result of AUROC 0.5204. The full AV-LipSync-TIMIT dataset is currently
-unavailable; cross-dataset claims remain unsupported.
-
-The final text must distinguish decoder localization from the Grad-CAM maps
-shown in the demo, limit audio claims to the available modality targets, and
-state profiler/latency measurement scopes. Current ONNX exports use opset 18.
+The external dataset remains unavailable. Cross-dataset evaluation code and an
+identity-audit contract exist on PR #2, but no external performance was measured.
+No LaTeX compiler is currently installed. A rewritten source and a successfully
+compiled PDF are still required after the scientific scope has been resolved.

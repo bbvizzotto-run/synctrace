@@ -1,0 +1,2697 @@
+{
+  "status": "completed_frozen_campaign_evidence",
+  "date": "2026-12-01",
+  "n_runs": 24,
+  "seeds": [
+    42,
+    52,
+    62
+  ],
+  "paired_manifests_verified": true,
+  "statistical_scope": "three training_seed_and_identity_split_repetitions; overlapping test populations possible; t_intervals exploratory, not independent population inference",
+  "controls_scope": "matched_objective_architecture_controls_not_published_SOTA_reproductions",
+  "controlled_efficiency_report_sha256": "83f3af5fa146b433fb6e7db61696188f67a10206b301fa9f0d837c3518ec5fba",
+  "controlled_efficiency_runtime": {
+    "python": "3.12.14",
+    "pytorch": "2.14.0+cu130",
+    "numpy": "1.26.4",
+    "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+    "device": "cuda",
+    "cuda": "13.0",
+    "cudnn": 92400,
+    "git_commit": "df7f3045aa6bfe37b7f12637acc675e8fae5bac3",
+    "git_dirty": true,
+    "torch_threads": 2,
+    "dependencies": {
+      "torch": "2.14.0",
+      "torchvision": "0.29.0",
+      "torchaudio": "2.11.0",
+      "numpy": "1.26.4",
+      "mediapipe": "0.10.21",
+      "opencv-contrib-python": "4.11.0.86",
+      "onnxruntime": "1.29.0"
+    },
+    "source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+    "gpu": "NVIDIA GeForce RTX 5070 Ti"
+  },
+  "latency_scope": "encoder_and_projector_only_not_end_to_end",
+  "flops_status": "partial_profiler_supported_operators_not_total_flops",
+  "methods": [
+    {
+      "method": "synctrace:full",
+      "campaign_name": "synctrace_sivp_v1",
+      "summary_sha256": "c8e0799505517628f8008ca8a3b646de67e7b7b8df59adb40a85be1d214d4595",
+      "metrics": {
+        "detection": {
+          "auroc": {
+            "n": 3,
+            "mean": 0.45031283056373356,
+            "sd": 0.02682027408929996,
+            "ci95_low": 0.3836875762590233,
+            "ci95_high": 0.5169380848684438
+          },
+          "average_precision": {
+            "n": 3,
+            "mean": 0.8044994318570678,
+            "sd": 0.0071643255027093984,
+            "ci95_low": 0.7867022606965328,
+            "ci95_high": 0.8222966030176029
+          },
+          "eer": {
+            "n": 3,
+            "mean": 0.5335855979818828,
+            "sd": 0.0043055118456730235,
+            "ci95_low": 0.5228901136376587,
+            "ci95_high": 0.5442810823261068
+          },
+          "balanced_accuracy_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.46386397381623584,
+            "sd": 0.016254088362574682,
+            "ci95_low": 0.4234865799446419,
+            "ci95_high": 0.5042413676878298
+          },
+          "sensitivity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.31439460317293805,
+            "sd": 0.18013290950599514,
+            "ci95_low": -0.13308035045821398,
+            "ci95_high": 0.7618695568040901
+          },
+          "specificity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.6133333444595337,
+            "sd": 0.18666666746139526,
+            "ci95_low": 0.14962763629192344,
+            "ci95_high": 1.077039052627144
+          }
+        },
+        "pseudo_forgery": {
+          "severity_mae": {
+            "n": 3,
+            "mean": 0.23542704919974008,
+            "sd": 0.04357855488349099,
+            "ci95_low": 0.12717191759007862,
+            "ci95_high": 0.34368218080940155
+          },
+          "severity_pearson_r": {
+            "n": 3,
+            "mean": 0.10993269440222309,
+            "sd": 0.2556035508196642,
+            "ci95_low": -0.5250217254461967,
+            "ci95_high": 0.7448871142506429
+          },
+          "attribution_micro_iou_at_0_5": {
+            "n": 3,
+            "mean": 0.6242031870832906,
+            "sd": 0.016714729444260907,
+            "ci95_low": 0.5826814973290985,
+            "ci95_high": 0.6657248768374827
+          },
+          "attribution_average_precision": {
+            "n": 3,
+            "mean": 0.788321193862734,
+            "sd": 0.0564536635766254,
+            "ci95_low": 0.6480825192055728,
+            "ci95_high": 0.9285598685198952
+          },
+          "visual_temporal_top4_iou": {
+            "n": 3,
+            "mean": 0.22698841846359583,
+            "sd": 0.0065247677332512105,
+            "ci95_low": 0.21077999687701476,
+            "ci95_high": 0.2431968400501769
+          },
+          "visual_temporal_precision_at_4": {
+            "n": 3,
+            "mean": 0.5841691002642192,
+            "sd": 0.012326215841182082,
+            "ci95_low": 0.5535490826499645,
+            "ci95_high": 0.6147891178784739
+          },
+          "visual_region_accuracy": {
+            "n": 3,
+            "mean": 0.3092560144625226,
+            "sd": 0.07308129876866198,
+            "ci95_low": 0.1277120041675964,
+            "ci95_high": 0.49080002475744877
+          }
+        },
+        "efficiency": {
+          "params_m": {
+            "n": 3,
+            "mean": 5.013729,
+            "sd": 0.0,
+            "ci95_low": 5.013729,
+            "ci95_high": 5.013729
+          },
+          "flops_g": {
+            "n": 3,
+            "mean": 0.23882035199999999,
+            "sd": 3.3993498887762956e-17,
+            "ci95_low": 0.2388203519999999,
+            "ci95_high": 0.23882035200000007
+          },
+          "latency_ms_median": {
+            "n": 3,
+            "mean": 1.7916861300667126,
+            "sd": 0.012667650795334098,
+            "ci95_low": 1.7602179410067391,
+            "ci95_high": 1.8231543191266861
+          },
+          "latency_ms_p95": {
+            "n": 3,
+            "mean": 1.8426005515114714,
+            "sd": 0.030041407486727578,
+            "ci95_low": 1.7679735582596328,
+            "ci95_high": 1.91722754476331
+          },
+          "peak_memory_mb": {
+            "n": 3,
+            "mean": 113.67578125,
+            "sd": 0.0,
+            "ci95_low": 113.67578125,
+            "ci95_high": 113.67578125
+          }
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "report_sha256": "a0a1725f7cf3e4697c514b4601ba69ce00d61d9841a9563d80de6e06bf939f8e",
+          "checkpoint_sha256": "fb7e2363c7257353b266e06936ff839550ec09f18a77ee316ce795bf9bf90c86",
+          "manifest_sha256": "ca5d97ab938be2e3f7088a11de12f8fb450c0add12c49d7a0d80383d2f0c1bf5",
+          "config_sha256": "5f9774a7db67e28d74a39e5f35853a11bd2550f788030627ff07a6e9a044965f",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "324d5973fa3d0be5c25e839f89fda0a053e87741ec8b3aae94f22f63b9992f5d",
+          "detection": {
+            "auroc": 0.4680492424242424,
+            "eer": 0.5333333333333333,
+            "average_precision": 0.8074322879782853,
+            "n_real": 75,
+            "n_fake": 352,
+            "decision_threshold": 0.6567422151565552,
+            "sensitivity_at_validation_threshold": 0.27840909361839294,
+            "specificity_at_validation_threshold": 0.6133333444595337,
+            "balanced_accuracy_at_validation_threshold": 0.4458712190389633
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.26885797480742135,
+            "severity_pearson_r": -0.15164639910320077,
+            "attribution_micro_iou_at_0_5": 0.6061511423550088,
+            "attribution_average_precision": 0.7824825139146884,
+            "visual_temporal_top4_iou": 0.2228777133032453,
+            "visual_temporal_precision_at_4": 0.574468085106383,
+            "visual_region_accuracy": 0.23404255319148937,
+            "n_visual_localization": 47,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 47,
+            "n_temporal_auroc": 47,
+            "spatial_miou_at_0_5": 0.03993272179507609,
+            "temporal_top4_iou": 0.21660219213410706,
+            "temporal_precision_at_4": 0.5638297872340425,
+            "temporal_auroc": 0.4978048218057511,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 52,
+          "report_sha256": "aceb2bd9831fc7b028f6cb8dd98609b21168678a20137041767cf77f4f84d2a8",
+          "checkpoint_sha256": "a013a5b29cfe5a45d7cc06f3389970bb6c12c29b45e980a460782bd0593e4334",
+          "manifest_sha256": "39d1623d5959864df61d00f4518751f62943c845ed4e9fae00233ab7584ff1f9",
+          "config_sha256": "5f9774a7db67e28d74a39e5f35853a11bd2550f788030627ff07a6e9a044965f",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "detection": {
+            "auroc": 0.46343079922027286,
+            "eer": 0.5380116959064327,
+            "average_precision": 0.8097319832812724,
+            "n_real": 75,
+            "n_fake": 342,
+            "decision_threshold": 1.1403560042381287,
+            "sensitivity_at_validation_threshold": 0.15497076511383057,
+            "specificity_at_validation_threshold": 0.800000011920929,
+            "balanced_accuracy_at_validation_threshold": 0.47748538851737976
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.18614058156808216,
+            "severity_pearson_r": 0.3591091431850211,
+            "attribution_micro_iou_at_0_5": 0.6273152478952292,
+            "attribution_average_precision": 0.8474672934230163,
+            "visual_temporal_top4_iou": 0.2235757575757576,
+            "visual_temporal_precision_at_4": 0.58,
+            "visual_region_accuracy": 0.38,
+            "n_visual_localization": 50,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 50,
+            "n_temporal_auroc": 50,
+            "spatial_miou_at_0_5": 0.029122360252335455,
+            "temporal_top4_iou": 0.19069696969696973,
+            "temporal_precision_at_4": 0.5,
+            "temporal_auroc": 0.47333335757255557,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 62,
+          "report_sha256": "f538f6123aa0a745a1090c8ee39697b67997d2bf9a9194aac1171f25f625c9d6",
+          "checkpoint_sha256": "6c359ded24a18c56ef5e013463119817a8a7b7d10ed61e7ea7df0e6987f9aaa9",
+          "manifest_sha256": "4d721f58f47889566a3c27ce0427e29bff77b708f02f2e2f54e70ab52c1252a5",
+          "config_sha256": "5f9774a7db67e28d74a39e5f35853a11bd2550f788030627ff07a6e9a044965f",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "detection": {
+            "auroc": 0.41945845004668536,
+            "eer": 0.5294117647058824,
+            "average_precision": 0.7963340243116457,
+            "n_real": 75,
+            "n_fake": 357,
+            "decision_threshold": 0.6849461197853088,
+            "sensitivity_at_validation_threshold": 0.5098039507865906,
+            "specificity_at_validation_threshold": 0.4266666769981384,
+            "balanced_accuracy_at_validation_threshold": 0.4682353138923645
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.2512825912237167,
+            "severity_pearson_r": 0.12233533912484895,
+            "attribution_micro_iou_at_0_5": 0.6391431709996338,
+            "attribution_average_precision": 0.7350137742504974,
+            "visual_temporal_top4_iou": 0.23451178451178456,
+            "visual_temporal_precision_at_4": 0.5980392156862745,
+            "visual_region_accuracy": 0.3137254901960784,
+            "n_visual_localization": 51,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 51,
+            "n_temporal_auroc": 51,
+            "spatial_miou_at_0_5": 0.032060921753828735,
+            "temporal_top4_iou": 0.2087244999009705,
+            "temporal_precision_at_4": 0.5490196078431373,
+            "temporal_auroc": 0.4783691524290571,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        }
+      ],
+      "controlled_efficiency": [
+        {
+          "method": "synctrace:full",
+          "seed": 42,
+          "campaign_name": "synctrace_sivp_v1",
+          "checkpoint_sha256": "fb7e2363c7257353b266e06936ff839550ec09f18a77ee316ce795bf9bf90c86",
+          "efficiency": {
+            "params_m": 5.013729,
+            "flops_g": 0.238820352,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 1.7673730035312474,
+            "latency_ms_p95": 1.788290124386549,
+            "peak_memory_mb": 59.6826171875
+          }
+        },
+        {
+          "method": "synctrace:full",
+          "seed": 52,
+          "campaign_name": "synctrace_sivp_v1",
+          "checkpoint_sha256": "a013a5b29cfe5a45d7cc06f3389970bb6c12c29b45e980a460782bd0593e4334",
+          "efficiency": {
+            "params_m": 5.013729,
+            "flops_g": 0.238820352,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 1.7644374747760594,
+            "latency_ms_p95": 1.7772448307368904,
+            "peak_memory_mb": 59.6826171875
+          }
+        },
+        {
+          "method": "synctrace:full",
+          "seed": 62,
+          "campaign_name": "synctrace_sivp_v1",
+          "checkpoint_sha256": "6c359ded24a18c56ef5e013463119817a8a7b7d10ed61e7ea7df0e6987f9aaa9",
+          "efficiency": {
+            "params_m": 5.013729,
+            "flops_g": 0.238820352,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 1.7567174509167671,
+            "latency_ms_p95": 1.7649110755883157,
+            "peak_memory_mb": 59.6826171875
+          }
+        }
+      ]
+    },
+    {
+      "method": "synctrace:fixed_severity",
+      "campaign_name": "synctrace_sivp_v1_fixed_severity",
+      "summary_sha256": "95a7760d326af2b811fdd8b2e6b63496402937b2529a8fe7eb8897fff492b28f",
+      "metrics": {
+        "detection": {
+          "auroc": {
+            "n": 3,
+            "mean": 0.48912812054646415,
+            "sd": 0.02191668169554211,
+            "ci95_low": 0.43468406503013984,
+            "ci95_high": 0.5435721760627885
+          },
+          "average_precision": {
+            "n": 3,
+            "mean": 0.8179639435034755,
+            "sd": 0.015136475320710784,
+            "ci95_low": 0.7803628543363196,
+            "ci95_high": 0.8555650326706313
+          },
+          "eer": {
+            "n": 3,
+            "mean": 0.5066666666666667,
+            "sd": 0.013333333333333336,
+            "ci95_low": 0.47354483050999563,
+            "ci95_high": 0.5397885028233378
+          },
+          "balanced_accuracy_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.49998734643061954,
+            "sd": 0.0051622304789797025,
+            "ci95_low": 0.4871636550210391,
+            "ci95_high": 0.5128110378402
+          },
+          "sensitivity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.3466413567463557,
+            "sd": 0.1770974489944467,
+            "ci95_low": -0.09329309495552995,
+            "ci95_high": 0.7865758084482414
+          },
+          "specificity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.6533333361148834,
+            "sd": 0.17938164792090114,
+            "ci95_low": 0.20772461971865275,
+            "ci95_high": 1.0989420525111142
+          }
+        },
+        "pseudo_forgery": {
+          "severity_mae": {
+            "n": 3,
+            "mean": 0.22202183365821837,
+            "sd": 0.0660918038341497,
+            "ci95_low": 0.057840691316202064,
+            "ci95_high": 0.3862029760002347
+          },
+          "severity_pearson_r": {
+            "n": 0,
+            "mean": null,
+            "sd": null,
+            "ci95_low": null,
+            "ci95_high": null
+          },
+          "attribution_micro_iou_at_0_5": {
+            "n": 3,
+            "mean": 0.541468137247783,
+            "sd": 0.0633688224571192,
+            "ci95_low": 0.384051255632842,
+            "ci95_high": 0.698885018862724
+          },
+          "attribution_average_precision": {
+            "n": 3,
+            "mean": 0.7088420075274762,
+            "sd": 0.023929826518220412,
+            "ci95_low": 0.6493970230379218,
+            "ci95_high": 0.7682869920170305
+          },
+          "visual_temporal_top4_iou": {
+            "n": 3,
+            "mean": 0.21332084859160372,
+            "sd": 0.021285327161492035,
+            "ci95_low": 0.16044516468279774,
+            "ci95_high": 0.2661965325004097
+          },
+          "visual_temporal_precision_at_4": {
+            "n": 3,
+            "mean": 0.5534751773049645,
+            "sd": 0.04742358621350384,
+            "ci95_low": 0.4356684583655566,
+            "ci95_high": 0.6712818962443725
+          },
+          "visual_region_accuracy": {
+            "n": 3,
+            "mean": 0.29049923515505494,
+            "sd": 0.04421989772843589,
+            "ci95_low": 0.1806509195981046,
+            "ci95_high": 0.4003475507120053
+          }
+        },
+        "efficiency": {
+          "params_m": {
+            "n": 3,
+            "mean": 5.013729,
+            "sd": 0.0,
+            "ci95_low": 5.013729,
+            "ci95_high": 5.013729
+          },
+          "flops_g": {
+            "n": 3,
+            "mean": 0.23882035199999999,
+            "sd": 3.3993498887762956e-17,
+            "ci95_low": 0.2388203519999999,
+            "ci95_high": 0.23882035200000007
+          },
+          "latency_ms_median": {
+            "n": 3,
+            "mean": 1.7876651836559176,
+            "sd": 0.015013746596844877,
+            "ci95_low": 1.7503689695400322,
+            "ci95_high": 1.824961397771803
+          },
+          "latency_ms_p95": {
+            "n": 3,
+            "mean": 1.807572430698201,
+            "sd": 0.017720692655668533,
+            "ci95_low": 1.7635517897939177,
+            "ci95_high": 1.8515930716024844
+          },
+          "peak_memory_mb": {
+            "n": 3,
+            "mean": 113.67578125,
+            "sd": 0.0,
+            "ci95_low": 113.67578125,
+            "ci95_high": 113.67578125
+          }
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "report_sha256": "2ee2008f3ad2bdc37fe419de07d584f80deaacbb99adb84be073524d6a3cc05e",
+          "checkpoint_sha256": "910daed02b99d466233e46f552ebbe637fe7310e689e341aa9a6855ef72b47d4",
+          "manifest_sha256": "ca5d97ab938be2e3f7088a11de12f8fb450c0add12c49d7a0d80383d2f0c1bf5",
+          "config_sha256": "13a13a4ee13fc6f8fc97e1ae3b60152889d243fa78b8f483f06da71903f436b8",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "detection": {
+            "auroc": 0.5052083333333333,
+            "eer": 0.49333333333333335,
+            "average_precision": 0.8295454958011814,
+            "n_real": 75,
+            "n_fake": 352,
+            "decision_threshold": 0.8346785306930542,
+            "sensitivity_at_validation_threshold": 0.21022726595401764,
+            "specificity_at_validation_threshold": 0.800000011920929,
+            "balanced_accuracy_at_validation_threshold": 0.5051136389374733
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.1516873037815094,
+            "severity_pearson_r": null,
+            "attribution_micro_iou_at_0_5": 0.47744610281923716,
+            "attribution_average_precision": 0.690161677474542,
+            "visual_temporal_top4_iou": 0.22907801418439722,
+            "visual_temporal_precision_at_4": 0.5904255319148937,
+            "visual_region_accuracy": 0.2765957446808511,
+            "n_visual_localization": 47,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 47,
+            "n_temporal_auroc": 47,
+            "spatial_miou_at_0_5": 0.018947770933866397,
+            "temporal_top4_iou": 0.24444444444444444,
+            "temporal_precision_at_4": 0.6223404255319149,
+            "temporal_auroc": 0.5158730421928649,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 52,
+          "report_sha256": "f8e3956f090a75408ca2ee547ba99f8f78043e58ee58fbcae69a02562707dd81",
+          "checkpoint_sha256": "893c389a0478c19fe403f016544f4bc8aacb1c163368c3ff47e7fa9871249a03",
+          "manifest_sha256": "39d1623d5959864df61d00f4518751f62943c845ed4e9fae00233ab7584ff1f9",
+          "config_sha256": "13a13a4ee13fc6f8fc97e1ae3b60152889d243fa78b8f483f06da71903f436b8",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "detection": {
+            "auroc": 0.49801169590643274,
+            "eer": 0.5066666666666667,
+            "average_precision": 0.8235095521362056,
+            "n_real": 75,
+            "n_fake": 342,
+            "decision_threshold": 0.5644747912883759,
+            "sensitivity_at_validation_threshold": 0.5467836260795593,
+            "specificity_at_validation_threshold": 0.4533333480358124,
+            "balanced_accuracy_at_validation_threshold": 0.5000584870576859
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.28283899068832397,
+            "severity_pearson_r": null,
+            "attribution_micro_iou_at_0_5": 0.6041628959276019,
+            "attribution_average_precision": 0.7358151118729339,
+            "visual_temporal_top4_iou": 0.22177777777777777,
+            "visual_temporal_precision_at_4": 0.57,
+            "visual_region_accuracy": 0.34,
+            "n_visual_localization": 50,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 50,
+            "n_temporal_auroc": 50,
+            "spatial_miou_at_0_5": 0.03452850875050192,
+            "temporal_top4_iou": 0.2268585858585859,
+            "temporal_precision_at_4": 0.59,
+            "temporal_auroc": 0.5095238384604454,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 62,
+          "report_sha256": "1b670892992340a42b7ea056bfb7c8ab728db3b90705a670bba6e015f515abea",
+          "checkpoint_sha256": "7426c7de2fe8dd459eb7ab231f9858793e88fd709bd6d0d44721c58622f570eb",
+          "manifest_sha256": "4d721f58f47889566a3c27ce0427e29bff77b708f02f2e2f54e70ab52c1252a5",
+          "config_sha256": "13a13a4ee13fc6f8fc97e1ae3b60152889d243fa78b8f483f06da71903f436b8",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "detection": {
+            "auroc": 0.4641643323996265,
+            "eer": 0.52,
+            "average_precision": 0.8008367825730391,
+            "n_real": 75,
+            "n_fake": 357,
+            "decision_threshold": 0.7302943170070648,
+            "sensitivity_at_validation_threshold": 0.2829131782054901,
+            "specificity_at_validation_threshold": 0.7066666483879089,
+            "balanced_accuracy_at_validation_threshold": 0.4947899132966995
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.23153920650482177,
+            "severity_pearson_r": null,
+            "attribution_micro_iou_at_0_5": 0.5427954129965099,
+            "attribution_average_precision": 0.7005492332349523,
+            "visual_temporal_top4_iou": 0.18910675381263617,
+            "visual_temporal_precision_at_4": 0.5,
+            "visual_region_accuracy": 0.2549019607843137,
+            "n_visual_localization": 51,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 51,
+            "n_temporal_auroc": 51,
+            "spatial_miou_at_0_5": 0.027176535365979283,
+            "temporal_top4_iou": 0.21747870865517924,
+            "temporal_precision_at_4": 0.5637254901960784,
+            "temporal_auroc": 0.5029567620333504,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        }
+      ],
+      "controlled_efficiency": [
+        {
+          "method": "synctrace:fixed_severity",
+          "seed": 42,
+          "campaign_name": "synctrace_sivp_v1_fixed_severity",
+          "checkpoint_sha256": "910daed02b99d466233e46f552ebbe637fe7310e689e341aa9a6855ef72b47d4",
+          "efficiency": {
+            "params_m": 5.013729,
+            "flops_g": 0.238820352,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 1.7670070519670844,
+            "latency_ms_p95": 1.7765894997864962,
+            "peak_memory_mb": 59.6826171875
+          }
+        },
+        {
+          "method": "synctrace:fixed_severity",
+          "seed": 52,
+          "campaign_name": "synctrace_sivp_v1_fixed_severity",
+          "checkpoint_sha256": "893c389a0478c19fe403f016544f4bc8aacb1c163368c3ff47e7fa9871249a03",
+          "efficiency": {
+            "params_m": 5.013729,
+            "flops_g": 0.238820352,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 1.7648230423219502,
+            "latency_ms_p95": 1.7945866216905415,
+            "peak_memory_mb": 59.6826171875
+          }
+        },
+        {
+          "method": "synctrace:fixed_severity",
+          "seed": 62,
+          "campaign_name": "synctrace_sivp_v1_fixed_severity",
+          "checkpoint_sha256": "7426c7de2fe8dd459eb7ab231f9858793e88fd709bd6d0d44721c58622f570eb",
+          "efficiency": {
+            "params_m": 5.013729,
+            "flops_g": 0.238820352,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 1.7653885297477245,
+            "latency_ms_p95": 1.7747439735103399,
+            "peak_memory_mb": 59.6826171875
+          }
+        }
+      ]
+    },
+    {
+      "method": "synctrace:no_mamba",
+      "campaign_name": "synctrace_sivp_v1_no_mamba",
+      "summary_sha256": "21ce888a42865be7d2a690e70459c81d91c9801afd1842c5c228448c1a20f329",
+      "metrics": {
+        "detection": {
+          "auroc": {
+            "n": 3,
+            "mean": 0.503440634228173,
+            "sd": 0.011981816634939885,
+            "ci95_low": 0.4736761516700414,
+            "ci95_high": 0.5332051167863046
+          },
+          "average_precision": {
+            "n": 3,
+            "mean": 0.8240142269599375,
+            "sd": 0.00442131631022075,
+            "ci95_low": 0.8130310683781413,
+            "ci95_high": 0.8349973855417337
+          },
+          "eer": {
+            "n": 3,
+            "mean": 0.49393452064504695,
+            "sd": 0.0005272284611539792,
+            "ci95_low": 0.49262481254198626,
+            "ci95_high": 0.49524422874810764
+          },
+          "balanced_accuracy_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.47617413600285846,
+            "sd": 0.006677517207699204,
+            "ci95_low": 0.4595862636863511,
+            "ci95_high": 0.49276200831936584
+          },
+          "sensitivity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.19679272174835205,
+            "sd": 0.057775182311799574,
+            "ci95_low": 0.053271212564360126,
+            "ci95_high": 0.340314230932344
+          },
+          "specificity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.7555555502573649,
+            "sd": 0.06012333218194175,
+            "ci95_low": 0.6062009134281111,
+            "ci95_high": 0.9049101870866186
+          }
+        },
+        "pseudo_forgery": {
+          "severity_mae": {
+            "n": 3,
+            "mean": 0.24734895507494611,
+            "sd": 0.0027723968825514767,
+            "ci95_low": 0.24046193942706093,
+            "ci95_high": 0.2542359707228313
+          },
+          "severity_pearson_r": {
+            "n": 3,
+            "mean": 0.11898904790454119,
+            "sd": 0.14801633304151351,
+            "ci95_low": -0.24870390695887895,
+            "ci95_high": 0.4866820027679613
+          },
+          "attribution_micro_iou_at_0_5": {
+            "n": 3,
+            "mean": 0.6207356329982173,
+            "sd": 0.009212541506886635,
+            "ci95_low": 0.597850411219895,
+            "ci95_high": 0.6436208547765396
+          },
+          "attribution_average_precision": {
+            "n": 3,
+            "mean": 0.7441478393499414,
+            "sd": 0.03874059680927288,
+            "ci95_low": 0.6479108618403122,
+            "ci95_high": 0.8403848168595707
+          },
+          "visual_temporal_top4_iou": {
+            "n": 3,
+            "mean": 0.19812843495446752,
+            "sd": 0.0171374386881284,
+            "ci95_low": 0.15555667722647865,
+            "ci95_high": 0.2407001926824564
+          },
+          "visual_temporal_precision_at_4": {
+            "n": 3,
+            "mean": 0.5189222639410375,
+            "sd": 0.04230406479756682,
+            "ci95_low": 0.41383314121707215,
+            "ci95_high": 0.6240113866650028
+          },
+          "visual_region_accuracy": {
+            "n": 3,
+            "mean": 0.34236128493950774,
+            "sd": 0.07970035303428244,
+            "ci95_low": 0.14437463232723188,
+            "ci95_high": 0.5403479375517836
+          }
+        },
+        "efficiency": {
+          "params_m": {
+            "n": 3,
+            "mean": 0.511713,
+            "sd": 0.0,
+            "ci95_low": 0.511713,
+            "ci95_high": 0.511713
+          },
+          "flops_g": {
+            "n": 3,
+            "mean": 0.09436672,
+            "sd": 0.0,
+            "ci95_low": 0.09436672,
+            "ci95_high": 0.09436672
+          },
+          "latency_ms_median": {
+            "n": 3,
+            "mean": 0.616060511674732,
+            "sd": 0.002052545855875818,
+            "ci95_low": 0.610961705109054,
+            "ci95_high": 0.6211593182404099
+          },
+          "latency_ms_p95": {
+            "n": 3,
+            "mean": 0.6311194389127195,
+            "sd": 0.0059307536910848105,
+            "ci95_low": 0.6163866300095933,
+            "ci95_high": 0.6458522478158457
+          },
+          "peak_memory_mb": {
+            "n": 3,
+            "mean": 78.984375,
+            "sd": 0.0,
+            "ci95_low": 78.984375,
+            "ci95_high": 78.984375
+          }
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "report_sha256": "f9a25190c7daf25473717fac56b001947ac90d5fc1f9161a4731293817bc9727",
+          "checkpoint_sha256": "0e739744d9ddaf3da6fed74973979297e85b5899a7e854d1b307023bb638a651",
+          "manifest_sha256": "ca5d97ab938be2e3f7088a11de12f8fb450c0add12c49d7a0d80383d2f0c1bf5",
+          "config_sha256": "3e1caf44e78e6d2955b2baeccef34f4e0325bbf3868e1ee317b4b4ec1dead3e7",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "detection": {
+            "auroc": 0.5150189393939394,
+            "eer": 0.49431818181818177,
+            "average_precision": 0.8288528878765397,
+            "n_real": 75,
+            "n_fake": 352,
+            "decision_threshold": 1.0183441638946533,
+            "sensitivity_at_validation_threshold": 0.20738635957241058,
+            "specificity_at_validation_threshold": 0.7599999904632568,
+            "balanced_accuracy_at_validation_threshold": 0.4836931750178337
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.24726995130379995,
+            "severity_pearson_r": 0.008562606073562108,
+            "attribution_micro_iou_at_0_5": 0.6206896551724138,
+            "attribution_average_precision": 0.7728172357083175,
+            "visual_temporal_top4_iou": 0.1977863743821191,
+            "visual_temporal_precision_at_4": 0.5212765957446809,
+            "visual_region_accuracy": 0.2553191489361702,
+            "n_visual_localization": 47,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 47,
+            "n_temporal_auroc": 47,
+            "spatial_miou_at_0_5": 0.02984720098159395,
+            "temporal_top4_iou": 0.2156243283902859,
+            "temporal_precision_at_4": 0.5638297872340425,
+            "temporal_auroc": 0.49240124384139444,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 52,
+          "report_sha256": "84cd7067aeacc7635bee5a552285e9d8b72a75d2114c6fe4796c433b24be3593",
+          "checkpoint_sha256": "3355f38e2f0a0ee153098c02fa42be95b969f07ba95286d6eb31e27b1bbb0bc1",
+          "manifest_sha256": "39d1623d5959864df61d00f4518751f62943c845ed4e9fae00233ab7584ff1f9",
+          "config_sha256": "3e1caf44e78e6d2955b2baeccef34f4e0325bbf3868e1ee317b4b4ec1dead3e7",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "detection": {
+            "auroc": 0.5042105263157896,
+            "eer": 0.4941520467836257,
+            "average_precision": 0.8230050590155455,
+            "n_real": 75,
+            "n_fake": 342,
+            "decision_threshold": 0.6673425436019897,
+            "sensitivity_at_validation_threshold": 0.24853801727294922,
+            "specificity_at_validation_threshold": 0.6933333277702332,
+            "balanced_accuracy_at_validation_threshold": 0.4709356725215912
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.2446169044574102,
+            "severity_pearson_r": 0.06122733551414963,
+            "attribution_micro_iou_at_0_5": 0.6115461664541978,
+            "attribution_average_precision": 0.7000745614219928,
+            "visual_temporal_top4_iou": 0.21543434343434342,
+            "visual_temporal_precision_at_4": 0.56,
+            "visual_region_accuracy": 0.36,
+            "n_visual_localization": 50,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 50,
+            "n_temporal_auroc": 50,
+            "spatial_miou_at_0_5": 0.033428065465510984,
+            "temporal_top4_iou": 0.20391919191919194,
+            "temporal_precision_at_4": 0.535,
+            "temporal_auroc": 0.468888912498951,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 62,
+          "report_sha256": "d8b3462231760e9b9c59f67047ecacffc1cca7e7d2b7de95da170c3146359335",
+          "checkpoint_sha256": "a3c8c91a3bc126243d802bf87f9392cb7fb729c796fe565209d9260914035c98",
+          "manifest_sha256": "4d721f58f47889566a3c27ce0427e29bff77b708f02f2e2f54e70ab52c1252a5",
+          "config_sha256": "3e1caf44e78e6d2955b2baeccef34f4e0325bbf3868e1ee317b4b4ec1dead3e7",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "detection": {
+            "auroc": 0.49109243697478994,
+            "eer": 0.49333333333333335,
+            "average_precision": 0.8201847339877274,
+            "n_real": 75,
+            "n_fake": 357,
+            "decision_threshold": 0.7022934556007385,
+            "sensitivity_at_validation_threshold": 0.13445378839969635,
+            "specificity_at_validation_threshold": 0.8133333325386047,
+            "balanced_accuracy_at_validation_threshold": 0.47389356046915054
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.25016000946362815,
+            "severity_pearson_r": 0.28717720212591186,
+            "attribution_micro_iou_at_0_5": 0.6299710773680405,
+            "attribution_average_precision": 0.7595517209195138,
+            "visual_temporal_top4_iou": 0.18116458704694005,
+            "visual_temporal_precision_at_4": 0.47549019607843135,
+            "visual_region_accuracy": 0.4117647058823529,
+            "n_visual_localization": 51,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 51,
+            "n_temporal_auroc": 51,
+            "spatial_miou_at_0_5": 0.046855460705628973,
+            "temporal_top4_iou": 0.24429590017825312,
+            "temporal_precision_at_4": 0.6176470588235294,
+            "temporal_auroc": 0.539060097552982,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        }
+      ],
+      "controlled_efficiency": [
+        {
+          "method": "synctrace:no_mamba",
+          "seed": 42,
+          "campaign_name": "synctrace_sivp_v1_no_mamba",
+          "checkpoint_sha256": "0e739744d9ddaf3da6fed74973979297e85b5899a7e854d1b307023bb638a651",
+          "efficiency": {
+            "params_m": 0.511713,
+            "flops_g": 0.09436672,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 0.608438509516418,
+            "latency_ms_p95": 0.6154292437713593,
+            "peak_memory_mb": 42.5087890625
+          }
+        },
+        {
+          "method": "synctrace:no_mamba",
+          "seed": 52,
+          "campaign_name": "synctrace_sivp_v1_no_mamba",
+          "checkpoint_sha256": "3355f38e2f0a0ee153098c02fa42be95b969f07ba95286d6eb31e27b1bbb0bc1",
+          "efficiency": {
+            "params_m": 0.511713,
+            "flops_g": 0.09436672,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 0.6093705305829644,
+            "latency_ms_p95": 0.6171832850668579,
+            "peak_memory_mb": 42.5087890625
+          }
+        },
+        {
+          "method": "synctrace:no_mamba",
+          "seed": 62,
+          "campaign_name": "synctrace_sivp_v1_no_mamba",
+          "checkpoint_sha256": "a3c8c91a3bc126243d802bf87f9392cb7fb729c796fe565209d9260914035c98",
+          "efficiency": {
+            "params_m": 0.511713,
+            "flops_g": 0.09436672,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 0.6061145104467869,
+            "latency_ms_p95": 0.6132599257398397,
+            "peak_memory_mb": 42.5087890625
+          }
+        }
+      ]
+    },
+    {
+      "method": "synctrace:dense_attention",
+      "campaign_name": "synctrace_sivp_v1_dense_attention",
+      "summary_sha256": "eb6b5055f651c9b3ff133547a660ade08b09339f800e335b7a1e1b8b856b8e23",
+      "metrics": {
+        "detection": {
+          "auroc": {
+            "n": 3,
+            "mean": 0.49447727589174956,
+            "sd": 0.03496585017197589,
+            "ci95_low": 0.40761728885613246,
+            "ci95_high": 0.5813372629273666
+          },
+          "average_precision": {
+            "n": 3,
+            "mean": 0.8227608789330532,
+            "sd": 0.01018051650989467,
+            "ci95_low": 0.7974710739457269,
+            "ci95_high": 0.8480506839203794
+          },
+          "eer": {
+            "n": 3,
+            "mean": 0.4932212885154062,
+            "sd": 0.02666737282213575,
+            "ci95_low": 0.42697586201463295,
+            "ci95_high": 0.5594667150161794
+          },
+          "balanced_accuracy_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.5007364948590597,
+            "sd": 0.021826011216494183,
+            "ci95_low": 0.4465176772990808,
+            "ci95_high": 0.5549553124190386
+          },
+          "sensitivity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.414806326230367,
+            "sd": 0.08573765670838297,
+            "ci95_low": 0.2018221798839692,
+            "ci95_high": 0.6277904725767648
+          },
+          "specificity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.5866666634877523,
+            "sd": 0.10583004162893411,
+            "ci95_low": 0.3237702660412098,
+            "ci95_high": 0.8495630609342948
+          }
+        },
+        "pseudo_forgery": {
+          "severity_mae": {
+            "n": 3,
+            "mean": 0.23569162607192995,
+            "sd": 0.03808050336381752,
+            "ci95_low": 0.14109441158343555,
+            "ci95_high": 0.33028884056042435
+          },
+          "severity_pearson_r": {
+            "n": 3,
+            "mean": 0.22361601284575117,
+            "sd": 0.07207857485624343,
+            "ci95_low": 0.04456290683613773,
+            "ci95_high": 0.4026691188553646
+          },
+          "attribution_micro_iou_at_0_5": {
+            "n": 3,
+            "mean": 0.5841878479537704,
+            "sd": 0.05024809780068603,
+            "ci95_low": 0.45936465326336745,
+            "ci95_high": 0.7090110426441734
+          },
+          "attribution_average_precision": {
+            "n": 3,
+            "mean": 0.7681157825730683,
+            "sd": 0.0522488306940111,
+            "ci95_low": 0.6383224918512171,
+            "ci95_high": 0.8979090732949195
+          },
+          "visual_temporal_top4_iou": {
+            "n": 3,
+            "mean": 0.22441348543142456,
+            "sd": 0.0130191771035051,
+            "ci95_low": 0.19207205661265112,
+            "ci95_high": 0.25675491425019803
+          },
+          "visual_temporal_precision_at_4": {
+            "n": 3,
+            "mean": 0.5771012376581838,
+            "sd": 0.028587048050383635,
+            "ci95_low": 0.506087073528607,
+            "ci95_high": 0.6481154017877605
+          },
+          "visual_region_accuracy": {
+            "n": 3,
+            "mean": 0.31079404811570016,
+            "sd": 0.04418564590005192,
+            "ci95_low": 0.20103081881733484,
+            "ci95_high": 0.42055727741406546
+          }
+        },
+        "efficiency": {
+          "params_m": {
+            "n": 3,
+            "mean": 5.013729,
+            "sd": 0.0,
+            "ci95_low": 5.013729,
+            "ci95_high": 5.013729
+          },
+          "flops_g": {
+            "n": 3,
+            "mean": 0.24046182399999996,
+            "sd": 3.3993498887762956e-17,
+            "ci95_low": 0.24046182399999988,
+            "ci95_high": 0.24046182400000005
+          },
+          "latency_ms_median": {
+            "n": 3,
+            "mean": 1.7802606453187764,
+            "sd": 0.021352015165239695,
+            "ci95_low": 1.7272192992249396,
+            "ci95_high": 1.8333019914126132
+          },
+          "latency_ms_p95": {
+            "n": 3,
+            "mean": 1.8204243232806523,
+            "sd": 0.05876268157344597,
+            "ci95_low": 1.6744497299404788,
+            "ci95_high": 1.9663989166208258
+          },
+          "peak_memory_mb": {
+            "n": 3,
+            "mean": 113.67578125,
+            "sd": 0.0,
+            "ci95_low": 113.67578125,
+            "ci95_high": 113.67578125
+          }
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "report_sha256": "c1fa49708a83f7dff302dc6bf7dfa144c407b6fafd8fccb684126720f073ae35",
+          "checkpoint_sha256": "70b88505e1a2f8c25688f06a70d772e2bf2ecdcb99c86f98fc08f659cb893878",
+          "manifest_sha256": "ca5d97ab938be2e3f7088a11de12f8fb450c0add12c49d7a0d80383d2f0c1bf5",
+          "config_sha256": "0fb4407d2ac7ffb73a10cf65944965668c1f2baa0fd6e75a67ed8c5b58805303",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "detection": {
+            "auroc": 0.526155303030303,
+            "eer": 0.4666666666666667,
+            "average_precision": 0.8303603319747945,
+            "n_real": 75,
+            "n_fake": 352,
+            "decision_threshold": 0.6893087923526764,
+            "sensitivity_at_validation_threshold": 0.3181818127632141,
+            "specificity_at_validation_threshold": 0.7066666483879089,
+            "balanced_accuracy_at_validation_threshold": 0.5124242305755615
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.27191214243570966,
+            "severity_pearson_r": 0.15660313703170542,
+            "attribution_micro_iou_at_0_5": 0.6304147465437788,
+            "attribution_average_precision": 0.7673609931027527,
+            "visual_temporal_top4_iou": 0.2112400601762304,
+            "visual_temporal_precision_at_4": 0.5478723404255319,
+            "visual_region_accuracy": 0.2978723404255319,
+            "n_visual_localization": 47,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 47,
+            "n_temporal_auroc": 47,
+            "spatial_miou_at_0_5": 0.02614214471191136,
+            "temporal_top4_iou": 0.22069632495164415,
+            "temporal_precision_at_4": 0.5691489361702128,
+            "temporal_auroc": 0.4998311628686621,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 52,
+          "report_sha256": "f6d7d9732bc5ea71042bcab5b9e1ef8ef59ee8c3e8c9a1e0a9bfd15b49c5afd3",
+          "checkpoint_sha256": "4d6be5abe8ad661eb5ca86d21423a4d5ef89983dd9adf02648721f77807f1a28",
+          "manifest_sha256": "39d1623d5959864df61d00f4518751f62943c845ed4e9fae00233ab7584ff1f9",
+          "config_sha256": "0fb4407d2ac7ffb73a10cf65944965668c1f2baa0fd6e75a67ed8c5b58805303",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "detection": {
+            "auroc": 0.45695906432748534,
+            "eer": 0.52,
+            "average_precision": 0.8111939681406454,
+            "n_real": 75,
+            "n_fake": 342,
+            "decision_threshold": 0.5751349329948425,
+            "sensitivity_at_validation_threshold": 0.4444444477558136,
+            "specificity_at_validation_threshold": 0.5066666603088379,
+            "balanced_accuracy_at_validation_threshold": 0.47555555403232574
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.19599015712738038,
+            "severity_pearson_r": 0.21437579229090653,
+            "attribution_micro_iou_at_0_5": 0.5307070359538965,
+            "attribution_average_precision": 0.7162484356729854,
+            "visual_temporal_top4_iou": 0.2372727272727273,
+            "visual_temporal_precision_at_4": 0.605,
+            "visual_region_accuracy": 0.36,
+            "n_visual_localization": 50,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 50,
+            "n_temporal_auroc": 50,
+            "spatial_miou_at_0_5": 0.022391775778184343,
+            "temporal_top4_iou": 0.23241414141414146,
+            "temporal_precision_at_4": 0.595,
+            "temporal_auroc": 0.5228571683168411,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 62,
+          "report_sha256": "3bbae95d672b2e778499fc465b661d9e32f5c2cd42b1e34130604966a08771df",
+          "checkpoint_sha256": "2013ec825c54c182fdfd699fbda8dc5793b0942c268e732d53e60b764e55a2c4",
+          "manifest_sha256": "4d721f58f47889566a3c27ce0427e29bff77b708f02f2e2f54e70ab52c1252a5",
+          "config_sha256": "0fb4407d2ac7ffb73a10cf65944965668c1f2baa0fd6e75a67ed8c5b58805303",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "detection": {
+            "auroc": 0.5003174603174604,
+            "eer": 0.49299719887955185,
+            "average_precision": 0.8267283366837197,
+            "n_real": 75,
+            "n_fake": 357,
+            "decision_threshold": 0.6809339225292206,
+            "sensitivity_at_validation_threshold": 0.48179271817207336,
+            "specificity_at_validation_threshold": 0.54666668176651,
+            "balanced_accuracy_at_validation_threshold": 0.5142296999692917
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.23917257865269978,
+            "severity_pearson_r": 0.29986910921464155,
+            "attribution_micro_iou_at_0_5": 0.5914417613636364,
+            "attribution_average_precision": 0.8207379189434669,
+            "visual_temporal_top4_iou": 0.22472766884531592,
+            "visual_temporal_precision_at_4": 0.5784313725490197,
+            "visual_region_accuracy": 0.27450980392156865,
+            "n_visual_localization": 51,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 51,
+            "n_temporal_auroc": 51,
+            "spatial_miou_at_0_5": 0.027563458959260566,
+            "temporal_top4_iou": 0.2157159833630422,
+            "temporal_precision_at_4": 0.5588235294117647,
+            "temporal_auroc": 0.5035792370052898,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        }
+      ],
+      "controlled_efficiency": [
+        {
+          "method": "synctrace:dense_attention",
+          "seed": 42,
+          "campaign_name": "synctrace_sivp_v1_dense_attention",
+          "checkpoint_sha256": "70b88505e1a2f8c25688f06a70d772e2bf2ecdcb99c86f98fc08f659cb893878",
+          "efficiency": {
+            "params_m": 5.013729,
+            "flops_g": 0.240461824,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 1.7612810479477048,
+            "latency_ms_p95": 1.8077050801366568,
+            "peak_memory_mb": 59.6826171875
+          }
+        },
+        {
+          "method": "synctrace:dense_attention",
+          "seed": 52,
+          "campaign_name": "synctrace_sivp_v1_dense_attention",
+          "checkpoint_sha256": "4d6be5abe8ad661eb5ca86d21423a4d5ef89983dd9adf02648721f77807f1a28",
+          "efficiency": {
+            "params_m": 5.013729,
+            "flops_g": 0.240461824,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 1.7670025117695332,
+            "latency_ms_p95": 1.7794587707612664,
+            "peak_memory_mb": 59.6826171875
+          }
+        },
+        {
+          "method": "synctrace:dense_attention",
+          "seed": 62,
+          "campaign_name": "synctrace_sivp_v1_dense_attention",
+          "checkpoint_sha256": "2013ec825c54c182fdfd699fbda8dc5793b0942c268e732d53e60b764e55a2c4",
+          "efficiency": {
+            "params_m": 5.013729,
+            "flops_g": 0.240461824,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 1.7648829380050302,
+            "latency_ms_p95": 1.7717210750561208,
+            "peak_memory_mb": 59.6826171875
+          }
+        }
+      ]
+    },
+    {
+      "method": "synctrace:no_sae",
+      "campaign_name": "synctrace_sivp_v1_no_sae",
+      "summary_sha256": "d1f4137f66d9911cf5daa07ffb91738fb0cc2caf44ccc591851cc16979b0d823",
+      "metrics": {
+        "detection": {
+          "auroc": {
+            "n": 3,
+            "mean": 0.48504970369327954,
+            "sd": 0.019757695192167354,
+            "ci95_low": 0.43596886796914847,
+            "ci95_high": 0.5341305394174106
+          },
+          "average_precision": {
+            "n": 3,
+            "mean": 0.8224911370241683,
+            "sd": 0.017370057964387692,
+            "ci95_low": 0.7793415209795437,
+            "ci95_high": 0.865640753068793
+          },
+          "eer": {
+            "n": 3,
+            "mean": 0.5173440136288433,
+            "sd": 0.01404457431990658,
+            "ci95_low": 0.48245535691528313,
+            "ci95_high": 0.5522326703424035
+          },
+          "balanced_accuracy_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.4896066685517629,
+            "sd": 0.018007800686449024,
+            "ci95_low": 0.4448728117608714,
+            "ci95_high": 0.5343405253426544
+          },
+          "sensitivity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.21921332677205405,
+            "sd": 0.08464863541794447,
+            "ci95_low": 0.008934459282133517,
+            "ci95_high": 0.4294921942619746
+          },
+          "specificity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.7600000103314718,
+            "sd": 0.10583004162893411,
+            "ci95_low": 0.49710361288492927,
+            "ci95_high": 1.0228964077780143
+          }
+        },
+        "pseudo_forgery": {
+          "severity_mae": {
+            "n": 3,
+            "mean": 0.22949716567993164,
+            "sd": 0.038345456168908304,
+            "ci95_low": 0.13424177193647718,
+            "ci95_high": 0.3247525594233861
+          },
+          "severity_pearson_r": {
+            "n": 3,
+            "mean": 0.1609447993975448,
+            "sd": 0.1364128448552289,
+            "ci95_low": -0.17792349287447629,
+            "ci95_high": 0.4998130916695659
+          },
+          "attribution_micro_iou_at_0_5": {
+            "n": 0,
+            "mean": null,
+            "sd": null,
+            "ci95_low": null,
+            "ci95_high": null
+          },
+          "attribution_average_precision": {
+            "n": 0,
+            "mean": null,
+            "sd": null,
+            "ci95_low": null,
+            "ci95_high": null
+          },
+          "visual_temporal_top4_iou": {
+            "n": 0,
+            "mean": null,
+            "sd": null,
+            "ci95_low": null,
+            "ci95_high": null
+          },
+          "visual_temporal_precision_at_4": {
+            "n": 0,
+            "mean": null,
+            "sd": null,
+            "ci95_low": null,
+            "ci95_high": null
+          },
+          "visual_region_accuracy": {
+            "n": 0,
+            "mean": null,
+            "sd": null,
+            "ci95_low": null,
+            "ci95_high": null
+          }
+        },
+        "efficiency": {
+          "params_m": {
+            "n": 3,
+            "mean": 5.013729,
+            "sd": 0.0,
+            "ci95_low": 5.013729,
+            "ci95_high": 5.013729
+          },
+          "flops_g": {
+            "n": 3,
+            "mean": 0.23882035199999999,
+            "sd": 3.3993498887762956e-17,
+            "ci95_low": 0.2388203519999999,
+            "ci95_high": 0.23882035200000007
+          },
+          "latency_ms_median": {
+            "n": 3,
+            "mean": 1.8013164905520778,
+            "sd": 0.002614663806034033,
+            "ci95_low": 1.79482130558796,
+            "ci95_high": 1.8078116755161955
+          },
+          "latency_ms_p95": {
+            "n": 3,
+            "mean": 1.8199742189608514,
+            "sd": 0.0071866410870876475,
+            "ci95_low": 1.8021216128156026,
+            "ci95_high": 1.8378268251061003
+          },
+          "peak_memory_mb": {
+            "n": 3,
+            "mean": 113.67578125,
+            "sd": 0.0,
+            "ci95_low": 113.67578125,
+            "ci95_high": 113.67578125
+          }
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "report_sha256": "2592d6e644f4ba2a7c2a4f5cbf48252eb3c94506cf5536e24f0f7923ba46a4ff",
+          "checkpoint_sha256": "9e5a657638284d7b639738098e27a7b688b8d5429efb11428863e7a1e57419cb",
+          "manifest_sha256": "ca5d97ab938be2e3f7088a11de12f8fb450c0add12c49d7a0d80383d2f0c1bf5",
+          "config_sha256": "47131f8f7a53d5dd0d5b05715da8ca22ac08ba9d7bd0b0c4f3daeae214b802d3",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "detection": {
+            "auroc": 0.48782196969696967,
+            "eer": 0.5333333333333333,
+            "average_precision": 0.828656407576406,
+            "n_real": 75,
+            "n_fake": 352,
+            "decision_threshold": 1.1145563125610352,
+            "sensitivity_at_validation_threshold": 0.12215909361839294,
+            "specificity_at_validation_threshold": 0.8799999952316284,
+            "balanced_accuracy_at_validation_threshold": 0.5010795444250107
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.24657722969849905,
+            "severity_pearson_r": 0.2317115692284265,
+            "attribution_micro_iou_at_0_5": null,
+            "attribution_average_precision": null,
+            "visual_temporal_top4_iou": null,
+            "visual_temporal_precision_at_4": null,
+            "visual_region_accuracy": null,
+            "n_visual_localization": 0,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "disabled_by_ablation"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 47,
+            "n_temporal_auroc": 47,
+            "spatial_miou_at_0_5": 0.040946412925667905,
+            "temporal_top4_iou": 0.24053298946915977,
+            "temporal_precision_at_4": 0.6117021276595744,
+            "temporal_auroc": 0.5143532892490955,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 52,
+          "report_sha256": "d0aed5646fb167a48d5d1a5b620a97bc84d904a1d5d4bd27efa4d434c6cdf4d6",
+          "checkpoint_sha256": "a699ffc70eaf321d6624a244007bc0467d00ffe8785f2dfe55a335e01d59014d",
+          "manifest_sha256": "39d1623d5959864df61d00f4518751f62943c845ed4e9fae00233ab7584ff1f9",
+          "config_sha256": "47131f8f7a53d5dd0d5b05715da8ca22ac08ba9d7bd0b0c4f3daeae214b802d3",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "detection": {
+            "auroc": 0.5032748538011695,
+            "eer": 0.5116959064327485,
+            "average_precision": 0.835937597093817,
+            "n_real": 75,
+            "n_fake": 342,
+            "decision_threshold": 0.8253560364246368,
+            "sensitivity_at_validation_threshold": 0.2777777910232544,
+            "specificity_at_validation_threshold": 0.7200000286102295,
+            "balanced_accuracy_at_validation_threshold": 0.49888890981674194
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.2563347758849462,
+            "severity_pearson_r": 0.003690530111496325,
+            "attribution_micro_iou_at_0_5": null,
+            "attribution_average_precision": null,
+            "visual_temporal_top4_iou": null,
+            "visual_temporal_precision_at_4": null,
+            "visual_region_accuracy": null,
+            "n_visual_localization": 0,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "disabled_by_ablation"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 50,
+            "n_temporal_auroc": 50,
+            "spatial_miou_at_0_5": 0.023998546795790186,
+            "temporal_top4_iou": 0.21599999999999997,
+            "temporal_precision_at_4": 0.56,
+            "temporal_auroc": 0.49555558353662493,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 62,
+          "report_sha256": "43210e42b340d91dba09c9ec441406517bd5f6022a512fc4931da4878cde36b1",
+          "checkpoint_sha256": "7dab7825ad7a6494345b5a74326bbdc7683b6c3c076e47abb4756a8023399f22",
+          "manifest_sha256": "4d721f58f47889566a3c27ce0427e29bff77b708f02f2e2f54e70ab52c1252a5",
+          "config_sha256": "47131f8f7a53d5dd0d5b05715da8ca22ac08ba9d7bd0b0c4f3daeae214b802d3",
+          "evaluation_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "training_source_tree_sha256": "a44b4309178384d1a7ad3da365f556bc4e98281916f09eac243686d22076d74f",
+          "detection": {
+            "auroc": 0.46405228758169936,
+            "eer": 0.5070028011204482,
+            "average_precision": 0.8028794064022821,
+            "n_real": 75,
+            "n_fake": 357,
+            "decision_threshold": 0.7029788494110107,
+            "sensitivity_at_validation_threshold": 0.25770309567451477,
+            "specificity_at_validation_threshold": 0.6800000071525574,
+            "balanced_accuracy_at_validation_threshold": 0.46885155141353607
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.1855794914563497,
+            "severity_pearson_r": 0.24743229885271156,
+            "attribution_micro_iou_at_0_5": null,
+            "attribution_average_precision": null,
+            "visual_temporal_top4_iou": null,
+            "visual_temporal_precision_at_4": null,
+            "visual_region_accuracy": null,
+            "n_visual_localization": 0,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "disabled_by_ablation"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 51,
+            "n_temporal_auroc": 51,
+            "spatial_miou_at_0_5": 0.028851017465042393,
+            "temporal_top4_iou": 0.25562487621311153,
+            "temporal_precision_at_4": 0.6421568627450981,
+            "temporal_auroc": 0.5455960479437136,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        }
+      ],
+      "controlled_efficiency": [
+        {
+          "method": "synctrace:no_sae",
+          "seed": 42,
+          "campaign_name": "synctrace_sivp_v1_no_sae",
+          "checkpoint_sha256": "9e5a657638284d7b639738098e27a7b688b8d5429efb11428863e7a1e57419cb",
+          "efficiency": {
+            "params_m": 5.013729,
+            "flops_g": 0.238820352,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 1.7561964923515916,
+            "latency_ms_p95": 1.769949495792389,
+            "peak_memory_mb": 59.6826171875
+          }
+        },
+        {
+          "method": "synctrace:no_sae",
+          "seed": 52,
+          "campaign_name": "synctrace_sivp_v1_no_sae",
+          "checkpoint_sha256": "a699ffc70eaf321d6624a244007bc0467d00ffe8785f2dfe55a335e01d59014d",
+          "efficiency": {
+            "params_m": 5.013729,
+            "flops_g": 0.238820352,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 1.7605250468477607,
+            "latency_ms_p95": 1.7723154334817082,
+            "peak_memory_mb": 59.6826171875
+          }
+        },
+        {
+          "method": "synctrace:no_sae",
+          "seed": 62,
+          "campaign_name": "synctrace_sivp_v1_no_sae",
+          "checkpoint_sha256": "7dab7825ad7a6494345b5a74326bbdc7683b6c3c076e47abb4756a8023399f22",
+          "efficiency": {
+            "params_m": 5.013729,
+            "flops_g": 0.238820352,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 1.7645930056460202,
+            "latency_ms_p95": 1.7778527457267046,
+            "peak_memory_mb": 59.6826171875
+          }
+        }
+      ]
+    },
+    {
+      "method": "av_cnn",
+      "campaign_name": "synctrace_sivp_v1_av_cnn",
+      "summary_sha256": "9c21ad6d9d29ae1bee6fc2792eeb3a7dfd0a08bc18c8c20d04547a700464443b",
+      "metrics": {
+        "detection": {
+          "auroc": {
+            "n": 3,
+            "mean": 0.5007673201745698,
+            "sd": 0.036736661602518185,
+            "ci95_low": 0.4095083936839441,
+            "ci95_high": 0.5920262466651955
+          },
+          "average_precision": {
+            "n": 3,
+            "mean": 0.8203594702858888,
+            "sd": 0.014903909803163922,
+            "ci95_low": 0.783336105891324,
+            "ci95_high": 0.8573828346804537
+          },
+          "eer": {
+            "n": 3,
+            "mean": 0.49656910834968393,
+            "sd": 0.02647912430831114,
+            "ci95_low": 0.4307913170812834,
+            "ci95_high": 0.5623468996180845
+          },
+          "balanced_accuracy_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.48351603746414185,
+            "sd": 0.021017654603061847,
+            "ci95_low": 0.431305289052133,
+            "ci95_high": 0.5357267858761507
+          },
+          "sensitivity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.20258762439092,
+            "sd": 0.06047961807786966,
+            "ci95_low": 0.05234792433142699,
+            "ci95_high": 0.35282732445041304
+          },
+          "specificity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.7644444505373637,
+            "sd": 0.10183504189062338,
+            "ci95_low": 0.5114721825991915,
+            "ci95_high": 1.0174167184755358
+          }
+        },
+        "pseudo_forgery": {
+          "severity_mae": {
+            "n": 3,
+            "mean": 0.23277414792113835,
+            "sd": 0.015858952271259184,
+            "ci95_low": 0.19337832651525486,
+            "ci95_high": 0.27216996932702187
+          },
+          "severity_pearson_r": {
+            "n": 3,
+            "mean": 0.15385189495687243,
+            "sd": 0.11191098933983981,
+            "ci95_low": -0.1241504140215128,
+            "ci95_high": 0.43185420393525764
+          },
+          "attribution_micro_iou_at_0_5": {
+            "n": 3,
+            "mean": 0.632176122377837,
+            "sd": 0.019330910888923376,
+            "ci95_low": 0.5841554776361774,
+            "ci95_high": 0.6801967671194967
+          },
+          "attribution_average_precision": {
+            "n": 3,
+            "mean": 0.8434434381475892,
+            "sd": 0.03168654744175445,
+            "ci95_low": 0.764729690692361,
+            "ci95_high": 0.9221571856028173
+          },
+          "visual_temporal_top4_iou": {
+            "n": 3,
+            "mean": 0.21001040301499208,
+            "sd": 0.024802369701215292,
+            "ci95_low": 0.1483979010994294,
+            "ci95_high": 0.27162290493055474
+          },
+          "visual_temporal_precision_at_4": {
+            "n": 3,
+            "mean": 0.5440599360311501,
+            "sd": 0.0553640427990594,
+            "ci95_low": 0.40652802943904737,
+            "ci95_high": 0.6815918426232528
+          },
+          "visual_region_accuracy": {
+            "n": 3,
+            "mean": 0.36807954387428726,
+            "sd": 0.12849214014440202,
+            "ci95_low": 0.04888737287806971,
+            "ci95_high": 0.6872717148705048
+          }
+        },
+        "efficiency": {
+          "params_m": {
+            "n": 3,
+            "mean": 0.279393,
+            "sd": 0.0,
+            "ci95_low": 0.279393,
+            "ci95_high": 0.279393
+          },
+          "flops_g": {
+            "n": 3,
+            "mean": 0.087535616,
+            "sd": 0.0,
+            "ci95_low": 0.087535616,
+            "ci95_high": 0.087535616
+          },
+          "latency_ms_median": {
+            "n": 3,
+            "mean": 0.25602247721205157,
+            "sd": 0.004048688589724192,
+            "ci95_low": 0.24596497720318444,
+            "ci95_high": 0.2660799772209187
+          },
+          "latency_ms_p95": {
+            "n": 3,
+            "mean": 0.2691767217280964,
+            "sd": 0.005802596814996966,
+            "ci95_low": 0.2547622721538801,
+            "ci95_high": 0.28359117130231276
+          },
+          "peak_memory_mb": {
+            "n": 3,
+            "mean": 76.0732421875,
+            "sd": 0.0,
+            "ci95_low": 76.0732421875,
+            "ci95_high": 76.0732421875
+          }
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "report_sha256": "ec7d393243399c897f7d8063465a40085de9e19b56f87e3d2eb1c5534dd1dc38",
+          "checkpoint_sha256": "c4edcc2de41a015ca9a51d53425578e2ca356c09aa0a801a6ca990a547c92dc5",
+          "manifest_sha256": "ca5d97ab938be2e3f7088a11de12f8fb450c0add12c49d7a0d80383d2f0c1bf5",
+          "config_sha256": "5b746fbdc227965f6b2df0fc89a4940fc8bcc22cd58e5c9b563ecc074912a45f",
+          "evaluation_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "training_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "detection": {
+            "auroc": 0.47448863636363636,
+            "eer": 0.5170454545454546,
+            "average_precision": 0.8089111317517721,
+            "n_real": 75,
+            "n_fake": 352,
+            "decision_threshold": 0.8986169993877411,
+            "sensitivity_at_validation_threshold": 0.19602273404598236,
+            "specificity_at_validation_threshold": 0.7866666913032532,
+            "balanced_accuracy_at_validation_threshold": 0.49134471267461777
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.24065452714761099,
+            "severity_pearson_r": 0.2697180396603063,
+            "attribution_micro_iou_at_0_5": 0.6355979786636721,
+            "attribution_average_precision": 0.8100912885196381,
+            "visual_temporal_top4_iou": 0.18297872340425528,
+            "visual_temporal_precision_at_4": 0.48404255319148937,
+            "visual_region_accuracy": 0.23404255319148937,
+            "n_visual_localization": 47,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 47,
+            "n_temporal_auroc": 47,
+            "spatial_miou_at_0_5": 0.04970586167883191,
+            "temporal_top4_iou": 0.20658714807650988,
+            "temporal_precision_at_4": 0.5425531914893617,
+            "temporal_auroc": 0.4593043121251654,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 52,
+          "report_sha256": "ec331125f43efbf2a1b8d8c5ba903676f5c0544089e791461285f0831986fb89",
+          "checkpoint_sha256": "29ad9bb12248d16e0c75d252cf65e81b9e6c65e544e40ef8962fd90dc34ca752",
+          "manifest_sha256": "39d1623d5959864df61d00f4518751f62943c845ed4e9fae00233ab7584ff1f9",
+          "config_sha256": "5b746fbdc227965f6b2df0fc89a4940fc8bcc22cd58e5c9b563ecc074912a45f",
+          "evaluation_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "training_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "detection": {
+            "auroc": 0.48506822612085765,
+            "eer": 0.5059952038369304,
+            "average_precision": 0.8149558281766237,
+            "n_real": 75,
+            "n_fake": 342,
+            "decision_threshold": 0.7810207307338715,
+            "sensitivity_at_validation_threshold": 0.26608186960220337,
+            "specificity_at_validation_threshold": 0.653333306312561,
+            "balanced_accuracy_at_validation_threshold": 0.4597075879573822
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.21451854407787324,
+            "severity_pearson_r": 0.14547027988638933,
+            "attribution_micro_iou_at_0_5": 0.6495676100628931,
+            "attribution_average_precision": 0.8470902046462847,
+            "visual_temporal_top4_iou": 0.21533333333333335,
+            "visual_temporal_precision_at_4": 0.555,
+            "visual_region_accuracy": 0.38,
+            "n_visual_localization": 50,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 50,
+            "n_temporal_auroc": 50,
+            "spatial_miou_at_0_5": 0.019158847101757095,
+            "temporal_top4_iou": 0.22588888888888892,
+            "temporal_precision_at_4": 0.575,
+            "temporal_auroc": 0.47777780421078203,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 62,
+          "report_sha256": "ebbaba16655da0f0a208a4ad3a3664e6f49cba8f49e5373f3c353128af93a626",
+          "checkpoint_sha256": "ccd765d5f8d21787f4ca4ae9f5465f7539216229758b64951295b6c9f53cf9bc",
+          "manifest_sha256": "4d721f58f47889566a3c27ce0427e29bff77b708f02f2e2f54e70ab52c1252a5",
+          "config_sha256": "5b746fbdc227965f6b2df0fc89a4940fc8bcc22cd58e5c9b563ecc074912a45f",
+          "evaluation_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "training_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "detection": {
+            "auroc": 0.5427450980392157,
+            "eer": 0.4666666666666667,
+            "average_precision": 0.837211450929271,
+            "n_real": 75,
+            "n_fake": 357,
+            "decision_threshold": 0.9422805905342102,
+            "sensitivity_at_validation_threshold": 0.14565826952457428,
+            "specificity_at_validation_threshold": 0.8533333539962769,
+            "balanced_accuracy_at_validation_threshold": 0.49949581176042557
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.2431493725379308,
+            "severity_pearson_r": 0.04636736532392172,
+            "attribution_micro_iou_at_0_5": 0.611362778406946,
+            "attribution_average_precision": 0.8731488212768448,
+            "visual_temporal_top4_iou": 0.23171915230738763,
+            "visual_temporal_precision_at_4": 0.5931372549019608,
+            "visual_region_accuracy": 0.49019607843137253,
+            "n_visual_localization": 51,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 51,
+            "n_temporal_auroc": 51,
+            "spatial_miou_at_0_5": 0.015211793216124678,
+            "temporal_top4_iou": 0.19936621113091707,
+            "temporal_precision_at_4": 0.5245098039215687,
+            "temporal_auroc": 0.47478993529198216,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        }
+      ],
+      "controlled_efficiency": [
+        {
+          "method": "av_cnn",
+          "seed": 42,
+          "campaign_name": "synctrace_sivp_v1_av_cnn",
+          "checkpoint_sha256": "c4edcc2de41a015ca9a51d53425578e2ca356c09aa0a801a6ca990a547c92dc5",
+          "efficiency": {
+            "params_m": 0.279393,
+            "flops_g": 0.087535616,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 0.2543910522945225,
+            "latency_ms_p95": 0.26340013137087226,
+            "peak_memory_mb": 41.62255859375
+          }
+        },
+        {
+          "method": "av_cnn",
+          "seed": 52,
+          "campaign_name": "synctrace_sivp_v1_av_cnn",
+          "checkpoint_sha256": "29ad9bb12248d16e0c75d252cf65e81b9e6c65e544e40ef8962fd90dc34ca752",
+          "efficiency": {
+            "params_m": 0.279393,
+            "flops_g": 0.087535616,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 0.25633006589487195,
+            "latency_ms_p95": 0.2658562210854143,
+            "peak_memory_mb": 41.62255859375
+          }
+        },
+        {
+          "method": "av_cnn",
+          "seed": 62,
+          "campaign_name": "synctrace_sivp_v1_av_cnn",
+          "checkpoint_sha256": "ccd765d5f8d21787f4ca4ae9f5465f7539216229758b64951295b6c9f53cf9bc",
+          "efficiency": {
+            "params_m": 0.279393,
+            "flops_g": 0.087535616,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 0.2554230159148574,
+            "latency_ms_p95": 0.2655331918504089,
+            "peak_memory_mb": 41.62255859375
+          }
+        }
+      ]
+    },
+    {
+      "method": "cnn_lstm_transformer",
+      "campaign_name": "synctrace_sivp_v1_cnn_lstm_transformer",
+      "summary_sha256": "944ea4e139e954aa5b15eef6cc9b37f6ca4d5c82a493ae9ff3c2e3710fbb0054",
+      "metrics": {
+        "detection": {
+          "auroc": {
+            "n": 3,
+            "mean": 0.4814191298085777,
+            "sd": 0.05012601366966585,
+            "ci95_low": 0.35689920891204824,
+            "ci95_high": 0.6059390507051072
+          },
+          "average_precision": {
+            "n": 3,
+            "mean": 0.8114099995826392,
+            "sd": 0.014066759997858285,
+            "ci95_low": 0.7764662305898185,
+            "ci95_high": 0.8463537685754599
+          },
+          "eer": {
+            "n": 3,
+            "mean": 0.5181439393939393,
+            "sd": 0.03843834804061985,
+            "ci95_low": 0.42265778944885113,
+            "ci95_high": 0.6136300893390275
+          },
+          "balanced_accuracy_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.47951677689949673,
+            "sd": 0.012592940433785402,
+            "ci95_low": 0.4482341786661049,
+            "ci95_high": 0.5107993751328886
+          },
+          "sensitivity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.26570022602876026,
+            "sd": 0.02843707863421037,
+            "ci95_low": 0.1950586065815087,
+            "ci95_high": 0.3363418454760118
+          },
+          "specificity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.6933333277702332,
+            "sd": 0.0533333420753479,
+            "ci95_low": 0.5608459614271808,
+            "ci95_high": 0.8258206941132855
+          }
+        },
+        "pseudo_forgery": {
+          "severity_mae": {
+            "n": 3,
+            "mean": 0.2403118555413352,
+            "sd": 0.014399308265435293,
+            "ci95_low": 0.20454199085604916,
+            "ci95_high": 0.27608172022662125
+          },
+          "severity_pearson_r": {
+            "n": 3,
+            "mean": 0.09150798418030719,
+            "sd": 0.1393475948092892,
+            "ci95_low": -0.2546506311271527,
+            "ci95_high": 0.4376665994877671
+          },
+          "attribution_micro_iou_at_0_5": {
+            "n": 3,
+            "mean": 0.5903840989827694,
+            "sd": 0.026952351967248597,
+            "ci95_low": 0.523430745040559,
+            "ci95_high": 0.6573374529249799
+          },
+          "attribution_average_precision": {
+            "n": 3,
+            "mean": 0.7645000077806786,
+            "sd": 0.06833080999326935,
+            "ci95_low": 0.5947568658019519,
+            "ci95_high": 0.9342431497594054
+          },
+          "visual_temporal_top4_iou": {
+            "n": 3,
+            "mean": 0.22035844328418383,
+            "sd": 0.01723207399643246,
+            "ci95_low": 0.17755159841797374,
+            "ci95_high": 0.2631652881503939
+          },
+          "visual_temporal_precision_at_4": {
+            "n": 3,
+            "mean": 0.5683180364344319,
+            "sd": 0.03356475785847809,
+            "ci95_low": 0.4849385556524182,
+            "ci95_high": 0.6516975172164455
+          },
+          "visual_region_accuracy": {
+            "n": 3,
+            "mean": 0.355858712279238,
+            "sd": 0.08826735175136928,
+            "ci95_low": 0.13659045507733,
+            "ci95_high": 0.5751269694811459
+          }
+        },
+        "efficiency": {
+          "params_m": {
+            "n": 3,
+            "mean": 0.645601,
+            "sd": 0.0,
+            "ci95_low": 0.645601,
+            "ci95_high": 0.645601
+          },
+          "flops_g": {
+            "n": 3,
+            "mean": 0.09481215999999999,
+            "sd": 1.6996749443881478e-17,
+            "ci95_low": 0.09481215999999995,
+            "ci95_high": 0.09481216000000003
+          },
+          "latency_ms_median": {
+            "n": 3,
+            "mean": 0.5317169707268476,
+            "sd": 0.0061179074753849386,
+            "ci95_low": 0.5165192460502447,
+            "ci95_high": 0.5469146954034506
+          },
+          "latency_ms_p95": {
+            "n": 3,
+            "mean": 0.5521432224971553,
+            "sd": 0.004577903790348632,
+            "ci95_low": 0.5407710790507855,
+            "ci95_high": 0.5635153659435251
+          },
+          "peak_memory_mb": {
+            "n": 3,
+            "mean": 87.86376953125,
+            "sd": 0.0,
+            "ci95_low": 87.86376953125,
+            "ci95_high": 87.86376953125
+          }
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "report_sha256": "c7840245b3df1eba3e37f96e49e43f218281f8e7a52c3b293e8d163c232f1faa",
+          "checkpoint_sha256": "6c0a17ed62e4d2c1c349ed72e7d08252262d81e0a7382a901518679c2fce92e1",
+          "manifest_sha256": "ca5d97ab938be2e3f7088a11de12f8fb450c0add12c49d7a0d80383d2f0c1bf5",
+          "config_sha256": "cf7919ab8f530fca5d6584e0a3027eb09ea760775aa248f8d6a7d627fc06544e",
+          "evaluation_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "training_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "detection": {
+            "auroc": 0.5392992424242424,
+            "eer": 0.47443181818181823,
+            "average_precision": 0.827294171545865,
+            "n_real": 75,
+            "n_fake": 352,
+            "decision_threshold": 0.8022617995738983,
+            "sensitivity_at_validation_threshold": 0.23579545319080353,
+            "specificity_at_validation_threshold": 0.746666669845581,
+            "balanced_accuracy_at_validation_threshold": 0.4912310615181923
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.2351480680704117,
+            "severity_pearson_r": -0.06416390956770603,
+            "attribution_micro_iou_at_0_5": 0.6042446941323346,
+            "attribution_average_precision": 0.7729927905557409,
+            "visual_temporal_top4_iou": 0.20169782935740385,
+            "visual_temporal_precision_at_4": 0.5319148936170213,
+            "visual_region_accuracy": 0.2765957446808511,
+            "n_visual_localization": 47,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 47,
+            "n_temporal_auroc": 47,
+            "spatial_miou_at_0_5": 0.02507719414054232,
+            "temporal_top4_iou": 0.21855791962174947,
+            "temporal_precision_at_4": 0.5691489361702128,
+            "temporal_auroc": 0.48058091040621415,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 52,
+          "report_sha256": "dddf80296b1acd87868994cf8f231ac5a7366dfd32b7e02249eaa8832a717291",
+          "checkpoint_sha256": "ae1194f51d90902242000d0f0f555f33279e3463571f5edcad5fa1e56a77fa40",
+          "manifest_sha256": "39d1623d5959864df61d00f4518751f62943c845ed4e9fae00233ab7584ff1f9",
+          "config_sha256": "cf7919ab8f530fca5d6584e0a3027eb09ea760775aa248f8d6a7d627fc06544e",
+          "evaluation_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "training_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "detection": {
+            "auroc": 0.4526705653021442,
+            "eer": 0.5466666666666666,
+            "average_precision": 0.800527922509314,
+            "n_real": 75,
+            "n_fake": 342,
+            "decision_threshold": 0.8088592290878296,
+            "sensitivity_at_validation_threshold": 0.2923976480960846,
+            "specificity_at_validation_threshold": 0.6399999856948853,
+            "balanced_accuracy_at_validation_threshold": 0.4661988168954849
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.22920647223790486,
+            "severity_pearson_r": 0.13409555092395445,
+            "attribution_micro_iou_at_0_5": 0.6075855689176688,
+            "attribution_average_precision": 0.828187437681869,
+            "visual_temporal_top4_iou": 0.22370707070707074,
+            "visual_temporal_precision_at_4": 0.575,
+            "visual_region_accuracy": 0.34,
+            "n_visual_localization": 50,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 50,
+            "n_temporal_auroc": 50,
+            "spatial_miou_at_0_5": 0.008204325848976927,
+            "temporal_top4_iou": 0.21175757575757576,
+            "temporal_precision_at_4": 0.55,
+            "temporal_auroc": 0.4992063781619072,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 62,
+          "report_sha256": "f038255968cb89d0e5ae9155df683f331c499d3a46dd961d6eae96965829e5e7",
+          "checkpoint_sha256": "d1498fba423b0614dafbc104d76ccfbf8170a72e79b1b22bfc8645a1ebd0efb3",
+          "manifest_sha256": "4d721f58f47889566a3c27ce0427e29bff77b708f02f2e2f54e70ab52c1252a5",
+          "config_sha256": "cf7919ab8f530fca5d6584e0a3027eb09ea760775aa248f8d6a7d627fc06544e",
+          "evaluation_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "training_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "detection": {
+            "auroc": 0.4522875816993464,
+            "eer": 0.5333333333333333,
+            "average_precision": 0.8064079046927383,
+            "n_real": 75,
+            "n_fake": 357,
+            "decision_threshold": 0.5857714414596558,
+            "sensitivity_at_validation_threshold": 0.2689075767993927,
+            "specificity_at_validation_threshold": 0.6933333277702332,
+            "balanced_accuracy_at_validation_threshold": 0.4811204522848129
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.2565810263156891,
+            "severity_pearson_r": 0.2045923111846731,
+            "attribution_micro_iou_at_0_5": 0.559322033898305,
+            "attribution_average_precision": 0.6923197951044255,
+            "visual_temporal_top4_iou": 0.23567042978807687,
+            "visual_temporal_precision_at_4": 0.5980392156862745,
+            "visual_region_accuracy": 0.45098039215686275,
+            "n_visual_localization": 51,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 51,
+            "n_temporal_auroc": 51,
+            "spatial_miou_at_0_5": 0.020765152409969987,
+            "temporal_top4_iou": 0.20061398296692415,
+            "temporal_precision_at_4": 0.5294117647058824,
+            "temporal_auroc": 0.4895736329695758,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        }
+      ],
+      "controlled_efficiency": [
+        {
+          "method": "cnn_lstm_transformer",
+          "seed": 42,
+          "campaign_name": "synctrace_sivp_v1_cnn_lstm_transformer",
+          "checkpoint_sha256": "6c0a17ed62e4d2c1c349ed72e7d08252262d81e0a7382a901518679c2fce92e1",
+          "efficiency": {
+            "params_m": 0.645601,
+            "flops_g": 0.09481216,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 0.5272619891911745,
+            "latency_ms_p95": 0.5378966161515564,
+            "peak_memory_mb": 53.4130859375
+          }
+        },
+        {
+          "method": "cnn_lstm_transformer",
+          "seed": 52,
+          "campaign_name": "synctrace_sivp_v1_cnn_lstm_transformer",
+          "checkpoint_sha256": "ae1194f51d90902242000d0f0f555f33279e3463571f5edcad5fa1e56a77fa40",
+          "efficiency": {
+            "params_m": 0.645601,
+            "flops_g": 0.09481216,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 0.5230490351095796,
+            "latency_ms_p95": 0.5316169059369713,
+            "peak_memory_mb": 53.4130859375
+          }
+        },
+        {
+          "method": "cnn_lstm_transformer",
+          "seed": 62,
+          "campaign_name": "synctrace_sivp_v1_cnn_lstm_transformer",
+          "checkpoint_sha256": "d1498fba423b0614dafbc104d76ccfbf8170a72e79b1b22bfc8645a1ebd0efb3",
+          "efficiency": {
+            "params_m": 0.645601,
+            "flops_g": 0.09481216,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 0.5263799685053527,
+            "latency_ms_p95": 0.5340670875739306,
+            "peak_memory_mb": 53.4130859375
+          }
+        }
+      ]
+    },
+    {
+      "method": "cross_modal_transformer",
+      "campaign_name": "synctrace_sivp_v1_cross_modal_transformer",
+      "summary_sha256": "d260be7dcccaab3a79124261ae65ecd2e2c266aeb30caf9da20deeddf94f53bd",
+      "metrics": {
+        "detection": {
+          "auroc": {
+            "n": 3,
+            "mean": 0.4888176493794399,
+            "sd": 0.016192963479633057,
+            "ci95_low": 0.4485920981346876,
+            "ci95_high": 0.5290432006241922
+          },
+          "average_precision": {
+            "n": 3,
+            "mean": 0.8224214173810807,
+            "sd": 0.006309350700905693,
+            "ci95_low": 0.8067481213683024,
+            "ci95_high": 0.8380947133938589
+          },
+          "eer": {
+            "n": 3,
+            "mean": 0.52359329696791,
+            "sd": 0.028760002221732056,
+            "ci95_low": 0.4521494908588821,
+            "ci95_high": 0.5950371030769379
+          },
+          "balanced_accuracy_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.4890064671635628,
+            "sd": 0.01749024222927459,
+            "ci95_low": 0.4455582968541736,
+            "ci95_high": 0.532454637472952
+          },
+          "sensitivity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.24912404517332712,
+            "sd": 0.033133299091844905,
+            "ci95_low": 0.16681636738457223,
+            "ci95_high": 0.331431722962082
+          },
+          "specificity_at_validation_threshold": {
+            "n": 3,
+            "mean": 0.7288888891537985,
+            "sd": 0.050479205377953286,
+            "ci95_low": 0.6034915914152346,
+            "ci95_high": 0.8542861868923624
+          }
+        },
+        "pseudo_forgery": {
+          "severity_mae": {
+            "n": 3,
+            "mean": 0.245901022222307,
+            "sd": 0.014885271279428453,
+            "ci95_low": 0.2089239584874447,
+            "ci95_high": 0.2828780859571693
+          },
+          "severity_pearson_r": {
+            "n": 3,
+            "mean": -0.05422156678431236,
+            "sd": 0.02349252591453067,
+            "ci95_low": -0.1125802363528699,
+            "ci95_high": 0.004137102784245186
+          },
+          "attribution_micro_iou_at_0_5": {
+            "n": 3,
+            "mean": 0.6225630856751931,
+            "sd": 0.00884893824849347,
+            "ci95_low": 0.6005811044631606,
+            "ci95_high": 0.6445450668872257
+          },
+          "attribution_average_precision": {
+            "n": 3,
+            "mean": 0.7986294756691086,
+            "sd": 0.014404351903068553,
+            "ci95_low": 0.7628470818933734,
+            "ci95_high": 0.8344118694448438
+          },
+          "visual_temporal_top4_iou": {
+            "n": 3,
+            "mean": 0.21090097329855362,
+            "sd": 0.009080186402858877,
+            "ci95_low": 0.18834453982548932,
+            "ci95_high": 0.23345740677161791
+          },
+          "visual_temporal_precision_at_4": {
+            "n": 3,
+            "mean": 0.5485057711027673,
+            "sd": 0.01976663486220839,
+            "ci95_low": 0.4994027280071567,
+            "ci95_high": 0.597608814198378
+          },
+          "visual_region_accuracy": {
+            "n": 3,
+            "mean": 0.35906549853984143,
+            "sd": 0.04246021893288149,
+            "ci95_low": 0.25358846743949515,
+            "ci95_high": 0.4645425296401877
+          }
+        },
+        "efficiency": {
+          "params_m": {
+            "n": 3,
+            "mean": 0.648033,
+            "sd": 0.0,
+            "ci95_low": 0.648033,
+            "ci95_high": 0.648033
+          },
+          "flops_g": {
+            "n": 3,
+            "mean": 0.104255488,
+            "sd": 0.0,
+            "ci95_low": 0.104255488,
+            "ci95_high": 0.104255488
+          },
+          "latency_ms_median": {
+            "n": 3,
+            "mean": 0.5952124871934453,
+            "sd": 0.003450553734868777,
+            "ci95_low": 0.5866408365342368,
+            "ci95_high": 0.6037841378526538
+          },
+          "latency_ms_p95": {
+            "n": 3,
+            "mean": 0.6242234609089792,
+            "sd": 0.025227128845872197,
+            "ci95_low": 0.5615557987837635,
+            "ci95_high": 0.6868911230341949
+          },
+          "peak_memory_mb": {
+            "n": 3,
+            "mean": 77.4794921875,
+            "sd": 0.0,
+            "ci95_low": 77.4794921875,
+            "ci95_high": 77.4794921875
+          }
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "report_sha256": "110ebc07c1b5aa4efa4b34bd49e279175aee4dac2d10683087be81f1ecbb33a8",
+          "checkpoint_sha256": "4a31384f39ff59dabd94d2aca1ba9625f85a30637037b8d9454cc7e929cf6cc2",
+          "manifest_sha256": "ca5d97ab938be2e3f7088a11de12f8fb450c0add12c49d7a0d80383d2f0c1bf5",
+          "config_sha256": "808b81bdb0f598049fc53c2e446f4cc58c155e2cd04be362f6cad22bb030d96c",
+          "evaluation_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "training_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "detection": {
+            "auroc": 0.48520833333333335,
+            "eer": 0.5333333333333333,
+            "average_precision": 0.8210304738888023,
+            "n_real": 75,
+            "n_fake": 352,
+            "decision_threshold": 0.7434006035327911,
+            "sensitivity_at_validation_threshold": 0.2869318127632141,
+            "specificity_at_validation_threshold": 0.6933333277702332,
+            "balanced_accuracy_at_validation_threshold": 0.49013257026672363
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.23568781038125355,
+            "severity_pearson_r": -0.02873096578493334,
+            "attribution_micro_iou_at_0_5": 0.6314623338257016,
+            "attribution_average_precision": 0.8065199844527297,
+            "visual_temporal_top4_iou": 0.2010960670535139,
+            "visual_temporal_precision_at_4": 0.526595744680851,
+            "visual_region_accuracy": 0.40425531914893614,
+            "n_visual_localization": 47,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 47,
+            "n_temporal_auroc": 47,
+            "spatial_miou_at_0_5": 0.032332164141118044,
+            "temporal_top4_iou": 0.21742961530195576,
+            "temporal_precision_at_4": 0.5585106382978723,
+            "temporal_auroc": 0.49611620002604545,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 52,
+          "report_sha256": "4e0dd985b6f1baadb8d362ebe8e2e52698be2618729813a0c93d7fba05b529b5",
+          "checkpoint_sha256": "1d392806bab86fd8464a7efc15f84a5ff7bbd76a9fe461cfd456ca01dded316f",
+          "manifest_sha256": "39d1623d5959864df61d00f4518751f62943c845ed4e9fae00233ab7584ff1f9",
+          "config_sha256": "808b81bdb0f598049fc53c2e446f4cc58c155e2cd04be362f6cad22bb030d96c",
+          "evaluation_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "training_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "detection": {
+            "auroc": 0.5065107212475634,
+            "eer": 0.49122807017543857,
+            "average_precision": 0.8293101809351346,
+            "n_real": 75,
+            "n_fake": 342,
+            "decision_threshold": 0.9599149227142334,
+            "sensitivity_at_validation_threshold": 0.22514620423316956,
+            "specificity_at_validation_threshold": 0.7866666913032532,
+            "balanced_accuracy_at_validation_threshold": 0.5059064477682114
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.23903520027796427,
+            "severity_pearson_r": -0.058931276492856594,
+            "attribution_micro_iou_at_0_5": 0.6137653304045396,
+            "attribution_average_precision": 0.807364531096034,
+            "visual_temporal_top4_iou": 0.21902020202020206,
+            "visual_temporal_precision_at_4": 0.565,
+            "visual_region_accuracy": 0.32,
+            "n_visual_localization": 50,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 50,
+            "n_temporal_auroc": 50,
+            "spatial_miou_at_0_5": 0.016894914056239135,
+            "temporal_top4_iou": 0.21416161616161616,
+            "temporal_precision_at_4": 0.555,
+            "temporal_auroc": 0.5015873292088509,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        },
+        {
+          "seed": 62,
+          "report_sha256": "3dd7f2116c47ba5e62940b6f0565f3680c0865cab7e5d742b94f68ead971c7da",
+          "checkpoint_sha256": "ca4767c3da3959531b352fa2dd28fd16f56b1935e2aeb0cbf03b793aa305e7ea",
+          "manifest_sha256": "4d721f58f47889566a3c27ce0427e29bff77b708f02f2e2f54e70ab52c1252a5",
+          "config_sha256": "808b81bdb0f598049fc53c2e446f4cc58c155e2cd04be362f6cad22bb030d96c",
+          "evaluation_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "training_source_tree_sha256": "f4407fcd6d12339fb74758db2ccf39467ef3e4240cdf622b3c1592079fb14003",
+          "detection": {
+            "auroc": 0.47473389355742296,
+            "eer": 0.546218487394958,
+            "average_precision": 0.8169235973193049,
+            "n_real": 75,
+            "n_fake": 357,
+            "decision_threshold": 0.5708915293216705,
+            "sensitivity_at_validation_threshold": 0.23529411852359772,
+            "specificity_at_validation_threshold": 0.7066666483879089,
+            "balanced_accuracy_at_validation_threshold": 0.4709803834557533
+          },
+          "pseudo_forgery": {
+            "severity_mae": 0.26298005600770313,
+            "severity_pearson_r": -0.07500245807514712,
+            "attribution_micro_iou_at_0_5": 0.6224615927953382,
+            "attribution_average_precision": 0.782003911458562,
+            "visual_temporal_top4_iou": 0.21258665082194494,
+            "visual_temporal_precision_at_4": 0.553921568627451,
+            "visual_region_accuracy": 0.35294117647058826,
+            "n_visual_localization": 51,
+            "decoder_reference": "batch_authentic_centroid_v2",
+            "audio_target_scope": "whole_clip_modality_not_frequency_localization",
+            "attribution_status": "evaluated"
+          },
+          "gradcam": {
+            "reference": "checkpoint_training_authentic_centroid",
+            "status": "evaluated",
+            "n_visual_localization": 51,
+            "n_temporal_auroc": 51,
+            "spatial_miou_at_0_5": 0.04903425666841441,
+            "temporal_top4_iou": 0.20876411170528816,
+            "temporal_precision_at_4": 0.5441176470588235,
+            "temporal_auroc": 0.48739498327760133,
+            "spectral_localization": "not_validated_no_band_specific_ground_truth"
+          }
+        }
+      ],
+      "controlled_efficiency": [
+        {
+          "method": "cross_modal_transformer",
+          "seed": 42,
+          "campaign_name": "synctrace_sivp_v1_cross_modal_transformer",
+          "checkpoint_sha256": "4a31384f39ff59dabd94d2aca1ba9625f85a30637037b8d9454cc7e929cf6cc2",
+          "efficiency": {
+            "params_m": 0.648033,
+            "flops_g": 0.104255488,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 0.5943920114077628,
+            "latency_ms_p95": 0.6059588748030365,
+            "peak_memory_mb": 43.02880859375
+          }
+        },
+        {
+          "method": "cross_modal_transformer",
+          "seed": 52,
+          "campaign_name": "synctrace_sivp_v1_cross_modal_transformer",
+          "checkpoint_sha256": "1d392806bab86fd8464a7efc15f84a5ff7bbd76a9fe461cfd456ca01dded316f",
+          "efficiency": {
+            "params_m": 0.648033,
+            "flops_g": 0.104255488,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 0.5952040082775056,
+            "latency_ms_p95": 0.6014666170813143,
+            "peak_memory_mb": 43.02880859375
+          }
+        },
+        {
+          "method": "cross_modal_transformer",
+          "seed": 62,
+          "campaign_name": "synctrace_sivp_v1_cross_modal_transformer",
+          "checkpoint_sha256": "ca4767c3da3959531b352fa2dd28fd16f56b1935e2aeb0cbf03b793aa305e7ea",
+          "efficiency": {
+            "params_m": 0.648033,
+            "flops_g": 0.104255488,
+            "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+            "flops_convention": "multiply_add_counts_as_two",
+            "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+            "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+            "batch_size": 1,
+            "memory_status": "cuda_allocated_peak",
+            "latency_ms_median": 0.5938420072197914,
+            "latency_ms_p95": 0.5999510642141104,
+            "peak_memory_mb": 43.02880859375
+          }
+        }
+      ]
+    }
+  ]
+}

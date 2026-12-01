@@ -15,12 +15,17 @@
 - [x] Executar suíte integral fora do sandbox: 77 testes aprovados.
 - [x] Avaliar checkpoint histórico v3: AUROC 0,5204 em 75 reais / 352 falsos únicos.
 - [x] Congelar campanha SIVP v1 em FP32 e preparar matriz de 15 execuções.
-- [ ] Concluir três sementes e quatro ablações da campanha SIVP v1, sem ocultar resultados negativos.
+- [x] Concluir três sementes e quatro ablações da campanha SIVP v1; AUROC completo 0,4503 ± 0,0268.
 - [x] Comparar FP32/INT8 do checkpoint histórico nos mesmos clipes: queda AUROC 0,000227 e dois vereditos alterados em 427; repetir no modelo final.
-- [ ] Implementar/validar comparadores com fontes e condições experimentais explícitas.
+- [x] Implementar três controles de arquitetura com mesmo objetivo e concluir nove treinos; não são reproduções SOTA.
+- [x] Validar extensão com 95 testes e medir eficiência dos 24 checkpoints sem treino concorrente.
+- [ ] Diagnosticar falha científica em treino/validação e definir metodologia/avaliação independente antes de nova campanha.
+- [ ] Reproduzir referência publicada se mantida comparação SOTA.
 - [ ] Obter AV-LipSync-TIMIT completo ou decidir formalmente retirar a avaliação externa do escopo.
-- [ ] Conferir integridade e correspondência do ZIP FakeAVCeleb quando a transferência terminar.
-- [ ] Receber a fonte LaTeX do Prism e preencher unidade/campus, contato e ORCID reais.
-- [ ] Definir licença do código e distribuição permitida dos artefatos.
-- [ ] Integrar correções no GitHub e verificar CI remoto da versão nova.
+- [x] Conferir ZIP FakeAVCeleb: CRC válido em 22.046 arquivos; extração idêntica; SHA-256 registrado.
+- [x] Receber/importar fonte LaTeX original e registrar nomes completos, e-mails e afiliação fornecidos.
+- [ ] Confirmar ordem final de autoria e ORCIDs opcionais; revisar referências antes da redação final.
+- [x] Aplicar licença MIT ao código, conforme escolha do usuário; dados e materiais de terceiros conservam seus termos.
+- [x] Publicar correções em PR e verificar CI remoto aprovado no commit e95371a.
+- [ ] Concluir revisão/integração dos PRs #1 e #2 após encerrar as execuções congeladas.
 - [ ] Redigir o artigo para SIVP com resultados verificados e limitações completas.

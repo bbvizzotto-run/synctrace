@@ -392,3 +392,15 @@ posterior é exclusiva da avaliação de Grad-CAM, sem alterar o cálculo de tre
 As avaliações usam o código corrigido e seu próprio snapshot de proveniência.
 A conclusão exige os quinze relatórios e cinco agregações; a campanha não está
 concluída apenas por estar em execução.
+
+## Consolidação após as execuções — 01/12/2026
+
+A campanha e os controles terminaram: 24 execuções, oito grupos de três sementes.
+O modelo completo obteve AUROC 0,4503 ± 0,0268 e não demonstrou detecção útil.
+A licença MIT foi escolhida e aplicada, o ZIP foi integralmente validado e o
+LaTeX foi importado com autores/afiliação corrigidos em metadados próprios.
+
+O estado atualizado, a tabela de resultados e a ordem das pendências estão em
+[PENDENCIAS_SIVP_20261201.md](PENDENCIAS_SIVP_20261201.md). Esse documento
+substitui os status anteriores de campanha em andamento, fonte ainda ausente
+e licença indefinida; o diagnóstico histórico acima permanece preservado.

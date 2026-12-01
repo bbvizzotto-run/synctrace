@@ -46,6 +46,9 @@ experiments/logs/
 experiments/resolved/
 experiments/cache/
 experiments/campaign_plan.json
+experiments/workspaces/
+/synctrace_latex_overleaf*.zip
+/paper/latex_original_20261201/
 
 # LaTeX build artifacts
 paper/*.aux
