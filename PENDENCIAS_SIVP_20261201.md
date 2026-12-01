@@ -76,6 +76,11 @@ distintas, ambas avaliadas em máscaras sintéticas, sem GT externo real.
 
 ## Próximas ações em ordem
 
+Há uma candidata híbrida executável congelada, descrita em
+[RESULTADOS_HIBRIDO_20261201.md](RESULTADOS_HIBRIDO_20261201.md). Sua estabilidade
+entre inicializações na mesma validação não encerra a avaliação externa, a
+auditoria de identidades ou a validação de uma versão final do artigo.
+
 O piloto local foi posteriormente implementado e avaliado: ver
 [RESULTADOS_ALINHAMENTO_LOCAL_20261201.md](RESULTADOS_ALINHAMENTO_LOCAL_20261201.md).
 Há ganho exploratório com distilação, sem confirmação independente; aumentar

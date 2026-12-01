@@ -20,6 +20,10 @@ The subsequent [local-alignment pilot](RESULTADOS_ALINHAMENTO_LOCAL_20261201.md)
 implements an experimental lightweight student and teacher-guided training.
 Its registered validation AUROC was 0.6543 at 2,000 updates and 0.5784 at 8,000;
 these single-seed development results do not replace the frozen v1 benchmark.
+The later [executable hybrid](RESULTADOS_HIBRIDO_20261201.md) achieved validation
+AUROC 0.7936 ± 0.0018 over three optimization seeds on one fixed identity split.
+It has 8.49 M parameters and remains an uncalibrated development candidate.
+Independent external evaluation is still pending.
 
 ---
 

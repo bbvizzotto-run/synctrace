@@ -1,0 +1,22 @@
+protocol: visual_transfer_v1
+seed: 42
+warm_start: experiments/checkpoints/local_alignment_pilot_v1/teacher_guided_seed42.pt
+warm_start_scope: chosen_during_development_not_an_independent_test
+cache_index: experiments/cache/local_alignment_v1/index.json
+training:
+  steps: 2000
+  batch_size: 32
+  lr: 0.0003
+  weight_decay: 0.0001
+  gradient_clip_norm: 1.0
+  report_every: 250
+  checkpoint_selection: final_step
+objectives:
+  feature_only: 0.0
+  feature_and_relation: 1.0
+temperature: 0.1
+lags_frames: [-12, -6, 0, 6, 12]
+frozen_components: [audio_stem, audio_temporal, audio_head, audio_projection]
+trainable_components: [visual_stem, frame_projection, video_temporal, video_head, visual_projection]
+score: unit_l2_zero_lag_common_interior_in_teacher_coordinate_system
+test_clips_allowed: false
