@@ -1,0 +1,49 @@
+# Matched 8000-step budget ablation, no validation-based checkpoint selection.
+protocol: local_alignment_budget_v1
+seed: 42
+data:
+  selected_authentic_training: 350
+  usable_authentic_training: 349
+  excluded_training_no_face: 1
+  validation_clips: 407
+training:
+  steps: 8000
+  batch_size: 32
+  lr: 0.0003
+  weight_decay: 0.0001
+  gradient_clip_norm: 1.0
+  report_every: 500
+  checkpoint_selection: final_step
+model:
+  stem_embed: 64
+  embedding_dim: 128
+  teacher_dim: 1024
+  d_state: 8
+objective:
+  lags_frames:
+  - -12
+  - -6
+  - 0
+  - 6
+  - 12
+  temperature: 0.1
+  distillation_weights:
+  - 0.0
+  - 1.0
+preprocessing:
+  fps: 25
+  duration_s: 3.2
+  frame_size: 112
+  window_frames: 5
+  mfcc_bins: 13
+  mfcc_window_steps: 20
+  mfcc_steps_per_video_frame: 4
+  interior_margin: 12
+evaluation:
+  score: mean_unit_embedding_l2_at_zero_lag_common_interior
+  development_only: true
+  calibrate_threshold: false
+  test_clips_allowed: false
+rationale: 'Budget ablation registered from training curves: scratch near log(5),
+  guided accuracy only starts rising after 1250 steps; same architecture/data/objective;
+  final-step validation only.'

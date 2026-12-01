@@ -76,6 +76,12 @@ distintas, ambas avaliadas em máscaras sintéticas, sem GT externo real.
 
 ## Próximas ações em ordem
 
+O piloto local foi posteriormente implementado e avaliado: ver
+[RESULTADOS_ALINHAMENTO_LOCAL_20261201.md](RESULTADOS_ALINHAMENTO_LOCAL_20261201.md).
+Há ganho exploratório com distilação, sem confirmação independente; aumentar
+o orçamento piorou a detecção real de validação. Os próximos experimentos devem
+investigar especialmente a compressão do ramo visual e o espaço de leitura.
+
 Atualização posterior: a primeira fase do diagnóstico foi concluída em
 [DIAGNOSTICO_RECUPERACAO_20261201.md](DIAGNOSTICO_RECUPERACAO_20261201.md).
 Ela fornece um controle positivo pré-treinado e não substitui a campanha v1
