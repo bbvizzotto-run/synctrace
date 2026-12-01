@@ -1,5 +1,6 @@
 """Unit tests for the SAE heatmap engine and localization metrics."""
 
+import pytest
 import torch
 
 from src.sae.spatiotemporal_attribution import (
@@ -89,20 +90,23 @@ def test_decoder_can_emit_negative_logits_and_train_sparse_targets():
     assert dec.head.weight.grad is not None
 
 
-def test_attribution_map_with_gt():
+@pytest.mark.parametrize("device", ["cpu", "cuda"])
+def test_attribution_map_with_gt(device):
     """End-to-end SAE attribution using a real CML + SyncEncoder pipeline."""
     from src.cml.contrastive_misalignment_learner import ContrastiveMisalignmentLearner
     from src.encoder.sync_encoder import SyncEncoder
     from src.sae.spatiotemporal_attribution import AttributionDecoder
 
+    if device == "cuda" and not torch.cuda.is_available():
+        pytest.skip("CUDA unavailable")
     torch.manual_seed(0)
     enc = SyncEncoder(embed_dim=64, stem_embed=32, num_mamba_blocks=1)
-    model = ContrastiveMisalignmentLearner(enc, embed_dim=64)
+    model = ContrastiveMisalignmentLearner(enc, embed_dim=64).to(device)
     dec = AttributionDecoder(embed_dim=64, num_frames=16)
     engine = SpatiotemporalAttributionEngine(dec)
 
-    audio = torch.randn(1, 80, 320, requires_grad=True)
-    video = torch.randn(1, 16, 3, 112, 112, requires_grad=True)
+    audio = torch.randn(1, 80, 320, requires_grad=True, device=device)
+    video = torch.randn(1, 16, 3, 112, 112, requires_grad=True, device=device)
     temporal_gt = torch.zeros(16)
     temporal_gt[8:16] = 1.0
     spatial_gt = torch.zeros(16, 112, 112)

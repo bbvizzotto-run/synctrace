@@ -6,7 +6,7 @@ version. Its source is maintained outside this repository.
 Before submission, replace or remove the following statements using verified
 outputs from the licensed-data campaign:
 
-- historical test counts (the current suite contains 76 tests);
+- historical test counts (the current suite contains 77 tests);
 - approximately 1.30 M parameters;
 - approximately 14 ms inference latency;
 - the warm-start detection, severity and localization table;

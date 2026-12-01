@@ -20,7 +20,7 @@
     "ruff": "0.16.6",
     "pyyaml": "6.0.3"
   },
-  "tests_passed": 76,
+  "tests_passed": 77,
   "gpu": "NVIDIA GeForce RTX 5070 Ti",
   "cuda_runtime": "13.0"
 }

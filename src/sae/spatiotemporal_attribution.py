@@ -339,7 +339,7 @@ class SpatiotemporalAttributionEngine:
         saliency = attrib["frame_saliency"][0]
         if temporal_gt is not None:
             gt_temp = temporal_gt[0] if temporal_gt.dim() == 2 else temporal_gt
-            gt_1d = gt_temp.flatten().bool()
+            gt_1d = gt_temp.to(saliency.device).flatten().bool()
             if gt_1d.numel() != saliency.numel():
                 raise ValueError("temporal_gt length must equal the number of video frames")
             pred_top = saliency.argsort(descending=True)[:min(4, saliency.numel())]

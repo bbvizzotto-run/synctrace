@@ -12,11 +12,11 @@
 - [x] Validar numericamente FP32/INT8 e fortalecer sidecars e hashes.
 - [x] Implementar JSON estrito, proveniência e agregação validada das três sementes.
 - [x] Corrigir gatilhos de tags e interpolação de entradas no CI.
-- [x] Executar suíte integral fora do sandbox: 76 testes aprovados.
+- [x] Executar suíte integral fora do sandbox: 77 testes aprovados.
 - [x] Avaliar checkpoint histórico v3: AUROC 0,5204 em 75 reais / 352 falsos únicos.
 - [x] Congelar campanha SIVP v1 em FP32 e preparar matriz de 15 execuções.
 - [ ] Concluir três sementes e quatro ablações da campanha SIVP v1, sem ocultar resultados negativos.
-- [ ] Comparar FP32/INT8 nos mesmos clipes reais e falsos e registrar limites de qualidade.
+- [x] Comparar FP32/INT8 do checkpoint histórico nos mesmos clipes: queda AUROC 0,000227 e dois vereditos alterados em 427; repetir no modelo final.
 - [ ] Implementar/validar comparadores com fontes e condições experimentais explícitas.
 - [ ] Obter AV-LipSync-TIMIT completo ou decidir formalmente retirar a avaliação externa do escopo.
 - [ ] Conferir integridade e correspondência do ZIP FakeAVCeleb quando a transferência terminar.

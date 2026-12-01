@@ -320,7 +320,7 @@ completo não está disponível. O ZIP FakeAVCeleb será transferido para
 - Tempos de inferência e explicação separados; explicações Grad-CAM avaliadas separadamente do decoder.
 - Correção adicional: nas receitas conjuntas, somente frames com pixels visuais alterados recebem GT visual. Clipping do detector e do decoder passou a ser independente para preservar a separação dos objetivos.
 - Exportação preserva atenção esparsa, usa opset 18, verifica todos os outputs e testa FP32/INT8 separadamente; falhas numéricas reprovam a CLI. Sidecars registram hashes e pré-processamento.
-- **76 testes passaram integralmente**, incluindo HTTP, exportação e INT8. O TestClient funciona fora do sandbox; o bloqueio anterior decorre do isolamento local.
+- **77 testes passaram integralmente**, incluindo HTTP, exportação e INT8. O TestClient funciona fora do sandbox; o bloqueio anterior decorre do isolamento local.
 - Piloto de uma época/12 identidades na RTX 5070 Ti aprovado, com perda finita, em diretório separado (`synctrace_sivp_v1_pilot12`).
 - Ambiente registrado em `experiments/environment_sivp_20261201.json`; é um snapshot validado, não um lockfile portátil.
 
@@ -374,3 +374,21 @@ código; revisão/integracão remota; fonte LaTeX e redação do artigo com os
 resultados efetivamente obtidos. As alegações espectrais foram limitadas ao
 GT disponível, em vez de apresentar os quatro canais idênticos como validação
 de localização de frequência.
+
+### Execução iniciada e integração
+
+As correções foram publicadas na branch `fix/experimental-pipeline-integrity`,
+com [PR #1 em rascunho](https://github.com/bbvizzotto-run/synctrace/pull/1).
+O CI do commit `3c44772` passou. Uma regressão adicional em CUDA identificou
+índices de GPU usados sobre o GT temporal em CPU no Grad-CAM; o GT passou a
+ser transferido para o dispositivo da saliência, com teste parametrizado CPU/
+CUDA. A suíte passou com **77 testes** e a avaliação integral do piloto na GPU
+gerou o relatório estrito com sucesso.
+
+A matriz de quinze execuções foi iniciada na sessão tmux
+`synctrace-sivp-20261201`, com log em `experiments/logs/sivp_campaign.log`.
+O primeiro treino conserva o commit de início e os hashes originais; a correção
+posterior é exclusiva da avaliação de Grad-CAM, sem alterar o cálculo de treino.
+As avaliações usam o código corrigido e seu próprio snapshot de proveniência.
+A conclusão exige os quinze relatórios e cinco agregações; a campanha não está
+concluída apenas por estar em execução.
