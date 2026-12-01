@@ -76,6 +76,11 @@ distintas, ambas avaliadas em máscaras sintéticas, sem GT externo real.
 
 ## Próximas ações em ordem
 
+Atualização posterior: a primeira fase do diagnóstico foi concluída em
+[DIAGNOSTICO_RECUPERACAO_20261201.md](DIAGNOSTICO_RECUPERACAO_20261201.md).
+Ela fornece um controle positivo pré-treinado e não substitui a campanha v1
+nem confirma uma versão revisada do SyncTrace.
+
 1. Auditar em treino/validação a separação entre autênticos e pseudofalsificações,
    o colapso de embeddings, a compatibilidade das perturbações com falsificações
    reais e a dependência das receitas. O resultado atual não permite identificar

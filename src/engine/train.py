@@ -377,6 +377,7 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
         manifold_weight=config["contrastive"].get("manifold_weight", 1.0),
         compactness_weight=config["contrastive"].get(
             "compactness_weight", 0.1),
+        view_encoding=config["contrastive"].get("view_encoding", "separate"),
     ).to(device)
     attrib = AttributionDecoder(
         projection_dim, num_frames=model_config.get("num_frames", 16)).to(device)

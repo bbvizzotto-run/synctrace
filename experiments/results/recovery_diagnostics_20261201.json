@@ -1,0 +1,2783 @@
+{
+  "status": "completed_development_diagnostics_not_final_benchmark",
+  "date": "2026-12-01",
+  "test_clips_read": 0,
+  "matched_validation_manifest_verified": true,
+  "matched_validation_count": 407,
+  "comparison_scope": "different_architectures_pretraining_preprocessing_and_scores; no_causal_attribution; upstream_pretraining_identity_overlap_not_audited",
+  "upstream_reference_selftest": {
+    "offset_frames": 3,
+    "min_distance": 5.358,
+    "confidence": 10.081
+  },
+  "reports": {
+    "recovery_diagnostic_seed42": {
+      "status": "controlled_learning_diagnostic_not_benchmark",
+      "test_clips_read": 0,
+      "seed": 42,
+      "runtime": {
+        "python": "3.12.14",
+        "pytorch": "2.14.0+cu130",
+        "numpy": "1.26.4",
+        "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+        "device": "cuda",
+        "cuda": "13.0",
+        "cudnn": 92400,
+        "git_commit": "51f19f0063ce79d62af4db4be726e6c10205725b",
+        "git_dirty": true,
+        "torch_threads": 2,
+        "dependencies": {
+          "torch": "2.14.0",
+          "torchvision": "0.29.0",
+          "torchaudio": "2.11.0",
+          "numpy": "1.26.4",
+          "mediapipe": "0.10.21",
+          "opencv-contrib-python": "4.11.0.86",
+          "onnxruntime": "1.29.0"
+        },
+        "source_manifest": {
+          "config/benchmark.yaml": "dd018fe00fdf3e2189d4dd03945d7c4ff2383fd5f908ea013458aedafa80be00",
+          "config/campaign.yaml": "2380640f1a547e16be2638864e3b97e22b03859b31e99a616a2590b7aa8b82cd",
+          "config/campaign_detectionv3.yaml": "660d05cc695c9d816511557272b6cc0fc0fd1eda3ca7b0ed33b98075945f2209",
+          "config/campaign_detectionv3_fp32.yaml": "49c252d0438471423be5d4160847cf4ef1c96fa8597d86a5368bdb20ec948241",
+          "config/campaign_local.yaml": "d0c3cfafe0b8dedb1cf17bace0c6e3d94b4df6cf27f52dec176cf4e7620c35bd",
+          "config/campaign_local_detectionv3.yaml": "44c3caefb3c0e6e17336d2bc2015001b0a4c96f36a31ecece2b49e244b954eed",
+          "config/campaign_sivp_v1.yaml": "1460bfe726533878423c945ff9bec18e9b0354142c76de61d22de7feb3b66f6c",
+          "config/train.yaml": "bd65e38f9241f320066497e98a0eaece9ab1e9160820d0b8750576f433ddbf7d",
+          "requirements-dev.txt": "1eda2ee24c91d283fbe205db2f0fbe63137f2fa6e614966afcf8f1f131a78811",
+          "requirements.txt": "a5b960dd095874ad0938d58b66afccaf823a77e803a5b9936f19ed34875c2012",
+          "scripts/audit_pseudo_forgeries.py": "6d7be422c04e0f9b78e230a5b903dc7ed30b4b16cce6fd49f70ddeaf79de5e5e",
+          "scripts/build_fakeavceleb_manifest.py": "10021aa677b5a702f9d94b36923901b4eac087057466fd9df0c0506799f9d909",
+          "scripts/check_local_env.py": "8d3d81e4560954fb5525d0bc51c611d96c6d38e82f3fecb95c62336148b6b7f9",
+          "scripts/diagnose_learning.py": "693c3c59a2d6545ec8eee9a000936cc6b5a17c2473721aa0c8c7a442e703df33",
+          "scripts/evaluate_export.py": "992d697484e28823d621faa95981693fc14c9fe74dd3d4cddcca16986d523123",
+          "scripts/run_campaign.py": "557ac4c04a3e0009b53140e1cbd2293a300380c9a4827cd8347515e9a730680d",
+          "scripts/summarize_campaign.py": "8e1c7487c77fca4a2cbc2ef7f08b980b536b6916c111f3668835917f9193c9f5",
+          "src/cml/contrastive_misalignment_learner.py": "037cdb6c08d6c1ba048c0fe8d8a639652d9cbbb1ca30bf965f772e91db886cf5",
+          "src/data/dataloaders.py": "be5bf969bc53675794b8d40528d2c743be689112fffc9c84720473561e5d1e37",
+          "src/data/dataset.py": "d04521675baf35633e89620af9f4628e6ff5dea4485bbb8559c2a8280f154fc4",
+          "src/data/facemesh_backend.py": "67a5648e95d9a0ca629a18b14338058a9ffe7567e5ca41b74f760d86679583fe",
+          "src/data/preprocessing.py": "59b754e38b4966de1f5979be0bfcf801a99452bae0355a939afa0a91799c2d93",
+          "src/data/pseudo_forgery_generator.py": "e80d0e70d84ccbb66c4740ba3a3826c900504fa80dcc0ed1ebe9342cd5df7136",
+          "src/data/splits.py": "a8ea6a1fcf914719292d4a4534b6cb31fe4601794322ddafa39b48d0250aea67",
+          "src/demo/app.py": "207124ddbf9daadd9b35f9e79fc524d4b32a3956916fb3a0438dc5f845143941",
+          "src/demo/inference.py": "dd972a3cf6d6c4d299a2e669db2165603cea4dd51e421944d184680b15f3cb3c",
+          "src/encoder/mamba_ssm.py": "44afff998adf2b29b6dc89c2a0e07852504343e1b465bfe04cba41e58a598f20",
+          "src/encoder/sync_encoder.py": "8f5e11a02b1cd5e544d1a46b607731349c4f96bbf3d36d07f77e00d6cb3d7271",
+          "src/engine/benchmark.py": "f6d34a4cf7294fc4ee3e18ac0f999e59208ecddd2033ae65e7650519b993e659",
+          "src/engine/diagnostics.py": "a54fbae96c73820a383604348983fe3c21fdda23df32d1aa4921f09191dbc93c",
+          "src/engine/evaluate.py": "fde9ff1d215d032c30589dddaced6f2a7a3217be1d3633ea7a884497ae657999",
+          "src/engine/metrics.py": "599fe1f46a2c4c5b2bff045c58e3374a2920a0cab391643712e26a35f90a91f5",
+          "src/engine/reporting.py": "e3faa9e3874215b6d700e2de615e68d624a3aa6b8a015a296f37c96a7d283012",
+          "src/engine/train.py": "914104fe42fd1a08f750067e17ea9a3c754c5eee0bea181cf714ef782f5f81b5",
+          "src/export/export_onnx.py": "b64503ca78e536f9fdfd69e507fd71fc6ede98a850154e4bc7bb5a669a9cd91e",
+          "src/sae/spatiotemporal_attribution.py": "7418f8a21f4dfeb0eda35794906305dfa77b13b83e8620d1700ea7722fc7ebee"
+        },
+        "source_tree_sha256": "f65d9ecec15a4a1c6525e84295aa67ac1c9feaa4477212d474707c7ad3657008",
+        "gpu": "NVIDIA GeForce RTX 5070 Ti"
+      },
+      "checkpoint_sha256": "fb7e2363c7257353b266e06936ff839550ec09f18a77ee316ce795bf9bf90c86",
+      "subsets": {
+        "train": {
+          "n": 64,
+          "selected_manifest_sha256": "79ced9ade42a9f03c7da7f1cd16b3aa226e489a2691b5a0ee80c387dcb3f9fa0"
+        },
+        "val": {
+          "n": 75,
+          "selected_manifest_sha256": "3c0d18b60fde8aa09b7cbc966e7f51373fc11608991434682281e9f12378984c"
+        }
+      },
+      "mode_counts": {
+        "train": {
+          "joint": 23,
+          "audio": 24,
+          "visual": 17
+        },
+        "val": {
+          "joint": 25,
+          "visual": 22,
+          "audio": 28
+        }
+      },
+      "memorization_input_effects": [
+        {
+          "mode": "joint",
+          "video_mean_absolute_delta": 0.0017762054922059178,
+          "mel_mean_absolute_delta": 1.499191403388977
+        },
+        {
+          "mode": "audio",
+          "video_mean_absolute_delta": 0.0,
+          "mel_mean_absolute_delta": 1.4744672775268555
+        },
+        {
+          "mode": "visual",
+          "video_mean_absolute_delta": 0.008181651122868061,
+          "mel_mean_absolute_delta": 0.0
+        },
+        {
+          "mode": "audio",
+          "video_mean_absolute_delta": 0.0,
+          "mel_mean_absolute_delta": 0.6561233401298523
+        },
+        {
+          "mode": "joint",
+          "video_mean_absolute_delta": 0.0021827416494488716,
+          "mel_mean_absolute_delta": 0.8291593194007874
+        },
+        {
+          "mode": "visual",
+          "video_mean_absolute_delta": 0.003414288628846407,
+          "mel_mean_absolute_delta": 0.0
+        },
+        {
+          "mode": "audio",
+          "video_mean_absolute_delta": 0.0,
+          "mel_mean_absolute_delta": 1.5838165283203125
+        },
+        {
+          "mode": "joint",
+          "video_mean_absolute_delta": 0.0008145640604197979,
+          "mel_mean_absolute_delta": 0.8123526573181152
+        },
+        {
+          "mode": "audio",
+          "video_mean_absolute_delta": 0.0,
+          "mel_mean_absolute_delta": 0.6016170978546143
+        },
+        {
+          "mode": "joint",
+          "video_mean_absolute_delta": 0.00099550886079669,
+          "mel_mean_absolute_delta": 0.3347611129283905
+        },
+        {
+          "mode": "visual",
+          "video_mean_absolute_delta": 0.005258418153971434,
+          "mel_mean_absolute_delta": 0.0
+        },
+        {
+          "mode": "joint",
+          "video_mean_absolute_delta": 5.093834624858573e-05,
+          "mel_mean_absolute_delta": 0.3431727886199951
+        },
+        {
+          "mode": "audio",
+          "video_mean_absolute_delta": 0.0,
+          "mel_mean_absolute_delta": 1.7926617860794067
+        },
+        {
+          "mode": "joint",
+          "video_mean_absolute_delta": 0.00011296185402898118,
+          "mel_mean_absolute_delta": 1.2304996252059937
+        },
+        {
+          "mode": "visual",
+          "video_mean_absolute_delta": 0.0011063995771110058,
+          "mel_mean_absolute_delta": 0.0
+        },
+        {
+          "mode": "audio",
+          "video_mean_absolute_delta": 0.0,
+          "mel_mean_absolute_delta": 2.0163819789886475
+        }
+      ],
+      "protocol": {
+        "steps": 300,
+        "batch_size": 8,
+        "n_memorize": 16,
+        "fixed_epoch": 0,
+        "augmentation": "none_anchor_positive_identical_sanity_check",
+        "probe_hyperparameters": "fixed_before_validation_no_tuning",
+        "nearest_neighbors": 5,
+        "covariance_shrinkage": 0.1,
+        "linear_l2": 0.001,
+        "attribution": "not_trained_detached_decoder_does_not_affect_detector"
+      },
+      "frozen_encoder": {
+        "checkpoint_reference_validation": {
+          "auroc": 0.6849777777777778,
+          "real_radius_mean": 0.5775408744812012,
+          "pseudo_radius_mean": 0.7372771501541138,
+          "paired_distance_mean": 0.5335095524787903,
+          "authentic_geometry": {
+            "n": 75,
+            "dimension": 128,
+            "mean_coordinate_variance": 0.0025997491178480076,
+            "effective_covariance_rank": 4.675703950836046,
+            "mean_off_diagonal_cosine": 0.6627352510127368,
+            "centroid_norm": 0.8168427733675725
+          },
+          "pseudo_geometry": {
+            "n": 75,
+            "dimension": 128,
+            "mean_coordinate_variance": 0.0036703321829356693,
+            "effective_covariance_rank": 5.418490591152243,
+            "mean_off_diagonal_cosine": 0.5238488001317492,
+            "centroid_norm": 0.7281466086251738
+          }
+        },
+        "subset_train_geometry": {
+          "auroc": 0.69775390625,
+          "real_radius_mean": 0.5897701382637024,
+          "pseudo_radius_mean": 0.7545055150985718,
+          "paired_distance_mean": 0.5589910745620728,
+          "authentic_geometry": {
+            "n": 64,
+            "dimension": 128,
+            "mean_coordinate_variance": 0.0028373107100499676,
+            "effective_covariance_rank": 4.995612080228933,
+            "mean_off_diagonal_cosine": 0.6310595332623796,
+            "centroid_norm": 0.7980126733291459
+          },
+          "pseudo_geometry": {
+            "n": 64,
+            "dimension": 128,
+            "mean_coordinate_variance": 0.003671149599602034,
+            "effective_covariance_rank": 5.106783532140679,
+            "mean_off_diagonal_cosine": 0.5226340091020909,
+            "centroid_norm": 0.7280747589014556
+          }
+        },
+        "probe_metrics": {
+          "train_subset_normalized_centroid": {
+            "validation_pseudo_auroc": 0.6840888888888889
+          },
+          "train_authentic_5nn": {
+            "validation_pseudo_auroc": 0.64
+          },
+          "train_authentic_shrinkage_mahalanobis": {
+            "validation_pseudo_auroc": 0.6158222222222223
+          },
+          "train_pseudo_linear_logit": {
+            "validation_pseudo_auroc": 0.6903111111111111
+          }
+        }
+      },
+      "fixed_examples": [
+        {
+          "variant": "original_severity_separate_bn",
+          "severity_weight": 0.5,
+          "batch_norm_frozen": false,
+          "gradient_audit": [
+            {
+              "step": 1,
+              "unclipped_l2": {
+                "audio_stem": 2.037099838256836,
+                "video_stem": 0.48297059535980225,
+                "cross_modal_fusion": 0.7636522650718689,
+                "mamba_blocks": 0.10424742847681046
+              }
+            },
+            {
+              "step": 300,
+              "unclipped_l2": {
+                "audio_stem": 7.508442401885986,
+                "video_stem": 1.525544285774231,
+                "cross_modal_fusion": 1.659841775894165,
+                "mamba_blocks": 2.012195348739624
+              }
+            }
+          ],
+          "trace": [
+            {
+              "step": 0,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.58203125,
+                  "real_radius_mean": 0.22432363033294678,
+                  "pseudo_radius_mean": 0.23731589317321777,
+                  "paired_distance_mean": 0.07067091017961502,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.00041893503723827957,
+                    "effective_covariance_rank": 6.055789566080399,
+                    "mean_off_diagonal_cosine": 0.9428014028146104,
+                    "centroid_norm": 0.9728187457018055
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0004558441098920913,
+                    "effective_covariance_rank": 5.907588317741228,
+                    "mean_off_diagonal_cosine": 0.937762084664991,
+                    "centroid_norm": 0.9703875299539775
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.0,
+                  "paired_triplet_loss": 0.6793401837348938
+                },
+                "train_mode": {
+                  "auroc": 0.54296875,
+                  "real_radius_mean": 0.6330175995826721,
+                  "pseudo_radius_mean": 0.6396260261535645,
+                  "paired_distance_mean": 0.16320505738258362,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0028528815449142446,
+                    "effective_covariance_rank": 7.83636499310495,
+                    "mean_off_diagonal_cosine": 0.6104865648492072,
+                    "centroid_norm": 0.7967629132175953
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0028879474289892123,
+                    "effective_covariance_rank": 8.127968096808967,
+                    "mean_off_diagonal_cosine": 0.6056989126920939,
+                    "centroid_norm": 0.7939412655032299
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.0,
+                  "paired_triplet_loss": 0.586806058883667
+                }
+              }
+            },
+            {
+              "step": 50,
+              "objective": 0.5041067004203796,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.953125,
+                  "real_radius_mean": 0.32954084873199463,
+                  "pseudo_radius_mean": 0.9166984558105469,
+                  "paired_distance_mean": 0.8986546993255615,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0009624177547038271,
+                    "effective_covariance_rank": 4.681263903213601,
+                    "mean_off_diagonal_cosine": 0.8685978934202491,
+                    "centroid_norm": 0.9363816060895073
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.004261812780390838,
+                    "effective_covariance_rank": 5.345325478903549,
+                    "mean_off_diagonal_cosine": 0.41812049761743714,
+                    "centroid_norm": 0.6741572321840993
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.6875,
+                  "paired_triplet_loss": 0.1117963120341301
+                },
+                "train_mode": {
+                  "auroc": 1.0,
+                  "real_radius_mean": 0.3578847348690033,
+                  "pseudo_radius_mean": 1.081362247467041,
+                  "paired_distance_mean": 1.080335021018982,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0010442650506001254,
+                    "effective_covariance_rank": 5.013119762237128,
+                    "mean_off_diagonal_cosine": 0.857423010535569,
+                    "centroid_norm": 0.930770678681056
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.003577930361871277,
+                    "effective_covariance_rank": 5.080222127142364,
+                    "mean_off_diagonal_cosine": 0.5114932347351032,
+                    "centroid_norm": 0.7362234028573721
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.8125,
+                  "paired_triplet_loss": 0.020797116681933403
+                }
+              }
+            },
+            {
+              "step": 100,
+              "objective": 0.41213005781173706,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.83984375,
+                  "real_radius_mean": 0.4031791687011719,
+                  "pseudo_radius_mean": 0.9483383893966675,
+                  "paired_distance_mean": 0.7790391445159912,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0016460712537269939,
+                    "effective_covariance_rank": 2.8485888475058756,
+                    "mean_off_diagonal_cosine": 0.775256399578127,
+                    "centroid_norm": 0.8884271830721362
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.004702045087618733,
+                    "effective_covariance_rank": 3.350340945686283,
+                    "mean_off_diagonal_cosine": 0.3580141090035458,
+                    "centroid_norm": 0.6309819533504982
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.5,
+                  "paired_triplet_loss": 0.2182643711566925
+                },
+                "train_mode": {
+                  "auroc": 0.9453125,
+                  "real_radius_mean": 0.2570159435272217,
+                  "pseudo_radius_mean": 1.234227180480957,
+                  "paired_distance_mean": 1.1922732591629028,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0006405980345794859,
+                    "effective_covariance_rank": 2.999703895205652,
+                    "mean_off_diagonal_cosine": 0.9125370136830405,
+                    "centroid_norm": 0.9581249635024528
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.004288660738431203,
+                    "effective_covariance_rank": 3.1929420277165037,
+                    "mean_off_diagonal_cosine": 0.4144548512672389,
+                    "centroid_norm": 0.6716036221587874
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.9375,
+                  "paired_triplet_loss": 0.004577307030558586
+                }
+              }
+            },
+            {
+              "step": 150,
+              "objective": 0.4290205240249634,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.765625,
+                  "real_radius_mean": 0.44774845242500305,
+                  "pseudo_radius_mean": 0.7948787212371826,
+                  "paired_distance_mean": 0.6175563931465149,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0016292422671719555,
+                    "effective_covariance_rank": 1.394098637352385,
+                    "mean_off_diagonal_cosine": 0.777554123239684,
+                    "centroid_norm": 0.8896386847704868
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.004120030622276003,
+                    "effective_covariance_rank": 3.303041027321895,
+                    "mean_off_diagonal_cosine": 0.43747848608537,
+                    "centroid_norm": 0.6874853325605172
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.375,
+                  "paired_triplet_loss": 0.2786049246788025
+                },
+                "train_mode": {
+                  "auroc": 0.9609375,
+                  "real_radius_mean": 0.1384705752134323,
+                  "pseudo_radius_mean": 0.9445974826812744,
+                  "paired_distance_mean": 0.9481199979782104,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0002784124533750533,
+                    "effective_covariance_rank": 1.7684751745695164,
+                    "mean_off_diagonal_cosine": 0.9619874210164051,
+                    "centroid_norm": 0.9820199696555667
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.004458475197506639,
+                    "effective_covariance_rank": 3.448400465295215,
+                    "mean_off_diagonal_cosine": 0.3912694948331783,
+                    "centroid_norm": 0.6552214421363359
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.6875,
+                  "paired_triplet_loss": 0.11399021744728088
+                }
+              }
+            },
+            {
+              "step": 200,
+              "objective": 0.060361653566360474,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.87890625,
+                  "real_radius_mean": 0.11107535660266876,
+                  "pseudo_radius_mean": 0.977390468120575,
+                  "paired_distance_mean": 0.9307215213775635,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0001332553522239775,
+                    "effective_covariance_rank": 2.1878009654102413,
+                    "mean_off_diagonal_cosine": 0.9818062022432559,
+                    "centroid_norm": 0.9914349709616727
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.005648375278667343,
+                    "effective_covariance_rank": 2.08886000185942,
+                    "mean_off_diagonal_cosine": 0.22880848374653875,
+                    "centroid_norm": 0.5263154479672888
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.625,
+                  "paired_triplet_loss": 0.21134117245674133
+                },
+                "train_mode": {
+                  "auroc": 1.0,
+                  "real_radius_mean": 0.11195055395364761,
+                  "pseudo_radius_mean": 1.3584526777267456,
+                  "paired_distance_mean": 1.346287488937378,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0002370552102132747,
+                    "effective_covariance_rank": 1.7717236217031944,
+                    "mean_off_diagonal_cosine": 0.9676340613887772,
+                    "centroid_norm": 0.9847115913576909
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.004150458980199409,
+                    "effective_covariance_rank": 2.1388001551560962,
+                    "mean_off_diagonal_cosine": 0.4333240051020129,
+                    "centroid_norm": 0.6846468133141365
+                  },
+                  "paired_triplet_margin_satisfied_rate": 1.0,
+                  "paired_triplet_loss": 0.0
+                }
+              }
+            },
+            {
+              "step": 250,
+              "objective": 0.009387752041220665,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.875,
+                  "real_radius_mean": 0.37649595737457275,
+                  "pseudo_radius_mean": 1.2105733156204224,
+                  "paired_distance_mean": 1.0496175289154053,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.002548506938081893,
+                    "effective_covariance_rank": 1.4371494031401835,
+                    "mean_off_diagonal_cosine": 0.6520438523739824,
+                    "centroid_norm": 0.8208477943195142
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.005156916189925542,
+                    "effective_covariance_rank": 2.3822887906220345,
+                    "mean_off_diagonal_cosine": 0.29590904394456374,
+                    "centroid_norm": 0.5830220634774209
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.75,
+                  "paired_triplet_loss": 0.16907909512519836
+                },
+                "train_mode": {
+                  "auroc": 1.0,
+                  "real_radius_mean": 0.04249030351638794,
+                  "pseudo_radius_mean": 1.4922491312026978,
+                  "paired_distance_mean": 1.489353895187378,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 1.74989478106492e-05,
+                    "effective_covariance_rank": 3.6437543974790785,
+                    "mean_off_diagonal_cosine": 0.9976108103399821,
+                    "centroid_norm": 0.9988794405339642
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.004163253723226019,
+                    "effective_covariance_rank": 2.4134249131242944,
+                    "mean_off_diagonal_cosine": 0.43157708603329686,
+                    "centroid_norm": 0.6834497144483439
+                  },
+                  "paired_triplet_margin_satisfied_rate": 1.0,
+                  "paired_triplet_loss": 0.0
+                }
+              }
+            },
+            {
+              "step": 300,
+              "objective": 0.03365521505475044,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.93359375,
+                  "real_radius_mean": 0.2594130039215088,
+                  "pseudo_radius_mean": 1.1443536281585693,
+                  "paired_distance_mean": 1.0522346496582031,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0013356283118041755,
+                    "effective_covariance_rank": 1.5781944253181217,
+                    "mean_off_diagonal_cosine": 0.8176422183909601,
+                    "centroid_norm": 0.910516100669263
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.006175061125060536,
+                    "effective_covariance_rank": 2.522273015611832,
+                    "mean_off_diagonal_cosine": 0.1568983097607928,
+                    "centroid_norm": 0.4578123651455299
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.75,
+                  "paired_triplet_loss": 0.16293951869010925
+                },
+                "train_mode": {
+                  "auroc": 1.0,
+                  "real_radius_mean": 0.023435866460204124,
+                  "pseudo_radius_mean": 1.4348371028900146,
+                  "paired_distance_mean": 1.4346362352371216,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 5.479531931008848e-06,
+                    "effective_covariance_rank": 4.655337026105752,
+                    "mean_off_diagonal_cosine": 0.9992518612424742,
+                    "centroid_norm": 0.999649245219801
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.005720702765492881,
+                    "effective_covariance_rank": 2.597641351245505,
+                    "mean_off_diagonal_cosine": 0.21893336495368693,
+                    "centroid_norm": 0.5174456741686513
+                  },
+                  "paired_triplet_margin_satisfied_rate": 1.0,
+                  "paired_triplet_loss": 0.0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "variant": "detection_only_separate_bn",
+          "severity_weight": 0.0,
+          "batch_norm_frozen": false,
+          "gradient_audit": [
+            {
+              "step": 1,
+              "unclipped_l2": {
+                "audio_stem": 2.036083221435547,
+                "video_stem": 0.48247864842414856,
+                "cross_modal_fusion": 0.7626771330833435,
+                "mamba_blocks": 0.10404504835605621
+              }
+            },
+            {
+              "step": 300,
+              "unclipped_l2": {
+                "audio_stem": 13.41636848449707,
+                "video_stem": 1.4505581855773926,
+                "cross_modal_fusion": 2.383981466293335,
+                "mamba_blocks": 2.014183521270752
+              }
+            }
+          ],
+          "trace": [
+            {
+              "step": 0,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.58203125,
+                  "real_radius_mean": 0.22432363033294678,
+                  "pseudo_radius_mean": 0.23731589317321777,
+                  "paired_distance_mean": 0.07067091017961502,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.00041893503723827957,
+                    "effective_covariance_rank": 6.055789566080399,
+                    "mean_off_diagonal_cosine": 0.9428014028146104,
+                    "centroid_norm": 0.9728187457018055
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0004558441098920913,
+                    "effective_covariance_rank": 5.907588317741228,
+                    "mean_off_diagonal_cosine": 0.937762084664991,
+                    "centroid_norm": 0.9703875299539775
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.0,
+                  "paired_triplet_loss": 0.6793401837348938
+                },
+                "train_mode": {
+                  "auroc": 0.54296875,
+                  "real_radius_mean": 0.6330175995826721,
+                  "pseudo_radius_mean": 0.6396260261535645,
+                  "paired_distance_mean": 0.16320505738258362,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0028528815449142446,
+                    "effective_covariance_rank": 7.83636499310495,
+                    "mean_off_diagonal_cosine": 0.6104865648492072,
+                    "centroid_norm": 0.7967629132175953
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0028879474289892123,
+                    "effective_covariance_rank": 8.127968096808967,
+                    "mean_off_diagonal_cosine": 0.6056989126920939,
+                    "centroid_norm": 0.7939412655032299
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.0,
+                  "paired_triplet_loss": 0.586806058883667
+                }
+              }
+            },
+            {
+              "step": 50,
+              "objective": 0.3290427327156067,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.87890625,
+                  "real_radius_mean": 0.4848337769508362,
+                  "pseudo_radius_mean": 0.9313002824783325,
+                  "paired_distance_mean": 0.8841879367828369,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.002057190286948852,
+                    "effective_covariance_rank": 4.419073150844176,
+                    "mean_off_diagonal_cosine": 0.7191249514432482,
+                    "centroid_norm": 0.8583004351915742
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0041326563325930306,
+                    "effective_covariance_rank": 5.481269986252494,
+                    "mean_off_diagonal_cosine": 0.43575465946861935,
+                    "centroid_norm": 0.6863089587756759
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.625,
+                  "paired_triplet_loss": 0.1394892930984497
+                },
+                "train_mode": {
+                  "auroc": 0.984375,
+                  "real_radius_mean": 0.41364482045173645,
+                  "pseudo_radius_mean": 1.1961400508880615,
+                  "paired_distance_mean": 1.1672605276107788,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0016059481448702677,
+                    "effective_covariance_rank": 4.371517875081931,
+                    "mean_off_diagonal_cosine": 0.7807345431205647,
+                    "centroid_norm": 0.8913128619284142
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.004195346141140161,
+                    "effective_covariance_rank": 5.272887087286518,
+                    "mean_off_diagonal_cosine": 0.42719540100918446,
+                    "centroid_norm": 0.6804378594959696
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.875,
+                  "paired_triplet_loss": 0.014198269695043564
+                }
+              }
+            },
+            {
+              "step": 100,
+              "objective": 0.44543060660362244,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.8046875,
+                  "real_radius_mean": 0.47211042046546936,
+                  "pseudo_radius_mean": 0.8305234909057617,
+                  "paired_distance_mean": 0.6818714141845703,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0019628519636089086,
+                    "effective_covariance_rank": 1.908269629139784,
+                    "mean_off_diagonal_cosine": 0.7320052834030074,
+                    "centroid_norm": 0.8653062842822306
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.003227926833375608,
+                    "effective_covariance_rank": 3.710501329050083,
+                    "mean_off_diagonal_cosine": 0.5592803827185461,
+                    "centroid_norm": 0.7660452656155284
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.5,
+                  "paired_triplet_loss": 0.22161135077476501
+                },
+                "train_mode": {
+                  "auroc": 0.9375,
+                  "real_radius_mean": 0.17201775312423706,
+                  "pseudo_radius_mean": 1.0840392112731934,
+                  "paired_distance_mean": 1.0786978006362915,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0002697198375446146,
+                    "effective_covariance_rank": 1.8445776527532038,
+                    "mean_off_diagonal_cosine": 0.9631742528169961,
+                    "centroid_norm": 0.9825863298038805
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0036212452104847324,
+                    "effective_covariance_rank": 3.710129681410184,
+                    "mean_off_diagonal_cosine": 0.5055793294251922,
+                    "centroid_norm": 0.7324483820683367
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.8125,
+                  "paired_triplet_loss": 0.04170716181397438
+                }
+              }
+            },
+            {
+              "step": 150,
+              "objective": 0.00018245608953293413,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.8515625,
+                  "real_radius_mean": 0.13969571888446808,
+                  "pseudo_radius_mean": 0.8752763271331787,
+                  "paired_distance_mean": 0.8645553588867188,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0002681520009047117,
+                    "effective_covariance_rank": 1.276921980730805,
+                    "mean_off_diagonal_cosine": 0.9633883122677981,
+                    "centroid_norm": 0.9826884264177755
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.002648528053513762,
+                    "effective_covariance_rank": 1.4624545090947927,
+                    "mean_off_diagonal_cosine": 0.638387634586308,
+                    "centroid_norm": 0.8130119345456298
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.625,
+                  "paired_triplet_loss": 0.1902969628572464
+                },
+                "train_mode": {
+                  "auroc": 1.0,
+                  "real_radius_mean": 0.05254418030381203,
+                  "pseudo_radius_mean": 1.2619816064834595,
+                  "paired_distance_mean": 1.261997103691101,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 3.598585234528426e-05,
+                    "effective_covariance_rank": 1.4519436401066579,
+                    "mean_off_diagonal_cosine": 0.995086731694086,
+                    "centroid_norm": 0.997694257732093
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0010682544798191144,
+                    "effective_covariance_rank": 1.7341983908517098,
+                    "mean_off_diagonal_cosine": 0.854147651800915,
+                    "centroid_norm": 0.9291197011099772
+                  },
+                  "paired_triplet_margin_satisfied_rate": 1.0,
+                  "paired_triplet_loss": 0.0
+                }
+              }
+            },
+            {
+              "step": 200,
+              "objective": 0.2168651670217514,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.890625,
+                  "real_radius_mean": 0.37324488162994385,
+                  "pseudo_radius_mean": 1.0398491621017456,
+                  "paired_distance_mean": 0.9300345182418823,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.001513853274585798,
+                    "effective_covariance_rank": 1.2313305558018202,
+                    "mean_off_diagonal_cosine": 0.7933085684679833,
+                    "centroid_norm": 0.8979013225574851
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.002750625251654355,
+                    "effective_covariance_rank": 1.3685783253262926,
+                    "mean_off_diagonal_cosine": 0.6244479664647088,
+                    "centroid_norm": 0.8049347749743244
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.5625,
+                  "paired_triplet_loss": 0.18596507608890533
+                },
+                "train_mode": {
+                  "auroc": 1.0,
+                  "real_radius_mean": 0.042675383388996124,
+                  "pseudo_radius_mean": 1.4506734609603882,
+                  "paired_distance_mean": 1.451625943183899,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 1.7673877331094477e-05,
+                    "effective_covariance_rank": 1.6591071797367754,
+                    "mean_off_diagonal_cosine": 0.9975869265684009,
+                    "centroid_norm": 0.998868220490094
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0006706015894575453,
+                    "effective_covariance_rank": 1.2488367983128195,
+                    "mean_off_diagonal_cosine": 0.9084405245857214,
+                    "centroid_norm": 0.9561187075999367
+                  },
+                  "paired_triplet_margin_satisfied_rate": 1.0,
+                  "paired_triplet_loss": 0.0
+                }
+              }
+            },
+            {
+              "step": 250,
+              "objective": 0.0008487654849886894,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.9609375,
+                  "real_radius_mean": 0.17991265654563904,
+                  "pseudo_radius_mean": 0.9689970016479492,
+                  "paired_distance_mean": 0.9267025589942932,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0007069548999769032,
+                    "effective_covariance_rank": 1.2320588223233084,
+                    "mean_off_diagonal_cosine": 0.9034770936531463,
+                    "centroid_norm": 0.9536822099446283
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0016459512420049678,
+                    "effective_covariance_rank": 1.4961551467677212,
+                    "mean_off_diagonal_cosine": 0.7752727881929649,
+                    "centroid_norm": 0.8884358292287318
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.6875,
+                  "paired_triplet_loss": 0.1604495644569397
+                },
+                "train_mode": {
+                  "auroc": 1.0,
+                  "real_radius_mean": 0.09370314329862595,
+                  "pseudo_radius_mean": 1.349367618560791,
+                  "paired_distance_mean": 1.3424947261810303,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0002754091073177628,
+                    "effective_covariance_rank": 1.0706290934121325,
+                    "mean_off_diagonal_cosine": 0.962397476135424,
+                    "centroid_norm": 0.9822156805693585
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 5.867973889369643e-05,
+                    "effective_covariance_rank": 1.3417422658897955,
+                    "mean_off_diagonal_cosine": 0.9919882594395835,
+                    "centroid_norm": 0.9962374175489868
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.9375,
+                  "paired_triplet_loss": 0.004759468138217926
+                }
+              }
+            },
+            {
+              "step": 300,
+              "objective": 0.3235422670841217,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.89453125,
+                  "real_radius_mean": 0.19597658514976501,
+                  "pseudo_radius_mean": 0.9768020510673523,
+                  "paired_distance_mean": 0.9447360634803772,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0007501492521017048,
+                    "effective_covariance_rank": 1.3098353492917398,
+                    "mean_off_diagonal_cosine": 0.8975796275903046,
+                    "centroid_norm": 0.950779100925503
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.001507403757703888,
+                    "effective_covariance_rank": 1.2369774068547732,
+                    "mean_off_diagonal_cosine": 0.7941891375832669,
+                    "centroid_norm": 0.8983609014163254
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.75,
+                  "paired_triplet_loss": 0.176892951130867
+                },
+                "train_mode": {
+                  "auroc": 1.0,
+                  "real_radius_mean": 0.1903275102376938,
+                  "pseudo_radius_mean": 1.271714687347412,
+                  "paired_distance_mean": 1.2441436052322388,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.000773964540512894,
+                    "effective_covariance_rank": 1.2638332372726708,
+                    "mean_off_diagonal_cosine": 0.8943280463029208,
+                    "centroid_norm": 0.949174658599788
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 4.589893874999584e-05,
+                    "effective_covariance_rank": 1.4610226129148294,
+                    "mean_off_diagonal_cosine": 0.9937332649281136,
+                    "centroid_norm": 0.9970581418156091
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.9375,
+                  "paired_triplet_loss": 0.045021746307611465
+                }
+              }
+            }
+          ]
+        },
+        {
+          "variant": "detection_only_frozen_bn",
+          "severity_weight": 0.0,
+          "batch_norm_frozen": true,
+          "gradient_audit": [
+            {
+              "step": 1,
+              "unclipped_l2": {
+                "audio_stem": 2.072455883026123,
+                "video_stem": 3.4370129108428955,
+                "cross_modal_fusion": 0.8761261701583862,
+                "mamba_blocks": 0.13833680748939514
+              }
+            },
+            {
+              "step": 300,
+              "unclipped_l2": {
+                "audio_stem": 0.15165920555591583,
+                "video_stem": 0.2587307095527649,
+                "cross_modal_fusion": 0.026067685335874557,
+                "mamba_blocks": 0.018194397911429405
+              }
+            }
+          ],
+          "trace": [
+            {
+              "step": 0,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.58203125,
+                  "real_radius_mean": 0.22432363033294678,
+                  "pseudo_radius_mean": 0.23731589317321777,
+                  "paired_distance_mean": 0.07067091017961502,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.00041893503723827957,
+                    "effective_covariance_rank": 6.055789566080399,
+                    "mean_off_diagonal_cosine": 0.9428014028146104,
+                    "centroid_norm": 0.9728187457018055
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0004558441098920913,
+                    "effective_covariance_rank": 5.907588317741228,
+                    "mean_off_diagonal_cosine": 0.937762084664991,
+                    "centroid_norm": 0.9703875299539775
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.0,
+                  "paired_triplet_loss": 0.6793401837348938
+                },
+                "train_mode": {
+                  "auroc": 0.58203125,
+                  "real_radius_mean": 0.22432363033294678,
+                  "pseudo_radius_mean": 0.23731589317321777,
+                  "paired_distance_mean": 0.07067091017961502,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.00041893503723827957,
+                    "effective_covariance_rank": 6.055789566080399,
+                    "mean_off_diagonal_cosine": 0.9428014028146104,
+                    "centroid_norm": 0.9728187457018055
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0004558441098920913,
+                    "effective_covariance_rank": 5.907588317741228,
+                    "mean_off_diagonal_cosine": 0.937762084664991,
+                    "centroid_norm": 0.9703875299539775
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.0,
+                  "paired_triplet_loss": 0.6793401837348938
+                }
+              }
+            },
+            {
+              "step": 50,
+              "objective": 0.44231992959976196,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.91796875,
+                  "real_radius_mean": 0.29469436407089233,
+                  "pseudo_radius_mean": 0.9105503559112549,
+                  "paired_distance_mean": 0.9608855843544006,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0008071380401383466,
+                    "effective_covariance_rank": 2.5099091729629888,
+                    "mean_off_diagonal_cosine": 0.8897987544226773,
+                    "centroid_norm": 0.9469352350102945
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.005589927607160032,
+                    "effective_covariance_rank": 1.9976067007574807,
+                    "mean_off_diagonal_cosine": 0.2367885326249476,
+                    "centroid_norm": 0.5333753343839683
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.6875,
+                  "paired_triplet_loss": 0.13065215945243835
+                },
+                "train_mode": {
+                  "auroc": 0.91796875,
+                  "real_radius_mean": 0.29469436407089233,
+                  "pseudo_radius_mean": 0.9105503559112549,
+                  "paired_distance_mean": 0.9608855843544006,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0008071380401383466,
+                    "effective_covariance_rank": 2.5099091729629888,
+                    "mean_off_diagonal_cosine": 0.8897987544226773,
+                    "centroid_norm": 0.9469352350102945
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.005589927607160032,
+                    "effective_covariance_rank": 1.9976067007574807,
+                    "mean_off_diagonal_cosine": 0.2367885326249476,
+                    "centroid_norm": 0.5333753343839683
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.6875,
+                  "paired_triplet_loss": 0.13065215945243835
+                }
+              }
+            },
+            {
+              "step": 100,
+              "objective": 0.47209635376930237,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.91015625,
+                  "real_radius_mean": 0.18864387273788452,
+                  "pseudo_radius_mean": 0.8694288730621338,
+                  "paired_distance_mean": 0.8024858236312866,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0003403312556431301,
+                    "effective_covariance_rank": 3.1039547925780795,
+                    "mean_off_diagonal_cosine": 0.9535334387945767,
+                    "centroid_norm": 0.977976276706544
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0037447381682724594,
+                    "effective_covariance_rank": 2.2606038035194103,
+                    "mean_off_diagonal_cosine": 0.48871841650745373,
+                    "centroid_norm": 0.7215771031077143
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.6875,
+                  "paired_triplet_loss": 0.10665290057659149
+                },
+                "train_mode": {
+                  "auroc": 0.91015625,
+                  "real_radius_mean": 0.18864387273788452,
+                  "pseudo_radius_mean": 0.8694288730621338,
+                  "paired_distance_mean": 0.8024858236312866,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0003403312556431301,
+                    "effective_covariance_rank": 3.1039547925780795,
+                    "mean_off_diagonal_cosine": 0.9535334387945767,
+                    "centroid_norm": 0.977976276706544
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0037447381682724594,
+                    "effective_covariance_rank": 2.2606038035194103,
+                    "mean_off_diagonal_cosine": 0.48871841650745373,
+                    "centroid_norm": 0.7215771031077143
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.6875,
+                  "paired_triplet_loss": 0.10665290057659149
+                }
+              }
+            },
+            {
+              "step": 150,
+              "objective": 0.39729610085487366,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.9296875,
+                  "real_radius_mean": 0.16804683208465576,
+                  "pseudo_radius_mean": 0.8450780510902405,
+                  "paired_distance_mean": 0.8578161001205444,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.000263769473886455,
+                    "effective_covariance_rank": 2.6998324033501944,
+                    "mean_off_diagonal_cosine": 0.963986675115676,
+                    "centroid_norm": 0.9829738131597983
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0031647448478581038,
+                    "effective_covariance_rank": 1.6236360705124526,
+                    "mean_off_diagonal_cosine": 0.5679068371655273,
+                    "centroid_norm": 0.771305815604816
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.625,
+                  "paired_triplet_loss": 0.11091817170381546
+                },
+                "train_mode": {
+                  "auroc": 0.9296875,
+                  "real_radius_mean": 0.16804683208465576,
+                  "pseudo_radius_mean": 0.8450780510902405,
+                  "paired_distance_mean": 0.8578161001205444,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.000263769473886455,
+                    "effective_covariance_rank": 2.6998324033501944,
+                    "mean_off_diagonal_cosine": 0.963986675115676,
+                    "centroid_norm": 0.9829738131597983
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.0031647448478581038,
+                    "effective_covariance_rank": 1.6236360705124526,
+                    "mean_off_diagonal_cosine": 0.5679068371655273,
+                    "centroid_norm": 0.771305815604816
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.625,
+                  "paired_triplet_loss": 0.11091817170381546
+                }
+              }
+            },
+            {
+              "step": 200,
+              "objective": 0.14312826097011566,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.94140625,
+                  "real_radius_mean": 0.1046777293086052,
+                  "pseudo_radius_mean": 1.1365163326263428,
+                  "paired_distance_mean": 1.15640389919281,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.00015360281512129137,
+                    "effective_covariance_rank": 1.35535187391381,
+                    "mean_off_diagonal_cosine": 0.9790280954988592,
+                    "centroid_norm": 0.9901206253456641
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.006118375631510016,
+                    "effective_covariance_rank": 1.8870296957675985,
+                    "mean_off_diagonal_cosine": 0.1646377806947785,
+                    "centroid_norm": 0.46566932231049457
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.875,
+                  "paired_triplet_loss": 0.08224162459373474
+                },
+                "train_mode": {
+                  "auroc": 0.94140625,
+                  "real_radius_mean": 0.1046777293086052,
+                  "pseudo_radius_mean": 1.1365163326263428,
+                  "paired_distance_mean": 1.15640389919281,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.00015360281512129137,
+                    "effective_covariance_rank": 1.35535187391381,
+                    "mean_off_diagonal_cosine": 0.9790280954988592,
+                    "centroid_norm": 0.9901206253456641
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.006118375631510016,
+                    "effective_covariance_rank": 1.8870296957675985,
+                    "mean_off_diagonal_cosine": 0.1646377806947785,
+                    "centroid_norm": 0.46566932231049457
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.875,
+                  "paired_triplet_loss": 0.08224162459373474
+                }
+              }
+            },
+            {
+              "step": 250,
+              "objective": 0.3301064074039459,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.97265625,
+                  "real_radius_mean": 0.04714568704366684,
+                  "pseudo_radius_mean": 1.3558030128479004,
+                  "paired_distance_mean": 1.3475691080093384,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 2.2631937938048454e-05,
+                    "effective_covariance_rank": 3.839030028063104,
+                    "mean_off_diagonal_cosine": 0.9969099860509757,
+                    "centroid_norm": 0.9985505030899063
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.005653366668626958,
+                    "effective_covariance_rank": 2.521446857122983,
+                    "mean_off_diagonal_cosine": 0.22812701522261716,
+                    "centroid_norm": 0.525708168478981
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.875,
+                  "paired_triplet_loss": 0.08225549757480621
+                },
+                "train_mode": {
+                  "auroc": 0.97265625,
+                  "real_radius_mean": 0.04714568704366684,
+                  "pseudo_radius_mean": 1.3558030128479004,
+                  "paired_distance_mean": 1.3475691080093384,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 2.2631937938048454e-05,
+                    "effective_covariance_rank": 3.839030028063104,
+                    "mean_off_diagonal_cosine": 0.9969099860509757,
+                    "centroid_norm": 0.9985505030899063
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.005653366668626958,
+                    "effective_covariance_rank": 2.521446857122983,
+                    "mean_off_diagonal_cosine": 0.22812701522261716,
+                    "centroid_norm": 0.525708168478981
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.875,
+                  "paired_triplet_loss": 0.08225549757480621
+                }
+              }
+            },
+            {
+              "step": 300,
+              "objective": 0.3266586363315582,
+              "measurements": {
+                "inference_mode": {
+                  "auroc": 0.97265625,
+                  "real_radius_mean": 0.056488122791051865,
+                  "pseudo_radius_mean": 1.1599332094192505,
+                  "paired_distance_mean": 1.1562824249267578,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 3.139059335746122e-05,
+                    "effective_covariance_rank": 1.7908780912878952,
+                    "mean_off_diagonal_cosine": 0.9957141376713211,
+                    "centroid_norm": 0.9979889771691002
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.005827043917405516,
+                    "effective_covariance_rank": 2.6476923325984254,
+                    "mean_off_diagonal_cosine": 0.20441425693608778,
+                    "centroid_norm": 0.5041213811195431
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.875,
+                  "paired_triplet_loss": 0.081210196018219
+                },
+                "train_mode": {
+                  "auroc": 0.97265625,
+                  "real_radius_mean": 0.056488122791051865,
+                  "pseudo_radius_mean": 1.1599332094192505,
+                  "paired_distance_mean": 1.1562824249267578,
+                  "authentic_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 3.139059335746122e-05,
+                    "effective_covariance_rank": 1.7908780912878952,
+                    "mean_off_diagonal_cosine": 0.9957141376713211,
+                    "centroid_norm": 0.9979889771691002
+                  },
+                  "pseudo_geometry": {
+                    "n": 16,
+                    "dimension": 128,
+                    "mean_coordinate_variance": 0.005827043917405516,
+                    "effective_covariance_rank": 2.6476923325984254,
+                    "mean_off_diagonal_cosine": 0.20441425693608778,
+                    "centroid_norm": 0.5041213811195431
+                  },
+                  "paired_triplet_margin_satisfied_rate": 0.875,
+                  "paired_triplet_loss": 0.081210196018219
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "phase": "complete",
+      "original_report_sha256": "54ad3ac8e3844f3b425ca5ef9476e7072d40686d31ab543daf4c70d24fc0e3c6",
+      "excluded_count": 0
+    },
+    "recovery_normalization_pilot_seed42": {
+      "status": "controlled_learning_diagnostic_not_benchmark",
+      "test_clips_read": 0,
+      "seed": 42,
+      "runtime": {
+        "python": "3.12.14",
+        "pytorch": "2.14.0+cu130",
+        "numpy": "1.26.4",
+        "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+        "device": "cuda",
+        "cuda": "13.0",
+        "cudnn": 92400,
+        "git_commit": "51f19f0063ce79d62af4db4be726e6c10205725b",
+        "git_dirty": true,
+        "torch_threads": 2,
+        "dependencies": {
+          "torch": "2.14.0",
+          "torchvision": "0.29.0",
+          "torchaudio": "2.11.0",
+          "numpy": "1.26.4",
+          "mediapipe": "0.10.21",
+          "opencv-contrib-python": "4.11.0.86",
+          "onnxruntime": "1.29.0"
+        },
+        "source_manifest": {
+          "config/benchmark.yaml": "dd018fe00fdf3e2189d4dd03945d7c4ff2383fd5f908ea013458aedafa80be00",
+          "config/campaign.yaml": "2380640f1a547e16be2638864e3b97e22b03859b31e99a616a2590b7aa8b82cd",
+          "config/campaign_detectionv3.yaml": "660d05cc695c9d816511557272b6cc0fc0fd1eda3ca7b0ed33b98075945f2209",
+          "config/campaign_detectionv3_fp32.yaml": "49c252d0438471423be5d4160847cf4ef1c96fa8597d86a5368bdb20ec948241",
+          "config/campaign_local.yaml": "d0c3cfafe0b8dedb1cf17bace0c6e3d94b4df6cf27f52dec176cf4e7620c35bd",
+          "config/campaign_local_detectionv3.yaml": "44c3caefb3c0e6e17336d2bc2015001b0a4c96f36a31ecece2b49e244b954eed",
+          "config/campaign_sivp_v1.yaml": "1460bfe726533878423c945ff9bec18e9b0354142c76de61d22de7feb3b66f6c",
+          "config/train.yaml": "bd65e38f9241f320066497e98a0eaece9ab1e9160820d0b8750576f433ddbf7d",
+          "requirements-dev.txt": "1eda2ee24c91d283fbe205db2f0fbe63137f2fa6e614966afcf8f1f131a78811",
+          "requirements.txt": "a5b960dd095874ad0938d58b66afccaf823a77e803a5b9936f19ed34875c2012",
+          "scripts/audit_pseudo_forgeries.py": "6d7be422c04e0f9b78e230a5b903dc7ed30b4b16cce6fd49f70ddeaf79de5e5e",
+          "scripts/build_fakeavceleb_manifest.py": "10021aa677b5a702f9d94b36923901b4eac087057466fd9df0c0506799f9d909",
+          "scripts/check_local_env.py": "8d3d81e4560954fb5525d0bc51c611d96c6d38e82f3fecb95c62336148b6b7f9",
+          "scripts/diagnose_learning.py": "f7d06e1fc8e195e5b8c36be007764295d18a72521d548d472b63e2749f5a62bd",
+          "scripts/evaluate_export.py": "992d697484e28823d621faa95981693fc14c9fe74dd3d4cddcca16986d523123",
+          "scripts/run_campaign.py": "557ac4c04a3e0009b53140e1cbd2293a300380c9a4827cd8347515e9a730680d",
+          "scripts/summarize_campaign.py": "8e1c7487c77fca4a2cbc2ef7f08b980b536b6916c111f3668835917f9193c9f5",
+          "src/cml/contrastive_misalignment_learner.py": "f8e276c378f78fd5010923e30c5447ce84bcd244d5a46cb027b793249fb6e58e",
+          "src/data/dataloaders.py": "be5bf969bc53675794b8d40528d2c743be689112fffc9c84720473561e5d1e37",
+          "src/data/dataset.py": "d04521675baf35633e89620af9f4628e6ff5dea4485bbb8559c2a8280f154fc4",
+          "src/data/facemesh_backend.py": "67a5648e95d9a0ca629a18b14338058a9ffe7567e5ca41b74f760d86679583fe",
+          "src/data/preprocessing.py": "59b754e38b4966de1f5979be0bfcf801a99452bae0355a939afa0a91799c2d93",
+          "src/data/pseudo_forgery_generator.py": "e80d0e70d84ccbb66c4740ba3a3826c900504fa80dcc0ed1ebe9342cd5df7136",
+          "src/data/splits.py": "a8ea6a1fcf914719292d4a4534b6cb31fe4601794322ddafa39b48d0250aea67",
+          "src/demo/app.py": "207124ddbf9daadd9b35f9e79fc524d4b32a3956916fb3a0438dc5f845143941",
+          "src/demo/inference.py": "dd972a3cf6d6c4d299a2e669db2165603cea4dd51e421944d184680b15f3cb3c",
+          "src/encoder/mamba_ssm.py": "44afff998adf2b29b6dc89c2a0e07852504343e1b465bfe04cba41e58a598f20",
+          "src/encoder/sync_encoder.py": "8f5e11a02b1cd5e544d1a46b607731349c4f96bbf3d36d07f77e00d6cb3d7271",
+          "src/engine/benchmark.py": "f6d34a4cf7294fc4ee3e18ac0f999e59208ecddd2033ae65e7650519b993e659",
+          "src/engine/diagnostics.py": "a54fbae96c73820a383604348983fe3c21fdda23df32d1aa4921f09191dbc93c",
+          "src/engine/evaluate.py": "0e605d618a07aaf54d1c98e4427e3be92baebbe0a3348dad9eaa6a8131509a14",
+          "src/engine/metrics.py": "599fe1f46a2c4c5b2bff045c58e3374a2920a0cab391643712e26a35f90a91f5",
+          "src/engine/reporting.py": "e3faa9e3874215b6d700e2de615e68d624a3aa6b8a015a296f37c96a7d283012",
+          "src/engine/train.py": "1a3afa041f11f51e4c93977bc4696212bbcfa72ae2026a6836eded0fdf067ddc",
+          "src/export/export_onnx.py": "b64503ca78e536f9fdfd69e507fd71fc6ede98a850154e4bc7bb5a669a9cd91e",
+          "src/sae/spatiotemporal_attribution.py": "7418f8a21f4dfeb0eda35794906305dfa77b13b83e8620d1700ea7722fc7ebee"
+        },
+        "source_tree_sha256": "1c0d203c647a1846d2972f8a4b7d74eda69eee2ed5c5758a83838a7583643348",
+        "gpu": "NVIDIA GeForce RTX 5070 Ti"
+      },
+      "checkpoint_sha256": "fb7e2363c7257353b266e06936ff839550ec09f18a77ee316ce795bf9bf90c86",
+      "subsets": {
+        "train": {
+          "n": 64,
+          "selected_manifest_sha256": "79ced9ade42a9f03c7da7f1cd16b3aa226e489a2691b5a0ee80c387dcb3f9fa0"
+        },
+        "val": {
+          "n": 75,
+          "selected_manifest_sha256": "3c0d18b60fde8aa09b7cbc966e7f51373fc11608991434682281e9f12378984c"
+        }
+      },
+      "mode_counts": {
+        "train": {
+          "joint": 23,
+          "audio": 24,
+          "visual": 17
+        },
+        "val": {
+          "joint": 25,
+          "visual": 22,
+          "audio": 28
+        }
+      },
+      "memorization_input_effects": [
+        {
+          "mode": "joint",
+          "video_mean_absolute_delta": 0.0017762054922059178,
+          "mel_mean_absolute_delta": 1.499191403388977
+        },
+        {
+          "mode": "audio",
+          "video_mean_absolute_delta": 0.0,
+          "mel_mean_absolute_delta": 1.4744672775268555
+        },
+        {
+          "mode": "visual",
+          "video_mean_absolute_delta": 0.008181651122868061,
+          "mel_mean_absolute_delta": 0.0
+        },
+        {
+          "mode": "audio",
+          "video_mean_absolute_delta": 0.0,
+          "mel_mean_absolute_delta": 0.6561233401298523
+        },
+        {
+          "mode": "joint",
+          "video_mean_absolute_delta": 0.0021827416494488716,
+          "mel_mean_absolute_delta": 0.8291593194007874
+        },
+        {
+          "mode": "visual",
+          "video_mean_absolute_delta": 0.003414288628846407,
+          "mel_mean_absolute_delta": 0.0
+        },
+        {
+          "mode": "audio",
+          "video_mean_absolute_delta": 0.0,
+          "mel_mean_absolute_delta": 1.5838165283203125
+        },
+        {
+          "mode": "joint",
+          "video_mean_absolute_delta": 0.0008145640604197979,
+          "mel_mean_absolute_delta": 0.8123526573181152
+        },
+        {
+          "mode": "audio",
+          "video_mean_absolute_delta": 0.0,
+          "mel_mean_absolute_delta": 0.6016170978546143
+        },
+        {
+          "mode": "joint",
+          "video_mean_absolute_delta": 0.00099550886079669,
+          "mel_mean_absolute_delta": 0.3347611129283905
+        },
+        {
+          "mode": "visual",
+          "video_mean_absolute_delta": 0.005258418153971434,
+          "mel_mean_absolute_delta": 0.0
+        },
+        {
+          "mode": "joint",
+          "video_mean_absolute_delta": 5.093834624858573e-05,
+          "mel_mean_absolute_delta": 0.3431727886199951
+        },
+        {
+          "mode": "audio",
+          "video_mean_absolute_delta": 0.0,
+          "mel_mean_absolute_delta": 1.7926617860794067
+        },
+        {
+          "mode": "joint",
+          "video_mean_absolute_delta": 0.00011296185402898118,
+          "mel_mean_absolute_delta": 1.2304996252059937
+        },
+        {
+          "mode": "visual",
+          "video_mean_absolute_delta": 0.0011063995771110058,
+          "mel_mean_absolute_delta": 0.0
+        },
+        {
+          "mode": "audio",
+          "video_mean_absolute_delta": 0.0,
+          "mel_mean_absolute_delta": 2.0163819789886475
+        }
+      ],
+      "protocol": {
+        "steps": 400,
+        "batch_size": 8,
+        "n_memorize": 16,
+        "fixed_epoch": 0,
+        "augmentation": "none_anchor_positive_identical_sanity_check",
+        "probe_hyperparameters": "fixed_before_validation_no_tuning",
+        "nearest_neighbors": 5,
+        "covariance_shrinkage": 0.1,
+        "linear_l2": 0.001,
+        "attribution": "not_trained_detached_decoder_does_not_affect_detector",
+        "normalization_pilot": "all_training_samples_fixed_no_real_deepfakes_no_validation_selection"
+      },
+      "frozen_encoder": {
+        "checkpoint_reference_validation": {
+          "auroc": 0.6849777777777778,
+          "real_radius_mean": 0.5775408744812012,
+          "pseudo_radius_mean": 0.7372771501541138,
+          "paired_distance_mean": 0.5335095524787903,
+          "authentic_geometry": {
+            "n": 75,
+            "dimension": 128,
+            "mean_coordinate_variance": 0.0025997491178480076,
+            "effective_covariance_rank": 4.675703950836046,
+            "mean_off_diagonal_cosine": 0.6627352510127368,
+            "centroid_norm": 0.8168427733675725
+          },
+          "pseudo_geometry": {
+            "n": 75,
+            "dimension": 128,
+            "mean_coordinate_variance": 0.0036703321829356693,
+            "effective_covariance_rank": 5.418490591152243,
+            "mean_off_diagonal_cosine": 0.5238488001317492,
+            "centroid_norm": 0.7281466086251738
+          }
+        },
+        "subset_train_geometry": {
+          "auroc": 0.69775390625,
+          "real_radius_mean": 0.5897701382637024,
+          "pseudo_radius_mean": 0.7545055150985718,
+          "paired_distance_mean": 0.5589910745620728,
+          "authentic_geometry": {
+            "n": 64,
+            "dimension": 128,
+            "mean_coordinate_variance": 0.0028373107100499676,
+            "effective_covariance_rank": 4.995612080228933,
+            "mean_off_diagonal_cosine": 0.6310595332623796,
+            "centroid_norm": 0.7980126733291459
+          },
+          "pseudo_geometry": {
+            "n": 64,
+            "dimension": 128,
+            "mean_coordinate_variance": 0.003671149599602034,
+            "effective_covariance_rank": 5.106783532140679,
+            "mean_off_diagonal_cosine": 0.5226340091020909,
+            "centroid_norm": 0.7280747589014556
+          }
+        },
+        "probe_metrics": {
+          "train_subset_normalized_centroid": {
+            "validation_pseudo_auroc": 0.6840888888888889
+          },
+          "train_authentic_5nn": {
+            "validation_pseudo_auroc": 0.64
+          },
+          "train_authentic_shrinkage_mahalanobis": {
+            "validation_pseudo_auroc": 0.6158222222222223
+          },
+          "train_pseudo_linear_logit": {
+            "validation_pseudo_auroc": 0.6903111111111111
+          }
+        }
+      },
+      "normalization_pilot": [
+        {
+          "variant": "separate_bn",
+          "view_encoding": "separate",
+          "batch_norm_frozen": false,
+          "selection": "last_step_predeclared_not_best_validation",
+          "trace": [
+            {
+              "step": 0,
+              "train": {
+                "auroc": 0.54296875,
+                "real_radius_mean": 0.25348642468452454,
+                "pseudo_radius_mean": 0.2633524537086487,
+                "paired_distance_mean": 0.06408978998661041,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0005337386176790914,
+                  "effective_covariance_rank": 10.007404503442384,
+                  "mean_off_diagonal_cosine": 0.9305970357900814,
+                  "centroid_norm": 0.9652364784405858
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0005715556201994416,
+                  "effective_covariance_rank": 10.044957028187751,
+                  "mean_off_diagonal_cosine": 0.9256796246899335,
+                  "centroid_norm": 0.9627257534092798
+                }
+              },
+              "validation": {
+                "auroc": 0.5240888888888888,
+                "real_radius_mean": 0.265827476978302,
+                "pseudo_radius_mean": 0.27389082312583923,
+                "paired_distance_mean": 0.0627548098564148,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0005944747776625956,
+                  "effective_covariance_rank": 9.694301621193956,
+                  "mean_off_diagonal_cosine": 0.9228789475132123,
+                  "centroid_norm": 0.9612009272852506
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0006265585069704843,
+                  "effective_covariance_rank": 9.668871773128597,
+                  "mean_off_diagonal_cosine": 0.9187167335471643,
+                  "centroid_norm": 0.9590623037057397
+                }
+              }
+            },
+            {
+              "step": 100,
+              "train": {
+                "auroc": 0.814453125,
+                "real_radius_mean": 0.2942836284637451,
+                "pseudo_radius_mean": 0.7013355493545532,
+                "paired_distance_mean": 0.6006712913513184,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0007815275705508019,
+                  "effective_covariance_rank": 5.281170133549851,
+                  "mean_off_diagonal_cosine": 0.8983766059542021,
+                  "centroid_norm": 0.9486645761911109
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0036746735580980437,
+                  "effective_covariance_rank": 4.16352717688607,
+                  "mean_off_diagonal_cosine": 0.5221757911658469,
+                  "centroid_norm": 0.7277649386803244
+                }
+              },
+              "validation": {
+                "auroc": 0.5646222222222221,
+                "real_radius_mean": 0.35139772295951843,
+                "pseudo_radius_mean": 0.4004409909248352,
+                "paired_distance_mean": 0.1546626091003418,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0011042278900264886,
+                  "effective_covariance_rank": 5.33787347141375,
+                  "mean_off_diagonal_cosine": 0.8567488123641485,
+                  "centroid_norm": 0.9266384511929046
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0014406204367351878,
+                  "effective_covariance_rank": 5.2572426366206555,
+                  "mean_off_diagonal_cosine": 0.8131087020315121,
+                  "centroid_norm": 0.9031060778141283
+                }
+              }
+            },
+            {
+              "step": 200,
+              "train": {
+                "auroc": 0.833740234375,
+                "real_radius_mean": 0.395444393157959,
+                "pseudo_radius_mean": 0.8513200283050537,
+                "paired_distance_mean": 0.671919047832489,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0016859986739555751,
+                  "effective_covariance_rank": 4.012603462812738,
+                  "mean_off_diagonal_cosine": 0.7807666491709652,
+                  "centroid_norm": 0.8855462555238826
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.004208073066538648,
+                  "effective_covariance_rank": 4.846329143951033,
+                  "mean_off_diagonal_cosine": 0.4528169139844669,
+                  "centroid_norm": 0.6792397595236651
+                }
+              },
+              "validation": {
+                "auroc": 0.5303111111111112,
+                "real_radius_mean": 0.5512861013412476,
+                "pseudo_radius_mean": 0.5705966949462891,
+                "paired_distance_mean": 0.2366161048412323,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.002857997521683573,
+                  "effective_covariance_rank": 4.277565349531707,
+                  "mean_off_diagonal_cosine": 0.6292327532251313,
+                  "centroid_norm": 0.7963518810249267
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.002708933816971406,
+                  "effective_covariance_rank": 4.409270463842793,
+                  "mean_off_diagonal_cosine": 0.6485707533126238,
+                  "centroid_norm": 0.808242838149248
+                }
+              }
+            },
+            {
+              "step": 300,
+              "train": {
+                "auroc": 0.732421875,
+                "real_radius_mean": 0.2805517613887787,
+                "pseudo_radius_mean": 0.7760511636734009,
+                "paired_distance_mean": 0.6817760467529297,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0009529432528165676,
+                  "effective_covariance_rank": 3.745251340402062,
+                  "mean_off_diagonal_cosine": 0.8760871274133321,
+                  "centroid_norm": 0.9370289561036945
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.004927695455348649,
+                  "effective_covariance_rank": 2.189638451865215,
+                  "mean_off_diagonal_cosine": 0.3592431514345462,
+                  "centroid_norm": 0.6076635334230933
+                }
+              },
+              "validation": {
+                "auroc": 0.5393777777777777,
+                "real_radius_mean": 0.37960031628608704,
+                "pseudo_radius_mean": 0.4754834473133087,
+                "paired_distance_mean": 0.20411475002765656,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0020431289117551197,
+                  "effective_covariance_rank": 2.720073384208937,
+                  "mean_off_diagonal_cosine": 0.7349454410675412,
+                  "centroid_norm": 0.8593482994470594
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.002916685046452991,
+                  "effective_covariance_rank": 2.298580284279425,
+                  "mean_off_diagonal_cosine": 0.6216192345723244,
+                  "centroid_norm": 0.791621318550615
+                }
+              }
+            },
+            {
+              "step": 400,
+              "train": {
+                "auroc": 0.821044921875,
+                "real_radius_mean": 0.41265764832496643,
+                "pseudo_radius_mean": 0.8694031238555908,
+                "paired_distance_mean": 0.7325125336647034,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.001675412532581695,
+                  "effective_covariance_rank": 2.6720396373145467,
+                  "mean_off_diagonal_cosine": 0.7821431821138639,
+                  "centroid_norm": 0.8863110045350581
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0031949578163762513,
+                  "effective_covariance_rank": 2.553533632485865,
+                  "mean_off_diagonal_cosine": 0.584554059074254,
+                  "centroid_norm": 0.768794775569798
+                }
+              },
+              "validation": {
+                "auroc": 0.5408000000000001,
+                "real_radius_mean": 0.4974706470966339,
+                "pseudo_radius_mean": 0.5769471526145935,
+                "paired_distance_mean": 0.2877155840396881,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0021559028796047887,
+                  "effective_covariance_rank": 2.9335492064124056,
+                  "mean_off_diagonal_cosine": 0.7203153058780937,
+                  "centroid_norm": 0.8509080127843398
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.002639015167139978,
+                  "effective_covariance_rank": 2.480028625986729,
+                  "mean_off_diagonal_cosine": 0.6576412741209366,
+                  "centroid_norm": 0.8137604422891079
+                }
+              }
+            }
+          ]
+        },
+        {
+          "variant": "joint_views_bn",
+          "view_encoding": "joint",
+          "batch_norm_frozen": false,
+          "selection": "last_step_predeclared_not_best_validation",
+          "trace": [
+            {
+              "step": 0,
+              "train": {
+                "auroc": 0.54296875,
+                "real_radius_mean": 0.25348642468452454,
+                "pseudo_radius_mean": 0.2633524537086487,
+                "paired_distance_mean": 0.06408978998661041,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0005337386176790914,
+                  "effective_covariance_rank": 10.007404503442384,
+                  "mean_off_diagonal_cosine": 0.9305970357900814,
+                  "centroid_norm": 0.9652364784405858
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0005715556201994416,
+                  "effective_covariance_rank": 10.044957028187751,
+                  "mean_off_diagonal_cosine": 0.9256796246899335,
+                  "centroid_norm": 0.9627257534092798
+                }
+              },
+              "validation": {
+                "auroc": 0.5240888888888888,
+                "real_radius_mean": 0.265827476978302,
+                "pseudo_radius_mean": 0.27389082312583923,
+                "paired_distance_mean": 0.0627548098564148,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0005944747776625956,
+                  "effective_covariance_rank": 9.694301621193956,
+                  "mean_off_diagonal_cosine": 0.9228789475132123,
+                  "centroid_norm": 0.9612009272852506
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0006265585069704843,
+                  "effective_covariance_rank": 9.668871773128597,
+                  "mean_off_diagonal_cosine": 0.9187167335471643,
+                  "centroid_norm": 0.9590623037057397
+                }
+              }
+            },
+            {
+              "step": 100,
+              "train": {
+                "auroc": 0.59716796875,
+                "real_radius_mean": 0.11774619668722153,
+                "pseudo_radius_mean": 0.16665831208229065,
+                "paired_distance_mean": 0.0926116406917572,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0002535621646931854,
+                  "effective_covariance_rank": 1.3744813321448304,
+                  "mean_off_diagonal_cosine": 0.9670288688769731,
+                  "centroid_norm": 0.9836381679351186
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0004177234544234362,
+                  "effective_covariance_rank": 1.331888990199891,
+                  "mean_off_diagonal_cosine": 0.9456826896123743,
+                  "centroid_norm": 0.9728984506700017
+                }
+              },
+              "validation": {
+                "auroc": 0.5806222222222223,
+                "real_radius_mean": 0.09124086052179337,
+                "pseudo_radius_mean": 0.133886456489563,
+                "paired_distance_mean": 0.07045158743858337,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.00010513511268907709,
+                  "effective_covariance_rank": 1.5382623838282297,
+                  "mean_off_diagonal_cosine": 0.9863608502775453,
+                  "centroid_norm": 0.9932485690455498
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0002958795132901678,
+                  "effective_covariance_rank": 1.373266197671794,
+                  "mean_off_diagonal_cosine": 0.9616156301523828,
+                  "centroid_norm": 0.9808809382213409
+                }
+              }
+            },
+            {
+              "step": 200,
+              "train": {
+                "auroc": 0.672607421875,
+                "real_radius_mean": 0.14418089389801025,
+                "pseudo_radius_mean": 0.23135890066623688,
+                "paired_distance_mean": 0.19441770017147064,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0003609100433013257,
+                  "effective_covariance_rank": 1.5407491534828188,
+                  "mean_off_diagonal_cosine": 0.9530702364968614,
+                  "centroid_norm": 0.9766286459230725
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0005160594630375097,
+                  "effective_covariance_rank": 1.5687280116039506,
+                  "mean_off_diagonal_cosine": 0.9328958857859074,
+                  "centroid_norm": 0.9664079811543119
+                }
+              },
+              "validation": {
+                "auroc": 0.5866666666666667,
+                "real_radius_mean": 0.1480286866426468,
+                "pseudo_radius_mean": 0.19826921820640564,
+                "paired_distance_mean": 0.09808692336082458,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.00023609347800463906,
+                  "effective_covariance_rank": 1.4270493127477641,
+                  "mean_off_diagonal_cosine": 0.969371656911279,
+                  "centroid_norm": 0.984774106113208
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.000387540007005791,
+                  "effective_covariance_rank": 1.4108138633312164,
+                  "mean_off_diagonal_cosine": 0.949724539398969,
+                  "centroid_norm": 0.9748819823982557
+                }
+              }
+            },
+            {
+              "step": 300,
+              "train": {
+                "auroc": 0.73291015625,
+                "real_radius_mean": 0.3382469117641449,
+                "pseudo_radius_mean": 0.7019420862197876,
+                "paired_distance_mean": 0.5652548670768738,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0016506986249149478,
+                  "effective_covariance_rank": 2.017443537215852,
+                  "mean_off_diagonal_cosine": 0.7853567761627963,
+                  "centroid_norm": 0.8880937869341793
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.003917496221521547,
+                  "effective_covariance_rank": 1.805550311647587,
+                  "mean_off_diagonal_cosine": 0.49060113167505376,
+                  "centroid_norm": 0.7060881617331609
+                }
+              },
+              "validation": {
+                "auroc": 0.6064,
+                "real_radius_mean": 0.31995463371276855,
+                "pseudo_radius_mean": 0.4880307912826538,
+                "paired_distance_mean": 0.34185612201690674,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.001355300865817751,
+                  "effective_covariance_rank": 1.8716764856904187,
+                  "mean_off_diagonal_cosine": 0.8241771831310217,
+                  "centroid_norm": 0.9091322686402445
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.002791538040697771,
+                  "effective_covariance_rank": 1.8190721423856193,
+                  "mean_off_diagonal_cosine": 0.6378545270160361,
+                  "centroid_norm": 0.801675206701312
+                }
+              }
+            },
+            {
+              "step": 400,
+              "train": {
+                "auroc": 0.68310546875,
+                "real_radius_mean": 0.4242616295814514,
+                "pseudo_radius_mean": 0.4645814597606659,
+                "paired_distance_mean": 0.27591660618782043,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.001393580312654532,
+                  "effective_covariance_rank": 1.088318295569421,
+                  "mean_off_diagonal_cosine": 0.8187903180070245,
+                  "centroid_norm": 0.9064335152757794
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0010809800549496681,
+                  "effective_covariance_rank": 1.0420622953462098,
+                  "mean_off_diagonal_cosine": 0.8594382744276055,
+                  "centroid_norm": 0.9282427198242076
+                }
+              },
+              "validation": {
+                "auroc": 0.48053333333333337,
+                "real_radius_mean": 0.44353246688842773,
+                "pseudo_radius_mean": 0.44868794083595276,
+                "paired_distance_mean": 0.16780710220336914,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0015197228176386498,
+                  "effective_covariance_rank": 1.0951726491453386,
+                  "mean_off_diagonal_cosine": 0.8028467712684965,
+                  "centroid_norm": 0.8974828630163341
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0012680703747815145,
+                  "effective_covariance_rank": 1.077455767514994,
+                  "mean_off_diagonal_cosine": 0.8354935748233446,
+                  "centroid_norm": 0.9152524256138616
+                }
+              }
+            }
+          ]
+        },
+        {
+          "variant": "frozen_bn",
+          "view_encoding": "separate",
+          "batch_norm_frozen": true,
+          "selection": "last_step_predeclared_not_best_validation",
+          "trace": [
+            {
+              "step": 0,
+              "train": {
+                "auroc": 0.54296875,
+                "real_radius_mean": 0.25348642468452454,
+                "pseudo_radius_mean": 0.2633524537086487,
+                "paired_distance_mean": 0.06408978998661041,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0005337386176790914,
+                  "effective_covariance_rank": 10.007404503442384,
+                  "mean_off_diagonal_cosine": 0.9305970357900814,
+                  "centroid_norm": 0.9652364784405858
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0005715556201994416,
+                  "effective_covariance_rank": 10.044957028187751,
+                  "mean_off_diagonal_cosine": 0.9256796246899335,
+                  "centroid_norm": 0.9627257534092798
+                }
+              },
+              "validation": {
+                "auroc": 0.5240888888888888,
+                "real_radius_mean": 0.265827476978302,
+                "pseudo_radius_mean": 0.27389082312583923,
+                "paired_distance_mean": 0.0627548098564148,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0005944747776625956,
+                  "effective_covariance_rank": 9.694301621193956,
+                  "mean_off_diagonal_cosine": 0.9228789475132123,
+                  "centroid_norm": 0.9612009272852506
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0006265585069704843,
+                  "effective_covariance_rank": 9.668871773128597,
+                  "mean_off_diagonal_cosine": 0.9187167335471643,
+                  "centroid_norm": 0.9590623037057397
+                }
+              }
+            },
+            {
+              "step": 100,
+              "train": {
+                "auroc": 0.56982421875,
+                "real_radius_mean": 0.04785962402820587,
+                "pseudo_radius_mean": 0.05191630497574806,
+                "paired_distance_mean": 0.02126987650990486,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 2.264380328948767e-05,
+                  "effective_covariance_rank": 3.4330788910910726,
+                  "mean_off_diagonal_cosine": 0.9970555867420097,
+                  "centroid_norm": 0.9985497461449375
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 2.409698250208332e-05,
+                  "effective_covariance_rank": 3.291779935864012,
+                  "mean_off_diagonal_cosine": 0.996866627242346,
+                  "centroid_norm": 0.9984565964847009
+                }
+              },
+              "validation": {
+                "auroc": 0.5130666666666667,
+                "real_radius_mean": 0.06447789818048477,
+                "pseudo_radius_mean": 0.0592757984995842,
+                "paired_distance_mean": 0.024048462510108948,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 5.67837060813965e-05,
+                  "effective_covariance_rank": 3.832205047960485,
+                  "mean_off_diagonal_cosine": 0.992633465228005,
+                  "centroid_norm": 0.9963592189016429
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 4.347670447706688e-05,
+                  "effective_covariance_rank": 3.966430920884054,
+                  "mean_off_diagonal_cosine": 0.9943597787617239,
+                  "centroid_norm": 0.9972136089516853
+                }
+              }
+            },
+            {
+              "step": 200,
+              "train": {
+                "auroc": 0.62841796875,
+                "real_radius_mean": 0.47236180305480957,
+                "pseudo_radius_mean": 0.5595358610153198,
+                "paired_distance_mean": 0.341264545917511,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0019691187335911593,
+                  "effective_covariance_rank": 2.520060063516797,
+                  "mean_off_diagonal_cosine": 0.7439520476897613,
+                  "centroid_norm": 0.8648426342941521
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0023683742797503526,
+                  "effective_covariance_rank": 3.403655112529919,
+                  "mean_off_diagonal_cosine": 0.6920361560512115,
+                  "centroid_norm": 0.8347742736630124
+                }
+              },
+              "validation": {
+                "auroc": 0.5132444444444444,
+                "real_radius_mean": 0.5266261696815491,
+                "pseudo_radius_mean": 0.516460120677948,
+                "paired_distance_mean": 0.27361223101615906,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0023737413033712855,
+                  "effective_covariance_rank": 2.30372977168801,
+                  "mean_off_diagonal_cosine": 0.692055179520323,
+                  "centroid_norm": 0.8343626954616371
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0022975356602714008,
+                  "effective_covariance_rank": 2.6832375758584166,
+                  "mean_off_diagonal_cosine": 0.7019413203288863,
+                  "centroid_norm": 0.8401877401272982
+                }
+              }
+            },
+            {
+              "step": 300,
+              "train": {
+                "auroc": 0.669677734375,
+                "real_radius_mean": 0.5120411515235901,
+                "pseudo_radius_mean": 0.654961884021759,
+                "paired_distance_mean": 0.5261743664741516,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0022703345211563274,
+                  "effective_covariance_rank": 2.2306544190531117,
+                  "mean_off_diagonal_cosine": 0.7047844440716051,
+                  "centroid_norm": 0.8422572050273577
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.003160860462781285,
+                  "effective_covariance_rank": 2.1952306907760373,
+                  "mean_off_diagonal_cosine": 0.5889877951067164,
+                  "centroid_norm": 0.7716280568097034
+                }
+              },
+              "validation": {
+                "auroc": 0.5576888888888889,
+                "real_radius_mean": 0.5592586398124695,
+                "pseudo_radius_mean": 0.6220732927322388,
+                "paired_distance_mean": 0.3025202751159668,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.0026831889576793316,
+                  "effective_covariance_rank": 2.121864711046152,
+                  "mean_off_diagonal_cosine": 0.6519106233074804,
+                  "centroid_norm": 0.8102788487421569
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 0.003235085027348506,
+                  "effective_covariance_rank": 2.2698518162218857,
+                  "mean_off_diagonal_cosine": 0.5803132909397452,
+                  "centroid_norm": 0.7654469969427582
+                }
+              }
+            },
+            {
+              "step": 400,
+              "train": {
+                "auroc": 0.677978515625,
+                "real_radius_mean": 0.06193260848522186,
+                "pseudo_radius_mean": 0.09136319160461426,
+                "paired_distance_mean": 0.06692038476467133,
+                "authentic_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 4.6281100266615316e-05,
+                  "effective_covariance_rank": 1.3882216731693875,
+                  "mean_off_diagonal_cosine": 0.9939819878622614,
+                  "centroid_norm": 0.9970336155808123
+                },
+                "pseudo_geometry": {
+                  "n": 64,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 8.085639036002672e-05,
+                  "effective_covariance_rank": 1.493788341497546,
+                  "mean_off_diagonal_cosine": 0.9894861021955998,
+                  "centroid_norm": 0.994811727749727
+                }
+              },
+              "validation": {
+                "auroc": 0.5470222222222222,
+                "real_radius_mean": 0.06500688940286636,
+                "pseudo_radius_mean": 0.08061706274747849,
+                "paired_distance_mean": 0.05108276382088661,
+                "authentic_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 4.913975582751424e-05,
+                  "effective_covariance_rank": 1.5045651324223788,
+                  "mean_off_diagonal_cosine": 0.9936251128035244,
+                  "centroid_norm": 0.9968500993262
+                },
+                "pseudo_geometry": {
+                  "n": 75,
+                  "dimension": 128,
+                  "mean_coordinate_variance": 8.339660844170815e-05,
+                  "effective_covariance_rank": 1.5278043157114412,
+                  "mean_off_diagonal_cosine": 0.9891809805164966,
+                  "centroid_norm": 0.9946482938559038
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "phase": "complete",
+      "original_report_sha256": "100cce1172d224436c6416c8839c7e5f23f97bc97a9ba3c6a1967cbd16f0230c",
+      "excluded_count": 0
+    },
+    "recovery_pretrained_sync_seed42": {
+      "status": "pretrained_temporal_diagnostic_not_deepfake_benchmark",
+      "test_clips_read": 0,
+      "runtime": {
+        "python": "3.12.14",
+        "pytorch": "2.14.0+cu130",
+        "numpy": "1.26.4",
+        "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+        "device": "cuda",
+        "cuda": "13.0",
+        "cudnn": 92400,
+        "git_commit": "51f19f0063ce79d62af4db4be726e6c10205725b",
+        "git_dirty": true,
+        "torch_threads": 2,
+        "dependencies": {
+          "torch": "2.14.0",
+          "torchvision": "0.29.0",
+          "torchaudio": "2.11.0",
+          "numpy": "1.26.4",
+          "mediapipe": "0.10.21",
+          "opencv-contrib-python": "4.11.0.86",
+          "onnxruntime": "1.29.0"
+        },
+        "source_manifest": {
+          "config/benchmark.yaml": "dd018fe00fdf3e2189d4dd03945d7c4ff2383fd5f908ea013458aedafa80be00",
+          "config/campaign.yaml": "2380640f1a547e16be2638864e3b97e22b03859b31e99a616a2590b7aa8b82cd",
+          "config/campaign_detectionv3.yaml": "660d05cc695c9d816511557272b6cc0fc0fd1eda3ca7b0ed33b98075945f2209",
+          "config/campaign_detectionv3_fp32.yaml": "49c252d0438471423be5d4160847cf4ef1c96fa8597d86a5368bdb20ec948241",
+          "config/campaign_local.yaml": "d0c3cfafe0b8dedb1cf17bace0c6e3d94b4df6cf27f52dec176cf4e7620c35bd",
+          "config/campaign_local_detectionv3.yaml": "44c3caefb3c0e6e17336d2bc2015001b0a4c96f36a31ecece2b49e244b954eed",
+          "config/campaign_sivp_v1.yaml": "1460bfe726533878423c945ff9bec18e9b0354142c76de61d22de7feb3b66f6c",
+          "config/train.yaml": "bd65e38f9241f320066497e98a0eaece9ab1e9160820d0b8750576f433ddbf7d",
+          "requirements-dev.txt": "1eda2ee24c91d283fbe205db2f0fbe63137f2fa6e614966afcf8f1f131a78811",
+          "requirements.txt": "a5b960dd095874ad0938d58b66afccaf823a77e803a5b9936f19ed34875c2012",
+          "scripts/audit_pseudo_forgeries.py": "6d7be422c04e0f9b78e230a5b903dc7ed30b4b16cce6fd49f70ddeaf79de5e5e",
+          "scripts/build_fakeavceleb_manifest.py": "10021aa677b5a702f9d94b36923901b4eac087057466fd9df0c0506799f9d909",
+          "scripts/check_local_env.py": "8d3d81e4560954fb5525d0bc51c611d96c6d38e82f3fecb95c62336148b6b7f9",
+          "scripts/diagnose_learning.py": "f7d06e1fc8e195e5b8c36be007764295d18a72521d548d472b63e2749f5a62bd",
+          "scripts/diagnose_pretrained_sync.py": "c2f4b47c8637b9935f39ef1556e8b8cf06592ec6ac6e6d53aafbb5edb2b5e6a4",
+          "scripts/evaluate_export.py": "992d697484e28823d621faa95981693fc14c9fe74dd3d4cddcca16986d523123",
+          "scripts/run_campaign.py": "557ac4c04a3e0009b53140e1cbd2293a300380c9a4827cd8347515e9a730680d",
+          "scripts/summarize_campaign.py": "8e1c7487c77fca4a2cbc2ef7f08b980b536b6916c111f3668835917f9193c9f5",
+          "src/cml/contrastive_misalignment_learner.py": "f8e276c378f78fd5010923e30c5447ce84bcd244d5a46cb027b793249fb6e58e",
+          "src/data/dataloaders.py": "be5bf969bc53675794b8d40528d2c743be689112fffc9c84720473561e5d1e37",
+          "src/data/dataset.py": "d04521675baf35633e89620af9f4628e6ff5dea4485bbb8559c2a8280f154fc4",
+          "src/data/facemesh_backend.py": "67a5648e95d9a0ca629a18b14338058a9ffe7567e5ca41b74f760d86679583fe",
+          "src/data/preprocessing.py": "59b754e38b4966de1f5979be0bfcf801a99452bae0355a939afa0a91799c2d93",
+          "src/data/pseudo_forgery_generator.py": "e80d0e70d84ccbb66c4740ba3a3826c900504fa80dcc0ed1ebe9342cd5df7136",
+          "src/data/splits.py": "a8ea6a1fcf914719292d4a4534b6cb31fe4601794322ddafa39b48d0250aea67",
+          "src/demo/app.py": "207124ddbf9daadd9b35f9e79fc524d4b32a3956916fb3a0438dc5f845143941",
+          "src/demo/inference.py": "dd972a3cf6d6c4d299a2e669db2165603cea4dd51e421944d184680b15f3cb3c",
+          "src/encoder/mamba_ssm.py": "44afff998adf2b29b6dc89c2a0e07852504343e1b465bfe04cba41e58a598f20",
+          "src/encoder/sync_encoder.py": "8f5e11a02b1cd5e544d1a46b607731349c4f96bbf3d36d07f77e00d6cb3d7271",
+          "src/engine/benchmark.py": "f6d34a4cf7294fc4ee3e18ac0f999e59208ecddd2033ae65e7650519b993e659",
+          "src/engine/diagnostics.py": "a54fbae96c73820a383604348983fe3c21fdda23df32d1aa4921f09191dbc93c",
+          "src/engine/evaluate.py": "0e605d618a07aaf54d1c98e4427e3be92baebbe0a3348dad9eaa6a8131509a14",
+          "src/engine/metrics.py": "599fe1f46a2c4c5b2bff045c58e3374a2920a0cab391643712e26a35f90a91f5",
+          "src/engine/reporting.py": "e3faa9e3874215b6d700e2de615e68d624a3aa6b8a015a296f37c96a7d283012",
+          "src/engine/synchrony_probe.py": "5c4c92ad038b1520dddd2492adf2e9f61bf5345d46f392bc07814476e414eb26",
+          "src/engine/train.py": "1a3afa041f11f51e4c93977bc4696212bbcfa72ae2026a6836eded0fdf067ddc",
+          "src/export/export_onnx.py": "b64503ca78e536f9fdfd69e507fd71fc6ede98a850154e4bc7bb5a669a9cd91e",
+          "src/sae/spatiotemporal_attribution.py": "7418f8a21f4dfeb0eda35794906305dfa77b13b83e8620d1700ea7722fc7ebee"
+        },
+        "source_tree_sha256": "17c0024e6630897c79ab3d77ae45b22c4bc70bd533e63d7c3b105fef2a40a02e",
+        "gpu": "NVIDIA GeForce RTX 5070 Ti"
+      },
+      "source_split_checkpoint_sha256": "fb7e2363c7257353b266e06936ff839550ec09f18a77ee316ce795bf9bf90c86",
+      "upstream": {
+        "repository": "https://github.com/joonson/syncnet_python",
+        "commit": "907c0b579c2e2d83f0eae1b2ac9e720cde4e5623",
+        "model_sha256": "961e8696f888fce4f3f3a6c3d5b3267cf5b343100b238e79b2659bff2c605442",
+        "model_source_sha256": "41b85aed0006546cb2d6dc9180c5bc3dac737ab80eff643022e397a349c30c22",
+        "license_sha256": "70155ceb20fb7aae10fc1e9d5c9753de6a10a50a8937e0f5ab3afcdf96c8754d",
+        "pretraining_identity_overlap": "not_audited_not_identity_independent_benchmark"
+      },
+      "protocol": {
+        "video_fps": 25,
+        "input_size": 224,
+        "max_duration_s": 3.2,
+        "mfcc_dependency": "python_speech_features==0.6",
+        "window_frames": 5,
+        "lag_frames": 6,
+        "max_profile_shift": 12,
+        "lag_support": "same_interior_timestamps_no_zero_padding",
+        "adaptation": "median_mediapipe_face_box_not_upstream_s3fd_tracking",
+        "classification": "no_training_or_validation_tuning",
+        "manipulation": "feature_time_pairing_no_waveform_blending"
+      },
+      "summary": {
+        "train": {
+          "whole_frame": {
+            "n_authentic": 16,
+            "n_temporal_mismatches": 32,
+            "paired_lag_diagnostic_auroc": 0.89453125,
+            "zero_lag_distance_mean": 11.064766377210617,
+            "shifted_distance_mean": 15.181937396526337
+          },
+          "contextual_face": {
+            "n_authentic": 16,
+            "n_temporal_mismatches": 32,
+            "paired_lag_diagnostic_auroc": 0.892578125,
+            "zero_lag_distance_mean": 11.180650800466537,
+            "shifted_distance_mean": 15.311821401119232
+          }
+        },
+        "val": {
+          "whole_frame": {
+            "n_authentic": 32,
+            "n_temporal_mismatches": 64,
+            "paired_lag_diagnostic_auroc": 0.896484375,
+            "zero_lag_distance_mean": 10.353440508246422,
+            "shifted_distance_mean": 14.811551183462143
+          },
+          "contextual_face": {
+            "n_authentic": 32,
+            "n_temporal_mismatches": 64,
+            "paired_lag_diagnostic_auroc": 0.89453125,
+            "zero_lag_distance_mean": 10.300477758049965,
+            "shifted_distance_mean": 14.747122049331665
+          }
+        }
+      },
+      "original_report_sha256": "875f6eae197711011e3b4c29be7bd8f2766c140f7b6124cc3f5c70caea741e46",
+      "excluded_count": 0
+    },
+    "recovery_syncnet_real_validation_seed42": {
+      "status": "exploratory_validation_deepfake_result_not_final_test",
+      "test_clips_read": 0,
+      "runtime": {
+        "python": "3.12.14",
+        "pytorch": "2.14.0+cu130",
+        "numpy": "1.26.4",
+        "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+        "device": "cuda",
+        "cuda": "13.0",
+        "cudnn": 92400,
+        "git_commit": "51f19f0063ce79d62af4db4be726e6c10205725b",
+        "git_dirty": true,
+        "torch_threads": 2,
+        "dependencies": {
+          "torch": "2.14.0",
+          "torchvision": "0.29.0",
+          "torchaudio": "2.11.0",
+          "numpy": "1.26.4",
+          "mediapipe": "0.10.21",
+          "opencv-contrib-python": "4.11.0.86",
+          "onnxruntime": "1.29.0"
+        },
+        "source_manifest": {
+          "config/benchmark.yaml": "dd018fe00fdf3e2189d4dd03945d7c4ff2383fd5f908ea013458aedafa80be00",
+          "config/campaign.yaml": "2380640f1a547e16be2638864e3b97e22b03859b31e99a616a2590b7aa8b82cd",
+          "config/campaign_detectionv3.yaml": "660d05cc695c9d816511557272b6cc0fc0fd1eda3ca7b0ed33b98075945f2209",
+          "config/campaign_detectionv3_fp32.yaml": "49c252d0438471423be5d4160847cf4ef1c96fa8597d86a5368bdb20ec948241",
+          "config/campaign_local.yaml": "d0c3cfafe0b8dedb1cf17bace0c6e3d94b4df6cf27f52dec176cf4e7620c35bd",
+          "config/campaign_local_detectionv3.yaml": "44c3caefb3c0e6e17336d2bc2015001b0a4c96f36a31ecece2b49e244b954eed",
+          "config/campaign_sivp_v1.yaml": "1460bfe726533878423c945ff9bec18e9b0354142c76de61d22de7feb3b66f6c",
+          "config/train.yaml": "bd65e38f9241f320066497e98a0eaece9ab1e9160820d0b8750576f433ddbf7d",
+          "requirements-dev.txt": "1eda2ee24c91d283fbe205db2f0fbe63137f2fa6e614966afcf8f1f131a78811",
+          "requirements.txt": "a5b960dd095874ad0938d58b66afccaf823a77e803a5b9936f19ed34875c2012",
+          "scripts/audit_pseudo_forgeries.py": "6d7be422c04e0f9b78e230a5b903dc7ed30b4b16cce6fd49f70ddeaf79de5e5e",
+          "scripts/build_fakeavceleb_manifest.py": "456f4ff5090dde212ba57457a45ebae073df7efd0a3ddd43a9821f217146cf4e",
+          "scripts/check_local_env.py": "8d3d81e4560954fb5525d0bc51c611d96c6d38e82f3fecb95c62336148b6b7f9",
+          "scripts/diagnose_learning.py": "f7d06e1fc8e195e5b8c36be007764295d18a72521d548d472b63e2749f5a62bd",
+          "scripts/diagnose_pretrained_sync.py": "545f2df22f24de8697777168ffa9bba49c442943ad7a7f66f321736d31abfb6a",
+          "scripts/evaluate_export.py": "992d697484e28823d621faa95981693fc14c9fe74dd3d4cddcca16986d523123",
+          "scripts/evaluate_pretrained_validation.py": "c3e561c3edcd0b6972358479ffcc91f2ddea5b6309732d21b459a969e23ecd19",
+          "scripts/run_campaign.py": "557ac4c04a3e0009b53140e1cbd2293a300380c9a4827cd8347515e9a730680d",
+          "scripts/summarize_campaign.py": "8e1c7487c77fca4a2cbc2ef7f08b980b536b6916c111f3668835917f9193c9f5",
+          "src/cml/contrastive_misalignment_learner.py": "f8e276c378f78fd5010923e30c5447ce84bcd244d5a46cb027b793249fb6e58e",
+          "src/data/dataloaders.py": "be5bf969bc53675794b8d40528d2c743be689112fffc9c84720473561e5d1e37",
+          "src/data/dataset.py": "d04521675baf35633e89620af9f4628e6ff5dea4485bbb8559c2a8280f154fc4",
+          "src/data/facemesh_backend.py": "67a5648e95d9a0ca629a18b14338058a9ffe7567e5ca41b74f760d86679583fe",
+          "src/data/preprocessing.py": "59b754e38b4966de1f5979be0bfcf801a99452bae0355a939afa0a91799c2d93",
+          "src/data/pseudo_forgery_generator.py": "e80d0e70d84ccbb66c4740ba3a3826c900504fa80dcc0ed1ebe9342cd5df7136",
+          "src/data/splits.py": "a8ea6a1fcf914719292d4a4534b6cb31fe4601794322ddafa39b48d0250aea67",
+          "src/demo/app.py": "207124ddbf9daadd9b35f9e79fc524d4b32a3956916fb3a0438dc5f845143941",
+          "src/demo/inference.py": "dd972a3cf6d6c4d299a2e669db2165603cea4dd51e421944d184680b15f3cb3c",
+          "src/encoder/mamba_ssm.py": "44afff998adf2b29b6dc89c2a0e07852504343e1b465bfe04cba41e58a598f20",
+          "src/encoder/sync_encoder.py": "8f5e11a02b1cd5e544d1a46b607731349c4f96bbf3d36d07f77e00d6cb3d7271",
+          "src/engine/benchmark.py": "f6d34a4cf7294fc4ee3e18ac0f999e59208ecddd2033ae65e7650519b993e659",
+          "src/engine/diagnostics.py": "a54fbae96c73820a383604348983fe3c21fdda23df32d1aa4921f09191dbc93c",
+          "src/engine/evaluate.py": "0e605d618a07aaf54d1c98e4427e3be92baebbe0a3348dad9eaa6a8131509a14",
+          "src/engine/metrics.py": "599fe1f46a2c4c5b2bff045c58e3374a2920a0cab391643712e26a35f90a91f5",
+          "src/engine/reporting.py": "e3faa9e3874215b6d700e2de615e68d624a3aa6b8a015a296f37c96a7d283012",
+          "src/engine/synchrony_probe.py": "5c4c92ad038b1520dddd2492adf2e9f61bf5345d46f392bc07814476e414eb26",
+          "src/engine/train.py": "1a3afa041f11f51e4c93977bc4696212bbcfa72ae2026a6836eded0fdf067ddc",
+          "src/export/export_onnx.py": "b64503ca78e536f9fdfd69e507fd71fc6ede98a850154e4bc7bb5a669a9cd91e",
+          "src/sae/spatiotemporal_attribution.py": "7418f8a21f4dfeb0eda35794906305dfa77b13b83e8620d1700ea7722fc7ebee"
+        },
+        "source_tree_sha256": "ab56a778b0a37cc80927de76f51d2e259d9a0d2f000f2ed0c93829a2bf0d1696",
+        "gpu": "NVIDIA GeForce RTX 5070 Ti"
+      },
+      "manifest_sha256": "89b3e819e4a9e4eb7fd98c730d2173534d0013548affbd0e1776b702063c4576",
+      "split_checkpoint_sha256": "fb7e2363c7257353b266e06936ff839550ec09f18a77ee316ce795bf9bf90c86",
+      "pretrained_model_sha256": "961e8696f888fce4f3f3a6c3d5b3267cf5b343100b238e79b2659bff2c605442",
+      "score": "fixed_syncnet_zero_lag_l2_common_interior_mean_no_fit_no_inversion",
+      "preprocessing": "25fps_3.2s_contextual_median_mediapipe_face_BGR224_MFCC_int16",
+      "pretraining_identity_overlap": "not_audited_not_identity_independent_benchmark",
+      "selection_scope": "development_validation_only_not_confirmatory",
+      "detection": {
+        "n_real": 75,
+        "n_fake": 332,
+        "auroc": 0.8166465863453816,
+        "eer": 0.25602409638554213,
+        "average_precision": 0.9477832267484938
+      },
+      "subgroups": {
+        "FakeVideo-FakeAudio": {
+          "n_real": 75,
+          "n_fake": 120,
+          "auroc": 0.9556666666666667,
+          "eer": 0.12,
+          "average_precision": 0.9596876513577095
+        },
+        "FakeVideo-RealAudio": {
+          "n_real": 75,
+          "n_fake": 212,
+          "auroc": 0.7379559748427673,
+          "eer": 0.3333333333333333,
+          "average_precision": 0.8805164858667162
+        }
+      },
+      "original_report_sha256": "76998fa40f6097c40d19e9dbe8808df0bb086e5248b481737c46c396a000ade4",
+      "excluded_count": 0
+    },
+    "recovery_synctrace_real_validation_seed42": {
+      "status": "exploratory_validation_deepfake_result_not_final_test",
+      "test_clips_read": 0,
+      "runtime": {
+        "python": "3.12.14",
+        "pytorch": "2.14.0+cu130",
+        "numpy": "1.26.4",
+        "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+        "device": "cuda",
+        "cuda": "13.0",
+        "cudnn": 92400,
+        "git_commit": "51f19f0063ce79d62af4db4be726e6c10205725b",
+        "git_dirty": true,
+        "torch_threads": 2,
+        "dependencies": {
+          "torch": "2.14.0",
+          "torchvision": "0.29.0",
+          "torchaudio": "2.11.0",
+          "numpy": "1.26.4",
+          "mediapipe": "0.10.21",
+          "opencv-contrib-python": "4.11.0.86",
+          "onnxruntime": "1.29.0"
+        },
+        "source_manifest": {
+          "config/benchmark.yaml": "dd018fe00fdf3e2189d4dd03945d7c4ff2383fd5f908ea013458aedafa80be00",
+          "config/campaign.yaml": "2380640f1a547e16be2638864e3b97e22b03859b31e99a616a2590b7aa8b82cd",
+          "config/campaign_detectionv3.yaml": "660d05cc695c9d816511557272b6cc0fc0fd1eda3ca7b0ed33b98075945f2209",
+          "config/campaign_detectionv3_fp32.yaml": "49c252d0438471423be5d4160847cf4ef1c96fa8597d86a5368bdb20ec948241",
+          "config/campaign_local.yaml": "d0c3cfafe0b8dedb1cf17bace0c6e3d94b4df6cf27f52dec176cf4e7620c35bd",
+          "config/campaign_local_detectionv3.yaml": "44c3caefb3c0e6e17336d2bc2015001b0a4c96f36a31ecece2b49e244b954eed",
+          "config/campaign_sivp_v1.yaml": "1460bfe726533878423c945ff9bec18e9b0354142c76de61d22de7feb3b66f6c",
+          "config/train.yaml": "bd65e38f9241f320066497e98a0eaece9ab1e9160820d0b8750576f433ddbf7d",
+          "requirements-dev.txt": "1eda2ee24c91d283fbe205db2f0fbe63137f2fa6e614966afcf8f1f131a78811",
+          "requirements.txt": "a5b960dd095874ad0938d58b66afccaf823a77e803a5b9936f19ed34875c2012",
+          "scripts/audit_pseudo_forgeries.py": "6d7be422c04e0f9b78e230a5b903dc7ed30b4b16cce6fd49f70ddeaf79de5e5e",
+          "scripts/build_fakeavceleb_manifest.py": "456f4ff5090dde212ba57457a45ebae073df7efd0a3ddd43a9821f217146cf4e",
+          "scripts/check_local_env.py": "8d3d81e4560954fb5525d0bc51c611d96c6d38e82f3fecb95c62336148b6b7f9",
+          "scripts/diagnose_learning.py": "f7d06e1fc8e195e5b8c36be007764295d18a72521d548d472b63e2749f5a62bd",
+          "scripts/diagnose_pretrained_sync.py": "545f2df22f24de8697777168ffa9bba49c442943ad7a7f66f321736d31abfb6a",
+          "scripts/evaluate_export.py": "992d697484e28823d621faa95981693fc14c9fe74dd3d4cddcca16986d523123",
+          "scripts/evaluate_pretrained_validation.py": "c3e561c3edcd0b6972358479ffcc91f2ddea5b6309732d21b459a969e23ecd19",
+          "scripts/evaluate_synctrace_validation.py": "ef5486965da958a921a2516ee0d45c536dd3671db627a314a483dd691d110fdf",
+          "scripts/run_campaign.py": "557ac4c04a3e0009b53140e1cbd2293a300380c9a4827cd8347515e9a730680d",
+          "scripts/summarize_campaign.py": "8e1c7487c77fca4a2cbc2ef7f08b980b536b6916c111f3668835917f9193c9f5",
+          "src/cml/contrastive_misalignment_learner.py": "f8e276c378f78fd5010923e30c5447ce84bcd244d5a46cb027b793249fb6e58e",
+          "src/data/dataloaders.py": "be5bf969bc53675794b8d40528d2c743be689112fffc9c84720473561e5d1e37",
+          "src/data/dataset.py": "d04521675baf35633e89620af9f4628e6ff5dea4485bbb8559c2a8280f154fc4",
+          "src/data/facemesh_backend.py": "67a5648e95d9a0ca629a18b14338058a9ffe7567e5ca41b74f760d86679583fe",
+          "src/data/preprocessing.py": "59b754e38b4966de1f5979be0bfcf801a99452bae0355a939afa0a91799c2d93",
+          "src/data/pseudo_forgery_generator.py": "e80d0e70d84ccbb66c4740ba3a3826c900504fa80dcc0ed1ebe9342cd5df7136",
+          "src/data/splits.py": "a8ea6a1fcf914719292d4a4534b6cb31fe4601794322ddafa39b48d0250aea67",
+          "src/demo/app.py": "207124ddbf9daadd9b35f9e79fc524d4b32a3956916fb3a0438dc5f845143941",
+          "src/demo/inference.py": "dd972a3cf6d6c4d299a2e669db2165603cea4dd51e421944d184680b15f3cb3c",
+          "src/encoder/mamba_ssm.py": "44afff998adf2b29b6dc89c2a0e07852504343e1b465bfe04cba41e58a598f20",
+          "src/encoder/sync_encoder.py": "8f5e11a02b1cd5e544d1a46b607731349c4f96bbf3d36d07f77e00d6cb3d7271",
+          "src/engine/benchmark.py": "f6d34a4cf7294fc4ee3e18ac0f999e59208ecddd2033ae65e7650519b993e659",
+          "src/engine/diagnostics.py": "a54fbae96c73820a383604348983fe3c21fdda23df32d1aa4921f09191dbc93c",
+          "src/engine/evaluate.py": "0e605d618a07aaf54d1c98e4427e3be92baebbe0a3348dad9eaa6a8131509a14",
+          "src/engine/metrics.py": "599fe1f46a2c4c5b2bff045c58e3374a2920a0cab391643712e26a35f90a91f5",
+          "src/engine/reporting.py": "e3faa9e3874215b6d700e2de615e68d624a3aa6b8a015a296f37c96a7d283012",
+          "src/engine/synchrony_probe.py": "5c4c92ad038b1520dddd2492adf2e9f61bf5345d46f392bc07814476e414eb26",
+          "src/engine/train.py": "1a3afa041f11f51e4c93977bc4696212bbcfa72ae2026a6836eded0fdf067ddc",
+          "src/export/export_onnx.py": "b64503ca78e536f9fdfd69e507fd71fc6ede98a850154e4bc7bb5a669a9cd91e",
+          "src/sae/spatiotemporal_attribution.py": "7418f8a21f4dfeb0eda35794906305dfa77b13b83e8620d1700ea7722fc7ebee"
+        },
+        "source_tree_sha256": "94e108d3b7c602c0482dcdf5f0303aba762a11e599528df3feafe1db8a5395f7",
+        "gpu": "NVIDIA GeForce RTX 5070 Ti"
+      },
+      "manifest_sha256": "89b3e819e4a9e4eb7fd98c730d2173534d0013548affbd0e1776b702063c4576",
+      "split_checkpoint_sha256": "fb7e2363c7257353b266e06936ff839550ec09f18a77ee316ce795bf9bf90c86",
+      "preprocessing": {
+        "sample_rate": 16000,
+        "max_duration_s": 3.2,
+        "mel_frames": 320,
+        "max_frames": 16,
+        "frame_size": 112
+      },
+      "score": "frozen_historical_authentic_centroid_l2_no_fit_no_inversion",
+      "selection_scope": "development_validation_only_not_confirmatory",
+      "detection": {
+        "n_real": 75,
+        "n_fake": 332,
+        "auroc": 0.436285140562249,
+        "eer": 0.56,
+        "average_precision": 0.7825056229273699
+      },
+      "subgroups": {
+        "FakeVideo-FakeAudio": {
+          "n_real": 75,
+          "n_fake": 120,
+          "auroc": 0.39922222222222226,
+          "eer": 0.56,
+          "average_precision": 0.5284632995949401
+        },
+        "FakeVideo-RealAudio": {
+          "n_real": 75,
+          "n_fake": 212,
+          "auroc": 0.45726415094339623,
+          "eer": 0.5424528301886793,
+          "average_precision": 0.7201770922545032
+        }
+      },
+      "original_report_sha256": "777dd0e9eee34ccd43167ce9072fb8fe26627fa4293f1c769f9fee25ff46658d",
+      "excluded_count": 0
+    }
+  }
+}
