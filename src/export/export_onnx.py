@@ -202,7 +202,7 @@ def main() -> None:
     args = p.parse_args()
 
     from src.cml.contrastive_misalignment_learner import ContrastiveMisalignmentLearner
-    from src.encoder.sync_encoder import SyncEncoder
+    from src.encoder.factory import build_encoder
 
     checkpoint_path = Path(args.ckpt)
     if not checkpoint_path.exists():
@@ -219,12 +219,7 @@ def main() -> None:
     mcfg = cfg.get("model", {})
     embed_dim = mcfg.get("embed_dim", 256)
 
-    encoder = SyncEncoder(embed_dim=embed_dim,
-                          stem_embed=mcfg.get("stem_embed", 128),
-                          num_mamba_blocks=mcfg.get("num_mamba_blocks", 2),
-                          d_state=mcfg.get("d_state", 16),
-                          keep_ratio=mcfg.get("keep_ratio", 0.5),
-                          frame_size=mcfg.get("frame_size", 112))
+    encoder = build_encoder(mcfg)
     contrastive = cfg["contrastive"]
     cml = ContrastiveMisalignmentLearner(
         encoder, embed_dim=embed_dim,

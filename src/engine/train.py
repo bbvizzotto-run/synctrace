@@ -32,7 +32,7 @@ from src.data.dataset import SyncTraceDataset
 from src.data.preprocessing import Preprocessing
 from src.data.pseudo_forgery_generator import PseudoForgeryGenerator
 from src.data.splits import identity_disjoint_splits
-from src.encoder.sync_encoder import SyncEncoder
+from src.encoder.factory import build_encoder
 from src.engine.metrics import auroc_from_scores, binary_curve
 from src.sae.spatiotemporal_attribution import AttributionDecoder
 
@@ -363,12 +363,7 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
         config, sort_keys=True, default=str).encode()).hexdigest()
     model_config = config["model"]
     projection_dim = model_config.get("projection_dim", 128)
-    encoder = SyncEncoder(
-        embed_dim=model_config["embed_dim"], stem_embed=model_config.get("stem_embed", 128),
-        num_mamba_blocks=model_config.get("num_mamba_blocks", 2),
-        d_state=model_config.get("d_state", 16), keep_ratio=model_config.get("keep_ratio", 0.5),
-        frame_size=model_config["frame_size"],
-    ).to(device)
+    encoder = build_encoder(model_config).to(device)
     model = ContrastiveMisalignmentLearner(
         encoder, embed_dim=model_config["embed_dim"], projection_dim=projection_dim,
         base_margin=config["contrastive"]["base_margin"],
@@ -492,13 +487,7 @@ def run_smoke(args: argparse.Namespace, config: dict[str, Any], device: torch.de
     contrastive = config["contrastive"]
     embed_dim = model_config["embed_dim"]
     projection_dim = model_config.get("projection_dim", 128)
-    encoder = SyncEncoder(
-        embed_dim=embed_dim, stem_embed=model_config.get("stem_embed", 128),
-        num_mamba_blocks=model_config.get("num_mamba_blocks", 2),
-        d_state=model_config.get("d_state", 16),
-        keep_ratio=model_config.get("keep_ratio", 0.5),
-        frame_size=model_config.get("frame_size", 112),
-    )
+    encoder = build_encoder(model_config)
     model = ContrastiveMisalignmentLearner(
         encoder, embed_dim=embed_dim, projection_dim=projection_dim,
         base_margin=contrastive.get("base_margin", 0.3),

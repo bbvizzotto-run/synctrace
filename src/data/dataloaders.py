@@ -6,7 +6,7 @@ benchmarks and feeds them to the PseudoForgeryGenerator.
 
 Datasets (all open-access, request via their official pages):
   - FakeAVCeleb:      https://zenodo.org/records/7259623  (real videos only)
-  - AV-LipSync-TIMIT: https://github.com/omkar137/avspoof  (real videos only)
+  - External authentic corpora: explicit authentic_manifest.csv with person IDs
   - IDForge (optional extension): multimodal forgery benchmark
 
 Only REAL videos are ever loaded into the training loop. Fake samples are
@@ -14,6 +14,7 @@ produced on-the-fly by the pseudo-forgery generator with severity labels,
 so no synthetic dataset is ever required for training.
 """
 
+import csv
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -118,12 +119,11 @@ class FakeAVCelebLoader:
 
 
 class AVLipSyncTIMITLoader:
-    """Loads REAL videos from AV-LipSync-TIMIT.
+    """Load authentic clips with explicit person IDs, not filename identities.
 
-    Expected layout (after extraction):
-      avspoof/
-        TIMIT/
-          <speaker_id>.mp4
+    Provide root/authentic_manifest.csv with relative_path,speaker_id,label.
+    Every row must be authentic. Layout is deliberately manifest-driven until
+    the full external dataset's metadata and provenance have been audited.
     """
 
     def __init__(self, root: Path, sample_rate: int = 16000,
@@ -133,20 +133,33 @@ class AVLipSyncTIMITLoader:
         self.max_duration_s = max_duration_s
         self.max_clips = max_clips
 
-    def _iter_videos(self) -> list[Path]:
-        base = self.root / "TIMIT"
-        if not base.exists():
-            raise FileNotFoundError(
-                f"AV-LipSync-TIMIT root not found at {base}. Clone from "
-                "https://github.com/omkar137/avspoof")
-        return sorted(base.glob("*.mp4"))[: self.max_clips]
-
     def load(self) -> list[AVClip]:
-        return [
-            AVClip(video_path=v, audio_path=v, speaker_id=v.stem,
-                   metadata={"benchmark": "avlipsync-timit"})
-            for v in self._iter_videos()
-        ]
+        manifest = self.root / "authentic_manifest.csv"
+        if not manifest.is_file():
+            raise FileNotFoundError(
+                "external authentic data requires authentic_manifest.csv with "
+                "relative_path,speaker_id,label columns; filenames are not person IDs")
+        root = self.root.resolve()
+        with manifest.open(newline="", encoding="utf-8-sig") as stream:
+            reader = csv.DictReader(stream)
+            if not {"relative_path", "speaker_id", "label"}.issubset(reader.fieldnames or []):
+                raise ValueError("authentic manifest requires relative_path,speaker_id,label")
+            rows = list(reader)
+        clips, seen = [], set()
+        for row in rows:
+            if row["label"] != "real" or not row["speaker_id"].strip():
+                raise ValueError("authentic manifest rows require label=real and a person speaker_id")
+            path = (root / row["relative_path"]).resolve()
+            if not path.is_relative_to(root) or not path.is_file():
+                raise FileNotFoundError("authentic manifest clip missing or outside dataset root")
+            if path in seen:
+                raise ValueError("duplicate authentic manifest path")
+            seen.add(path)
+            clips.append(AVClip(path, path, row["speaker_id"].strip(), {
+                "benchmark": "avlipsync-timit", "relative_path": path.relative_to(root).as_posix()}))
+        if not clips:
+            raise ValueError("authentic manifest contains no clips")
+        return sorted(clips, key=lambda clip: str(clip.video_path))[:self.max_clips]
 
 
 # ---------------------------------------------------------------------------
