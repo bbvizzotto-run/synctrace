@@ -64,26 +64,62 @@ class AttributionDecoder(nn.Module):
     """
 
     def __init__(self, embed_dim: int, num_frames: int = 16,
-                 num_regions: int = 3, num_bands: int = 4):
+                 num_regions: int = 3, num_bands: int = 4,
+                 iou_weight: float = 0.5,
+                 positive_weight_cap: float = 10.0):
         super().__init__()
+        if iou_weight < 0.0:
+            raise ValueError("iou_weight must be non-negative")
+        if positive_weight_cap < 1.0:
+            raise ValueError("positive_weight_cap must be at least 1")
         self.num_frames = num_frames
         self.num_regions = num_regions
         self.num_bands = num_bands
+        self.iou_weight = iou_weight
+        self.positive_weight_cap = positive_weight_cap
         channels = num_regions + num_bands
-        self.head = nn.Sequential(
-            nn.Linear(embed_dim, channels * num_frames),
-            nn.ReLU(),
-        )
-        self.criterion = nn.BCEWithLogitsLoss()
+        # This layer must emit unrestricted logits. A ReLU here would force
+        # every probability to be >= 0.5 and make negative regions impossible
+        # to learn.
+        self.head = nn.Linear(embed_dim, channels * num_frames)
 
     def forward(self, delta_embedding: torch.Tensor, gt: torch.Tensor = None):
         """delta_embedding: (B, embed_dim) anomaly direction.
 
-        Returns logits (B, T, R+Bands) and, optionally, BCE loss vs GT.
+        Returns logits (B, T, R+Bands) and, optionally, a class-balanced
+        BCE + soft-IoU loss vs GT.
         """
         logits = self.head(delta_embedding).view(
             delta_embedding.size(0), self.num_frames, -1)
-        loss = self.criterion(logits, gt) if gt is not None else None
+        loss = None
+        if gt is not None:
+            if gt.shape != logits.shape:
+                raise ValueError(
+                    f"ground truth shape {tuple(gt.shape)} does not match "
+                    f"logits shape {tuple(logits.shape)}")
+            gt = gt.to(device=logits.device, dtype=logits.dtype)
+            positives = gt.sum(dim=(0, 1))
+            observations = gt.size(0) * gt.size(1)
+            negatives = observations - positives
+            positive_weight = (
+                negatives / positives.clamp_min(1.0)
+            ).clamp(min=1.0, max=self.positive_weight_cap).detach()
+            bce = nnF.binary_cross_entropy_with_logits(
+                logits, gt, pos_weight=positive_weight)
+
+            probabilities = logits.sigmoid()
+            intersection = (probabilities * gt).sum(dim=(0, 1))
+            union = (probabilities + gt - probabilities * gt).sum(
+                dim=(0, 1))
+            represented_channels = positives > 0
+            if represented_channels.any():
+                soft_iou = (
+                    intersection[represented_channels] + 1e-6
+                ) / (union[represented_channels] + 1e-6)
+                iou_loss = 1.0 - soft_iou.mean()
+            else:
+                iou_loss = logits.sum() * 0.0
+            loss = bce + self.iou_weight * iou_loss
         return logits, loss
 
 
@@ -176,15 +212,21 @@ class SpatiotemporalAttributionEngine:
     def __init__(self, decoder: AttributionDecoder):
         self.decoder = decoder
         self._activation = {}
-        self._gradient = {}
+        self._hooked_layer = None
+        self._hook_handles = []
 
     def _register_hook(self, layer: nn.Module):
+        if self._hooked_layer is layer:
+            return
+        for handle in self._hook_handles:
+            handle.remove()
+        self._hook_handles.clear()
+
         def fw_hook(module, inp, out):
             self._activation["v"] = out
-        def bw_hook(module, grad_in, grad_out):
-            self._gradient["v"] = grad_out[0]
-        layer.register_forward_hook(fw_hook)
-        layer.register_full_backward_hook(bw_hook)
+
+        self._hook_handles.append(layer.register_forward_hook(fw_hook))
+        self._hooked_layer = layer
 
     def get_target_layer(self, model: nn.Module) -> nn.Module:
         """Target the last conv of the vision stem (vision_stem.features[-3]
@@ -201,46 +243,53 @@ class SpatiotemporalAttributionEngine:
     # Public API
     # ------------------------------------------------------------------
 
-    def attribution_map(self, model, audio, video, gt_mask: torch.Tensor = None):
+    def attribution_map(self, model, audio, video,
+                        reference_embedding: torch.Tensor,
+                        temporal_gt: torch.Tensor = None,
+                        spatial_gt: torch.Tensor = None):
         """Compute cross-modal GradCAM over CML embeddings.
 
-        Returns a dict with visual_heatmap (T, H, W), audio_band_scores (T, B)
-        and (if gt given) localization metrics.
+        Returns visual and audio attribution maps and, when temporal/spatial
+        ground truth is supplied, objective localization metrics.
         """
         audio.requires_grad_(True)
         video.requires_grad_(True)
+        self._register_hook(self.get_target_layer(model))
 
-        out = model(anchor_a=audio, anchor_v=video,
-                    pos_a=audio, pos_v=video, neg_a=audio, neg_v=video,
-                    severity=torch.zeros(audio.size(0), device=audio.device))
-        anomaly = out["anomaly_score"]
+        embedding = model.encode(audio, video)
+        reference = reference_embedding.to(
+            device=embedding.device, dtype=embedding.dtype)
+        if reference.dim() == 1:
+            reference = reference.unsqueeze(0)
+        if reference.size(0) == 1:
+            reference = reference.expand_as(embedding)
+        if reference.shape != embedding.shape:
+            raise ValueError(
+                f"reference shape {tuple(reference.shape)} does not match "
+                f"embedding shape {tuple(embedding.shape)}")
+        anomaly = torch.nn.functional.pairwise_distance(embedding, reference)
 
-        # gradient of anomaly w.r.t. video frames & audio spectrogram bins
-        grad_video = torch.autograd.grad(anomaly.sum(), video,
-                                         retain_graph=True)[0]
-        grad_audio = torch.autograd.grad(anomaly.sum(), audio)[0]
+        activation = self._activation.get("v")
+        if activation is None:
+            raise RuntimeError("vision target layer did not produce an activation")
+        grad_activation, grad_audio = torch.autograd.grad(
+            anomaly.sum(), (activation, audio), retain_graph=False)
 
-        # weights per frame: global-average-pool the gradient magnitude
-        weights_v = grad_video.flatten(2).abs().mean(2)  # (B, T)
+        # True Grad-CAM over the final convolutional activation.
+        cam_weights = grad_activation.mean(dim=(-2, -1), keepdim=True)
+        cam = torch.relu((cam_weights * activation).sum(dim=1, keepdim=True))
+        batch, frames, _, height, width = video.shape
+        cam = nnF.interpolate(
+            cam, size=(height, width), mode="bilinear", align_corners=False)
+        spatial_map = cam.reshape(batch, frames, height, width)
+        spatial_map = spatial_map / (
+            spatial_map.flatten(2).amax(dim=-1, keepdim=True)
+            .unsqueeze(-1) + 1e-6)
+        weights_v = spatial_map.flatten(2).mean(2)
         # grad_audio has shape (B, F, T): collapse freq axis to per-frame weight
         weights_a = grad_audio.abs().mean(1)              # (B, T)
 
-        # coarse spatial map from gradient activation magnitude
-        act = video.abs()
-        spatial = (act * grad_video.abs()).flatten(2).mean(2)  # (B, T)
-        video_heatmap = (weights_v * spatial).detach()
-
-        # upsample coarse per-frame saliency to full spatial resolution
-        # video: (B, T, C, H, W) -> treat (B*T, C, H, W) as an image batch
-        _Bv, _Tv, _Cv, Hv, Wv = video.shape
-        # grad_video: (B, T, C, H, W) flattened channel-wise — keep all axes
-        g = grad_video.abs()
-        spatial_map = nnF.interpolate(
-            g.reshape(_Bv * _Tv * _Cv, 1, Hv, Wv),
-            size=(Hv, Wv), mode="bilinear", align_corners=False
-        ).reshape(_Bv, _Tv, _Cv, Hv, Wv).mean(2)          # (B, T, H, W)
-        spatial_map = spatial_map / (spatial_map.flatten(2).max(-1).values
-                                     .unsqueeze(-1).unsqueeze(-1) + 1e-6)
+        video_heatmap = weights_v.detach()
 
         # spectral band energy in 4 mel bands per frame
         if audio.dim() == 2:
@@ -257,13 +306,17 @@ class SpatiotemporalAttributionEngine:
             band = mel[:, band_edges[i]:band_edges[i + 1], :]
             band_scores.append(band.abs().mean(1))           # (B, T)
         audio_band_scores = torch.stack(band_scores, dim=-1)  # (B, T, 4)
-        audio_band_scores = (audio_band_scores * weights_a.unsqueeze(-1)).detach()
+        audio_band_scores = audio_band_scores * weights_a.unsqueeze(-1)
+        # Align mel-time bins with the sampled video frames.
+        audio_band_scores = nnF.interpolate(
+            audio_band_scores.transpose(1, 2), size=frames,
+            mode="linear", align_corners=False).transpose(1, 2).detach()
 
         # per-region attribution (spatial map aggregated per region)
         _Bm, _Tm, H, W = spatial_map.shape
         region_scores = {}
         for region in REGION_FRAC:
-            mask = make_region_mask(H, W, region).unsqueeze(0).unsqueeze(1)
+            mask = make_region_mask(H, W, region).to(spatial_map.device).unsqueeze(0).unsqueeze(1)
             region_scores[region] = (spatial_map * mask).flatten(2).mean(2).detach()
 
         result = {
@@ -274,28 +327,44 @@ class SpatiotemporalAttributionEngine:
             "region_scores": region_scores,
         }
 
-        if gt_mask is not None:
-            result["metrics"] = self.evaluate(result, gt_mask)
+        if temporal_gt is not None or spatial_gt is not None:
+            result["metrics"] = self.evaluate(
+                result, temporal_gt=temporal_gt, spatial_gt=spatial_gt)
         return result
 
-    def evaluate(self, attrib: dict, gt_mask: torch.Tensor,
-                 gt_region: str = "lips") -> LocalizationMetrics:
+    def evaluate(self, attrib: dict, temporal_gt: torch.Tensor = None,
+                 spatial_gt: torch.Tensor = None) -> LocalizationMetrics:
         """Objective localization metrics against the automatic GT."""
         # temporal: top-4 frames vs GT manipulated frames
         saliency = attrib["frame_saliency"][0]
-        gt_temp = gt_mask[0] if gt_mask.dim() > 1 else gt_mask
-        gt_1d = gt_temp.flatten()  # ensure 1-D frame-level GT
-        pred_top = saliency.argsort(descending=True)[:4]
-        miou_t = frame_iou(pred_top, gt_1d.nonzero().squeeze(-1))
-        patk = float(gt_1d[pred_top].float().mean())
+        if temporal_gt is not None:
+            gt_temp = temporal_gt[0] if temporal_gt.dim() == 2 else temporal_gt
+            gt_1d = gt_temp.to(saliency.device).flatten().bool()
+            if gt_1d.numel() != saliency.numel():
+                raise ValueError("temporal_gt length must equal the number of video frames")
+            pred_top = saliency.argsort(descending=True)[:min(4, saliency.numel())]
+            miou_t = frame_iou(pred_top, gt_1d.nonzero().squeeze(-1))
+            patk = float(gt_1d[pred_top].float().mean())
+            auroc = auroc_simple(saliency, gt_1d) if gt_1d.any() else 0.0
+        else:
+            miou_t = patk = auroc = 0.0
 
-        # spatial: dominant region vs GT region
-        best_region = max(attrib["region_scores"],
-                          key=lambda r: attrib["region_scores"][r][0].sum().item())
-        miou_s = region_iou(best_region, gt_region)
-
-        # anomaly AUROC (frame-level: frame saliency vs GT temporal mask)
-        score = attrib["frame_saliency"][0]
-        auroc = auroc_simple(score, gt_1d.bool()) if gt_1d.any() else 0.0
+        # spatial: binary IoU of Grad-CAM and the actual manipulated pixels,
+        # averaged only over frames with a non-empty visual target.
+        miou_s = 0.0
+        if spatial_gt is not None:
+            expected = spatial_gt[0] if spatial_gt.dim() == 4 else spatial_gt
+            predicted = attrib["video_heatmap"][0] >= 0.5
+            expected = expected.to(predicted.device).bool()
+            if expected.shape != predicted.shape:
+                raise ValueError("spatial_gt shape must match the video heatmap")
+            frame_ious = []
+            for pred_frame, expected_frame in zip(predicted, expected):
+                if expected_frame.any():
+                    intersection = (pred_frame & expected_frame).sum().float()
+                    union = (pred_frame | expected_frame).sum().float()
+                    frame_ious.append(float(intersection / union) if union else 0.0)
+            if frame_ious:
+                miou_s = float(sum(frame_ious) / len(frame_ious))
         return LocalizationMetrics(miou_temporal=miou_t, miou_spatial=miou_s,
                                    precision_at_k=patk, auroc=auroc)

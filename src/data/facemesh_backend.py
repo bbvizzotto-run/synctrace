@@ -55,6 +55,10 @@ class FaceMeshDetector:
     def __init__(self, min_detection_confidence: float = 0.5,
                  min_tracking_confidence: float = 0.5):
         import mediapipe as mp  # lazy import: heavy dependency
+        if not hasattr(mp, "solutions"):
+            raise RuntimeError(
+                "SyncTrace requires MediaPipe 0.10.x; install with "
+                "'pip install mediapipe==0.10.21'")
         self.mp = mp
         self.face_mesh = mp.solutions.face_mesh.FaceMesh(
             static_image_mode=True,
@@ -67,8 +71,7 @@ class FaceMeshDetector:
     def detect(self, frame: np.ndarray) -> FaceRegionBox:
         """Detects the dominant face and returns region boxes in pixels."""
         h, w = frame.shape[:2]
-        results = self.face_mesh.process(self.mp.cv2.cvtColor(
-            frame, self.mp.cv2.COLOR_BGR2RGB))
+        results = self.face_mesh.process(frame)
         if not results.multi_face_landmarks:
             return None
 

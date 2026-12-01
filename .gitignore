@@ -11,6 +11,7 @@ build/
 # Virtual environments
 .venv/
 venv/
+venv-python314/
 
 # IDE
 .idea/
@@ -30,6 +31,24 @@ data/*
 experiments/checkpoints/
 experiments/reports/
 experiments/smoke_*.yaml
+experiments/*smoke*.json
+nohup.out
+FakeAV/
+scripts/data/
+*.patch
+*.pid
+*.ses
+experiments/*.log
+experiments/training_*.yaml
+experiments/manifests/
+experiments/audits/
+experiments/logs/
+experiments/resolved/
+experiments/cache/
+experiments/campaign_plan.json
+experiments/workspaces/
+/synctrace_latex_overleaf*.zip
+/paper/latex_original_20261201/
 
 # LaTeX build artifacts
 paper/*.aux

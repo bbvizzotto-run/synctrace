@@ -27,16 +27,16 @@ def test_zero_severity_is_noop():
     assert gt.sum() == 0
 
 
-def test_visual_manipulation_changes_frame():
+def test_visual_manipulation_changes_frame(monkeypatch):
     gen = PseudoForgeryGenerator(backend="opencv")
+    monkeypatch.setattr(gen, "_region_box", lambda *_args: (56, 112, 112, 48))
     src = _fake_frame()
     donor = _fake_frame(seed=2)
     r = ForgeryRecipe(visual_severity=1.0, region="lips")
     out, gt = gen.apply_visual_manipulation(src, donor, r)
-    if gt.sum() > 0:  # face must be detected for change
-        assert (out != src).any()
-        assert gt.shape == src.shape[:2]
-        assert gt.dtype == bool
+    assert (out != src).any()
+    assert gt.shape == src.shape[:2]
+    assert gt.dtype == bool
 
 
 def test_audio_swap_and_offset():
@@ -61,8 +61,9 @@ def test_audio_swap_and_offset():
     assert not np.allclose(out1, out2)
 
 
-def test_full_clip_generation_gt_shapes():
+def test_full_clip_generation_gt_shapes(monkeypatch):
     gen = PseudoForgeryGenerator(backend="opencv")
+    monkeypatch.setattr(gen, "_region_box", lambda *_args: (28, 56, 56, 24))
     sr = 16000
     frames = np.stack([_fake_frame(size=112, seed=i) for i in range(16)])
     audio = np.zeros(sr * 4, dtype=np.float32)
@@ -72,5 +73,7 @@ def test_full_clip_generation_gt_shapes():
                            manipulate_frames_ratio=0.5)
     assert forgery.frames.shape == (16, 112, 112, 3)
     assert forgery.visual_gt_masks.shape == (16, 112, 112)
-    assert forgery.temporal_gt.sum() == 8
+    # Audio manipulation affects the complete clip; visual-only recipes keep
+    # frame-local ground truth based on pixels that were actually changed.
+    assert forgery.temporal_gt.sum() == 16
     assert forgery.severity == 1.0  # 0.8 + 0.4 capped

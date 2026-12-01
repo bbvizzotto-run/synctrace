@@ -13,12 +13,9 @@ Metrics follow the standard audio-visual forensics protocol (AUC, EER, AP
 of the anomaly score), plus the proposed severity regression (MAE vs s)
 and localization scores from the SAE.
 
-Two execution modes:
-  --mode synthetic  — controlled-severity pseudo-forgery synthesis on
-                      randomly initialized frames (reproduces protocol
-                      anywhere, no dataset download needed)
-  --mode dataset    — real clips via SyncTraceDataset (FakeAVCeleb /
-                      AV-LipSync-TIMIT loaders) once available
+This module is a synthetic protocol smoke/diagnostic only. Official dataset
+evaluation is implemented by ``src.engine.evaluate`` and requires a trained
+checkpoint plus an auditable test manifest.
 """
 
 import argparse
@@ -34,6 +31,7 @@ import yaml
 from src.cml.contrastive_misalignment_learner import ContrastiveMisalignmentLearner
 from src.data.pseudo_forgery_generator import ForgeryRecipe, PseudoForgeryGenerator
 from src.encoder.sync_encoder import SyncEncoder, _flops_per_second
+from src.engine.metrics import auroc_from_scores, average_precision, eer_from_scores
 from src.sae.spatiotemporal_attribution import (
     AttributionDecoder,
     SpatiotemporalAttributionEngine,
@@ -56,8 +54,8 @@ def _random_audio(n: int = N_SAMPLES, seed: int = 0):
 
 def _mel(waveform: np.ndarray, sr: int = SAMPLE_RATE):
     """Import dataset mel helper to keep preprocessing identical."""
-    from src.data.dataset import _mel_spectrogram
-    return _mel_spectrogram(waveform, sr)
+    from src.data.dataset import _mel_spectrogram, fit_mel_length
+    return fit_mel_length(_mel_spectrogram(waveform, sr), 320)
 
 
 def make_pair(generator: PseudoForgeryGenerator, sev: float, seed: int):
@@ -95,42 +93,6 @@ def make_pair(generator: PseudoForgeryGenerator, sev: float, seed: int):
 # Metric helpers
 # ---------------------------------------------------------------------------
 
-def eer_from_scores(positives: list, negatives: list, n_thr: int = 400):
-    pos = torch.cat([s.flatten() for s in positives])
-    neg = torch.cat([s.flatten() for s in negatives])
-    thr = torch.linspace(min(pos.min(), neg.min()),
-                         max(pos.max(), neg.max()), n_thr)
-    far = (neg.unsqueeze(-1) > thr.unsqueeze(0)).float().mean(0)
-    frr = (pos.unsqueeze(-1) <= thr.unsqueeze(0)).float().mean(0)
-    return float((far - frr).abs().min())
-
-
-def auroc_from_scores(positives: list, negatives: list):
-    pos = torch.cat([s.flatten() for s in positives])
-    neg = torch.cat([s.flatten() for s in negatives])
-    if pos.numel() == 0 or neg.numel() == 0:
-        return float("nan")
-    wins = (pos.unsqueeze(-1) > neg.unsqueeze(0)).float().mean()
-    ties = (pos.unsqueeze(-1) == neg.unsqueeze(0)).float().mean() * 0.5
-    return float(wins + ties)
-
-
-def average_precision(positives: list, negatives: list):
-    flat_pos = [s.flatten() for s in positives]
-    flat_neg = [s.flatten() for s in negatives]
-    scores = torch.cat(flat_pos + flat_neg)
-    labels = torch.cat([torch.ones(s.numel()) for s in flat_pos]
-                       + [torch.zeros(s.numel()) for s in flat_neg])
-    order = scores.argsort(descending=True)
-    labels_sorted = labels[order]
-    n_pos = labels.sum()
-    if n_pos == 0:
-        return float("nan")
-    tp = labels_sorted.cumsum(0)
-    prec = tp / torch.arange(1, labels.numel() + 1)
-    return float(prec[labels_sorted.bool()].mean())
-
-
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -141,16 +103,18 @@ def main() -> None:
     p.add_argument("--device", default="cpu")
     p.add_argument("--n-test", type=int, default=96)
     p.add_argument("--model-ckpt", default=None)
-    p.add_argument("--mode", choices=["synthetic", "dataset"],
-                   default="synthetic")
+    p.add_argument("--mode", choices=["synthetic"], default="synthetic")
     p.add_argument("--warmup-epochs", type=int, default=0,
                    help="quick contrastive warm-up when no checkpoint given")
-    args, _ = p.parse_known_args()
+    p.add_argument("--output", default="experiments/benchmark_results.json")
+    args = p.parse_args()
 
     cfg = yaml.safe_load(Path(args.config).read_text())
     mcfg = cfg.get("model", {})
     embed_dim = mcfg.get("embed_dim", 256)
     device = torch.device(args.device)
+    if device.type == "cuda" and not torch.cuda.is_available():
+        p.error("CUDA was requested but is not available")
 
     print(f"METRIC device={args.device}")
     print(f"METRIC mode={args.mode}")
@@ -158,18 +122,27 @@ def main() -> None:
     encoder = SyncEncoder(embed_dim=embed_dim,
                           stem_embed=mcfg.get("stem_embed", 64),
                           num_mamba_blocks=mcfg.get("num_mamba_blocks", 2))
-    model = ContrastiveMisalignmentLearner(encoder, embed_dim=embed_dim)
-    decoder = AttributionDecoder(embed_dim)
+    ccfg = cfg.get("contrastive", {})
+    projection_dim = mcfg.get("projection_dim", 128)
+    model = ContrastiveMisalignmentLearner(
+        encoder, embed_dim=embed_dim, projection_dim=projection_dim,
+        base_margin=ccfg.get("base_margin", 0.3),
+        max_margin=ccfg.get("max_margin", 1.2),
+        severity_weight=ccfg.get("severity_weight", 0.5),
+        manifold_weight=ccfg.get("manifold_weight", 1.0),
+        compactness_weight=ccfg.get("compactness_weight", 0.1),
+    ).to(device)
+    decoder = AttributionDecoder(projection_dim).to(device)
     engine = SpatiotemporalAttributionEngine(decoder)
 
     if args.model_ckpt and Path(args.model_ckpt).exists():
         state = torch.load(args.model_ckpt, map_location=device,
                            weights_only=True)
-        model.load_state_dict(state.get("model", state), strict=False)
+        model.load_state_dict(state.get("model", state))
 
     # quick contrastive warm-up from synthetic pseudo-forgery pairs
     generator = PseudoForgeryGenerator(
-        backend=cfg.get("data", {}).get("backend", "opencv"))
+        backend=cfg.get("data", {}).get("generator", {}).get("backend", "opencv"))
 
     if args.warmup_epochs > 0:
         opt = torch.optim.Adam(
@@ -210,10 +183,14 @@ def main() -> None:
                             torch.zeros(1, device=device))
             anom_list.append(float(out["anomaly_score"].item()))
             est = float(model.severity_head(
-                model.projector(encoder(pair["neg_a"], pair["neg_v"]))))
+                model.encode(pair["neg_a"], pair["neg_v"])).detach())
             mae_list.append(abs(est - sev))
+            reference = model.encode(
+                pair["anchor_a"], pair["anchor_v"]).detach().squeeze(0)
             r = engine.attribution_map(model, pair["neg_a"], pair["neg_v"],
-                                       gt_mask=pair["temporal_gt"])
+                                       reference_embedding=reference,
+                                       temporal_gt=pair["temporal_gt"],
+                                       spatial_gt=pair["visual_gt"])
             mious.append(r["metrics"].miou_temporal)
             patk_list.append(r["metrics"].precision_at_k)
         sev_results[str(sev)] = {
@@ -266,9 +243,10 @@ def main() -> None:
     # -----------------------------------------------------------------
     # 4. persist results
     # -----------------------------------------------------------------
-    out = Path("experiments")
-    out.mkdir(exist_ok=True)
+    output_path = Path(args.output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     report = {
+        "status": "synthetic_protocol_smoke_not_scientific",
         "severity_ablation": sev_results,
         "detection": {"auc": auc, "eer": eer, "average_precision": ap},
         "efficiency": {"latency_ms": latency * 1000,
@@ -276,8 +254,8 @@ def main() -> None:
                        "params_m": n_params},
         "config": vars(args),
     }
-    (out / "benchmark_results.json").write_text(json.dumps(report, indent=2))
-    print("METRIC benchmark_saved=experiments/benchmark_results.json")
+    output_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(f"METRIC benchmark_saved={output_path}")
 
 
 if __name__ == "__main__":

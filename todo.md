@@ -1,21 +1,31 @@
-# Experimental Campaign TODO
+# Synctrace — conclusão para submissão à SIVP
 
-- [x] Auditar dados, código de treinamento, protocolos, artefatos existentes e recursos computacionais.
-- [ ] Localizar e validar os diretórios extraídos autorizados de FakeAVCeleb e AV-LipSync-TIMIT.
-- [ ] Pesquisar fontes oficiais e condições de acesso para obter os dois datasets ou alternativas publicamente permitidas.
-- [ ] Obter somente os dados licenciados ou publicamente acessíveis e registrar quaisquer etapas que exijam aprovação do mantenedor.
-- [ ] Preencher, com os dados acadêmicos fornecidos e o aceite pessoal do usuário, os formulários oficiais de FakeAVCeleb e LipSyncTIMIT.
-- [ ] Submeter os formulários somente após confirmação explícita do usuário e registrar as solicitações realizadas.
-- [x] Registrar a solicitação FakeAVCeleb enviada e manter a campanha oficial bloqueada até a aprovação dos mantenedores.
-- [x] Implementar e validar o protocolo reprodutível, os scripts de ablação e os comparadores sem declarar métricas de benchmark antes do acesso aos dados.
-- [x] Definir splits fixos, sementes, métricas, critérios de parada e comparadores multimodais.
-- [ ] Criar guia de execução local e script de diagnóstico para a RTX 5070 Ti.
-- [ ] Otimizar configurações de treinamento para o hardware local.
-- [ ] Preparar FakeAVCeleb e AV-LipSync-TIMIT para treinamento e avaliação reprodutíveis no ambiente local.
-- [ ] Executar treinamento completo do SyncTrace e registrar métricas por base e semente.
-- [ ] Executar ablações de severidade, Mamba--Attention e Spatiotemporal Attribution Engine.
-- [ ] Comparar qualidade, latência, parâmetros, FLOPs e memória contra baselines multimodais.
-- [ ] Atualizar tabelas, figuras e discussão do manuscrito com resultados verificados.
-- [x] Executar a suíte de validação e enviar código, resultados e manuscrito atualizados ao repositório remoto.
-- [x] Criar cronograma detalhado de execução para a campanha experimental após a liberação de dados e GPU pela SKKU.
-- [x] Avaliar alternativas locais, online gratuitas e educacionais de GPU para a campanha experimental oficial.
+- [x] Confirmar alvo: Signal, Image and Video Processing; assinatura sem APC.
+- [x] Registrar afiliação UNIPAMPA e fornecimento dos dados pela equipe SKKU.
+- [x] Auditar código, checkpoint, dados presentes e divergência com GitHub.
+- [x] Corrigir AP em empates e remover matrizes quadráticas das métricas/calibração.
+- [x] Consolidar vídeos duplicados no manifesto, preservando ambiguidades e identidades.
+- [x] Compartilhar contrato de pré-processamento e limitar decodificação à janela.
+- [x] Corrigir ground truth visual de receitas conjuntas e isolar clipping por tarefa.
+- [x] Separar métricas de decoder e Grad-CAM; documentar limites do GT de áudio.
+- [x] Corrigir limites de upload, concorrência da demo e nomes das latências.
+- [x] Validar numericamente FP32/INT8 e fortalecer sidecars e hashes.
+- [x] Implementar JSON estrito, proveniência e agregação validada das três sementes.
+- [x] Corrigir gatilhos de tags e interpolação de entradas no CI.
+- [x] Executar suíte integral fora do sandbox: 77 testes aprovados.
+- [x] Avaliar checkpoint histórico v3: AUROC 0,5204 em 75 reais / 352 falsos únicos.
+- [x] Congelar campanha SIVP v1 em FP32 e preparar matriz de 15 execuções.
+- [x] Concluir três sementes e quatro ablações da campanha SIVP v1; AUROC completo 0,4503 ± 0,0268.
+- [x] Comparar FP32/INT8 do checkpoint histórico nos mesmos clipes: queda AUROC 0,000227 e dois vereditos alterados em 427; repetir no modelo final.
+- [x] Implementar três controles de arquitetura com mesmo objetivo e concluir nove treinos; não são reproduções SOTA.
+- [x] Validar extensão com 95 testes e medir eficiência dos 24 checkpoints sem treino concorrente.
+- [ ] Diagnosticar falha científica em treino/validação e definir metodologia/avaliação independente antes de nova campanha.
+- [ ] Reproduzir referência publicada se mantida comparação SOTA.
+- [ ] Obter AV-LipSync-TIMIT completo ou decidir formalmente retirar a avaliação externa do escopo.
+- [x] Conferir ZIP FakeAVCeleb: CRC válido em 22.046 arquivos; extração idêntica; SHA-256 registrado.
+- [x] Receber/importar fonte LaTeX original e registrar nomes completos, e-mails e afiliação fornecidos.
+- [ ] Confirmar ordem final de autoria e ORCIDs opcionais; revisar referências antes da redação final.
+- [x] Aplicar licença MIT ao código, conforme escolha do usuário; dados e materiais de terceiros conservam seus termos.
+- [x] Publicar correções em PR e verificar CI remoto aprovado no commit e95371a.
+- [ ] Concluir revisão/integração dos PRs #1 e #2 após encerrar as execuções congeladas.
+- [ ] Redigir o artigo para SIVP com resultados verificados e limitações completas.

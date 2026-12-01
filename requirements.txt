@@ -1,13 +1,18 @@
 torch>=2.2
 torchvision
 torchaudio
-opencv-python-headless
-numpy
+opencv-contrib-python==4.11.0.86
+numpy>=1.26,<2
 pyyaml
 tqdm
 pillow
+mediapipe==0.10.21
 
 onnx>=1.16
 onnxruntime>=1.19
 onnxscript
 scipy>=1.10
+
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9

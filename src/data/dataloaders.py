@@ -33,45 +33,86 @@ class AVClip:
 class FakeAVCelebLoader:
     """Loads REAL videos from the FakeAVCeleb benchmark.
 
-    Expected layout (after extraction):
-      fakeavceleb/
-        VideoData/
-          Real/
-            <language>/
-              <speaker_id>/<clip_name>.mp4
+    Supported layouts include the official v1.2 extraction
+    (``RealVideo-RealAudio/<race>/<gender>/<id>/<clip>.mp4``), a parent
+    directory containing ``FakeAVCeleb_v1.2``, and the legacy
+    ``VideoData/Real`` layout.
     """
 
-    LANGUAGES = ("English", "Hindi", "Tamil", "Telugu")
+    OFFICIAL_REAL_DIR = "RealVideo-RealAudio"
 
     def __init__(self, root: Path, sample_rate: int = 16000,
-                 max_duration_s: float = 8.0, max_clips: int | None = None):
+                 max_duration_s: float = 3.2, max_clips: int | None = None):
         self.root = Path(root)
         self.sample_rate = sample_rate
         self.max_duration_s = max_duration_s
         self.max_clips = max_clips
 
+    def real_root(self) -> Path:
+        """Resolve the authentic-video directory from known extractions."""
+        candidates = (
+            self.root / self.OFFICIAL_REAL_DIR,
+            self.root / "FakeAVCeleb_v1.2" / self.OFFICIAL_REAL_DIR,
+            self.root / "VideoData" / "Real",
+        )
+        for candidate in candidates:
+            if candidate.is_dir():
+                return candidate
+        rendered = "\n  - ".join(str(candidate) for candidate in candidates)
+        raise FileNotFoundError(
+            "FakeAVCeleb authentic-video directory not found. Checked:\n"
+            f"  - {rendered}")
+
     def _iter_videos(self) -> list[Path]:
-        base = self.root / "VideoData" / "Real"
-        if not base.exists():
+        videos = sorted(self.real_root().rglob("*.mp4"))
+        if not videos:
             raise FileNotFoundError(
-                f"FakeAVCeleb root not found at {base}. Download from "
-                "https://zenodo.org/records/7259623 and extract.")
-        videos = []
-        for lang in self.LANGUAGES:
-            lang_dir = base / lang
-            if not lang_dir.exists():
-                continue
-            videos.extend(sorted(lang_dir.rglob("*.mp4")))
-        return videos[: self.max_clips] if self.max_clips else videos
+                f"no authentic MP4 files found under {self.real_root()}")
+        if self.max_clips is None or self.max_clips >= len(videos):
+            return videos
+        if self.max_clips < 3:
+            raise ValueError("max_clips must be at least 3 for identity splits")
+        # Prefer one clip per identity and sample those identities across the
+        # sorted directory tree. This keeps pilots diverse and preserves the
+        # identity-disjoint split contract.
+        by_speaker: dict[str, list[Path]] = {}
+        for video in videos:
+            by_speaker.setdefault(video.parent.name, []).append(video)
+        speaker_groups = sorted(by_speaker.values(), key=lambda group: group[0])
+        if self.max_clips <= len(speaker_groups):
+            indices = np.linspace(
+                0, len(speaker_groups) - 1, self.max_clips).astype(int)
+            return [speaker_groups[index][0] for index in indices]
+
+        selected = [group[0] for group in speaker_groups]
+        selected_set = set(selected)
+        remaining = [video for video in videos if video not in selected_set]
+        extra_count = self.max_clips - len(selected)
+        indices = np.linspace(0, len(remaining) - 1, extra_count).astype(int)
+        return selected + [remaining[index] for index in indices]
 
     def load(self) -> list[AVClip]:
+        base = self.real_root()
         clips = []
         for video in self._iter_videos():
             speaker = video.parent.name
+            relative_parts = video.relative_to(base).parts
+            metadata = {
+                "benchmark": "fakeavceleb",
+                "type": self.OFFICIAL_REAL_DIR,
+                "relative_path": video.relative_to(base).as_posix(),
+            }
+            if len(relative_parts) >= 4:
+                metadata.update({
+                    "race": relative_parts[0],
+                    "gender": relative_parts[1],
+                })
+            elif len(relative_parts) >= 2:
+                metadata["group"] = relative_parts[0]
             clips.append(AVClip(
                 video_path=video, audio_path=video,  # audio extracted below
                 speaker_id=speaker,
-                metadata={"benchmark": "fakeavceleb", "language": video.parent.parent.name},
+                metadata=metadata,
             ))
         return clips
 
@@ -86,7 +127,7 @@ class AVLipSyncTIMITLoader:
     """
 
     def __init__(self, root: Path, sample_rate: int = 16000,
-                 max_duration_s: float = 8.0, max_clips: int | None = None):
+                 max_duration_s: float = 3.2, max_clips: int | None = None):
         self.root = Path(root)
         self.sample_rate = sample_rate
         self.max_duration_s = max_duration_s
@@ -113,10 +154,11 @@ class AVLipSyncTIMITLoader:
 # ---------------------------------------------------------------------------
 
 def extract_frames(video_path: Path, max_frames: int = 32,
-                   target_size: int = 112, fps: float = 25.0) -> np.ndarray:
+                   target_size: int = 112, fps: float = 25.0,
+                   max_duration_s: float | None = None) -> np.ndarray:
     """Extracts up to max_frames evenly spaced frames at target fps.
 
-    Returns (F, H, W, 3) BGR uint8.
+    Returns (F, H, W, 3) RGB uint8.
     """
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
@@ -125,20 +167,28 @@ def extract_frames(video_path: Path, max_frames: int = 32,
     src_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     n_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     if n_frames <= 0:
-        n_frames = int(cap.get(cv2.CAP_PROP_DURATION_MS) / 1000 * src_fps)
+        if max_duration_s is None:
+            cap.release()
+            raise RuntimeError(f"unknown frame count for {video_path}; specify a duration")
+        n_frames = int(max_duration_s * src_fps)
     n_frames = max(1, n_frames)
+    if max_duration_s is not None:
+        n_frames = min(n_frames, max(1, int(src_fps * max_duration_s)))
 
-    # evenly spaced frame selection up to target fps
+    # Evenly spaced frame selection inside the same bounded time window used
+    # by audio preprocessing.
     indices = np.linspace(0, n_frames - 1, max_frames).astype(int)
+    selected = set(indices.tolist())
 
     frames = []
     idx = 0
-    while cap.isOpened():
+    while cap.isOpened() and idx <= indices[-1]:
         ret, frame = cap.read()
         if not ret:
             break
-        if idx in set(indices) and len(frames) < max_frames:
+        if idx in selected and len(frames) < max_frames:
             frame = cv2.resize(frame, (target_size, target_size))
+            frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             frames.append(frame)
         idx += 1
     cap.release()
@@ -155,25 +205,38 @@ def extract_frames(video_path: Path, max_frames: int = 32,
 
 def extract_audio(video_or_audio_path: Path, sample_rate: int = 16000,
                   max_samples: int = 16000 * 8) -> np.ndarray:
-    """Extracts mono waveform via ffmpeg (graceful fallback to zeros)."""
+    """Extract mono waveform via ffmpeg, failing on missing/invalid audio."""
     import subprocess
     import tempfile
 
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp:
+    with tempfile.TemporaryDirectory(prefix="synctrace-audio-") as tmp_dir:
+        wav_path = Path(tmp_dir) / "audio.wav"
         cmd = [
             "ffmpeg", "-y", "-loglevel", "error",
             "-i", str(video_or_audio_path),
             "-ac", "1", "-ar", str(sample_rate),
             "-t", str(max_samples / sample_rate),
-            tmp.name,
+            str(wav_path),
         ]
         try:
             subprocess.run(cmd, check=True, capture_output=True)
             from scipy.io import wavfile
-            _, data = wavfile.read(tmp.name)
-            audio = data.astype(np.float32) / (2 ** 15)
-        except (subprocess.CalledProcessError, FileNotFoundError):
-            audio = np.zeros(max_samples, dtype=np.float32)
+            actual_rate, data = wavfile.read(wav_path)
+            if actual_rate != sample_rate:
+                raise RuntimeError(
+                    f"ffmpeg returned {actual_rate} Hz instead of {sample_rate} Hz")
+            if np.issubdtype(data.dtype, np.integer):
+                scale = max(abs(np.iinfo(data.dtype).min), np.iinfo(data.dtype).max)
+                audio = data.astype(np.float32) / float(scale)
+            else:
+                audio = data.astype(np.float32)
+        except FileNotFoundError as exc:
+            raise RuntimeError("ffmpeg is required for audio extraction") from exc
+        except subprocess.CalledProcessError as exc:
+            message = exc.stderr.decode(errors="replace").strip()
+            raise RuntimeError(
+                f"failed to extract audio from {video_or_audio_path}: {message}"
+            ) from exc
     if len(audio) < max_samples:
         audio = np.pad(audio, (0, max_samples - len(audio)))
     return audio[:max_samples]

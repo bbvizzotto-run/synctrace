@@ -1,0 +1,30 @@
+{
+  "status": "user_supplied_author_names_and_email_rule",
+  "author_order": "following_user_list_pending_final_author_review",
+  "authors": [
+    {
+      "given_names": "Bruno Boessio",
+      "surname": "Vizzotto",
+      "email": "brunovizzotto@unipampa.edu.br",
+      "corresponding": true
+    },
+    {
+      "given_names": "Mauro Fonseca",
+      "surname": "Rodrigues",
+      "email": "maurorodrigues@unipampa.edu.br",
+      "corresponding": false
+    },
+    {
+      "given_names": "Ricardo Bohaczuk",
+      "surname": "Venturelli",
+      "email": "ricardoventurelli@unipampa.edu.br",
+      "corresponding": false
+    }
+  ],
+  "institution": "Universidade Federal do Pampa (UNIPAMPA)",
+  "laboratory": "Communications and Optics Laboratory",
+  "city": "Alegrete",
+  "state": "RS",
+  "country": "Brazil",
+  "orcids": "not_provided"
+}

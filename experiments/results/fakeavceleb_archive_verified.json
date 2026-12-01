@@ -1,0 +1,13 @@
+{
+  "status": "archive_and_extraction_verified",
+  "archive_bytes": 6400608769,
+  "archive_sha256": "2bdf8734e81898cf7275edac62e614ee9acf68e206a46439410e3f8245cd8bff",
+  "n_files": 22046,
+  "n_mp4": 21544,
+  "all_zip_entries_crc_valid": true,
+  "n_extracted_crc_and_size_matches": 22046,
+  "metadata": {
+    "archive_sha256": "3c38314eb9d72a33a96bdab860d15b5835994e6ab4b875cc7f3591a7bd2cc02a",
+    "extracted_sha256": "3c38314eb9d72a33a96bdab860d15b5835994e6ab4b875cc7f3591a7bd2cc02a"
+  }
+}

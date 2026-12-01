@@ -1,8 +1,6 @@
-# SyncTrace Experiment Runner — grid of hyperparameters
-# GPU strategy: self-hosted runner with a CUDA GPU if available; otherwise
-# the engine auto-falls-back to CPU (train.py handles device detection).
-# Trigger manually from the Actions tab or from a PR comment (workflow_dispatch).
-name: Experiment
+# Synthetic smoke grid. This validates hyperparameter wiring only; licensed
+# dataset experiments must use train.py with --data-root.
+name: Synthetic experiment smoke grid
 
 on:
   workflow_dispatch:
@@ -12,13 +10,13 @@ on:
         required: false
         default: '{"embed_dim":[256],"margin":[0.3]}'
       epochs:
-        description: "Training epochs"
+        description: "Synthetic smoke epochs"
         required: false
-        default: "25"
+        default: "1"
 
 jobs:
   run-experiment:
-    runs-on: ${{ (inputs.epochs != '25' && 'ubuntu-latest') || 'self-hosted' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
@@ -42,31 +40,50 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --upgrade pip
-          pip install -r requirements.txt
           # CPU torch on non-GPU runners (index URL for CPU wheels)
           if [ "${{ steps.gpu.outputs.device }}" = "cpu" ]; then
             pip install torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 \
               --index-url https://download.pytorch.org/whl/cpu
           fi
-          pip install ruff pytest
+          pip install -r requirements-dev.txt
 
       - name: Expand grid and run experiments
         id: grid
+        env:
+          GRID_JSON: ${{ inputs.grid }}
+          EPOCHS: ${{ inputs.epochs }}
+          DEVICE: ${{ steps.gpu.outputs.device }}
+          OMP_NUM_THREADS: '2'
+          MKL_NUM_THREADS: '2'
         run: |
           python - <<'EOF'
           import json, itertools, subprocess, os, sys
 
-          grid = json.loads('${{ github.event.inputs.grid }}')
-          epochs = '${{ github.event.inputs.epochs }}'
-          device = '${{ steps.gpu.outputs.device }}'
+          grid = json.loads(os.environ['GRID_JSON'])
+          epochs = int(os.environ['EPOCHS'])
+          device = os.environ['DEVICE']
+          if not isinstance(grid, dict) or not grid or set(grid) - {'embed_dim', 'margin'}:
+              sys.exit('grid must contain only embed_dim and/or margin')
+          if not 1 <= epochs <= 10:
+              sys.exit('smoke epochs must be between 1 and 10')
+          for key, options in grid.items():
+              if not isinstance(options, list) or not options or len(options) > 8:
+                  sys.exit('grid values must be nonempty lists of at most eight values')
+              if any(not isinstance(v, (int, float)) or isinstance(v, bool) for v in options):
+                  sys.exit('grid values must be numeric')
+              if key == 'embed_dim' and any(not isinstance(v, int) or not 8 <= v <= 1024 for v in options):
+                  sys.exit('embed_dim values must be integers between 8 and 1024')
+              if key == 'margin' and any(not 0 <= v <= 1.2 for v in options):
+                  sys.exit('margin values must be between 0 and 1.2')
           keys, values = grid.keys(), grid.values()
           results = []
+          failed = False
           for combo in itertools.product(*values):
               cfg = dict(zip(keys, combo))
               run_id = "_".join(f"{k}{v}" for k, v in cfg.items())
               cmd = [sys.executable, "-m", "src.engine.train",
                      "--config", "config/train.yaml",
-                     "--epochs", epochs, "--device", device]
+                     "--epochs", str(epochs), "--device", device]
               for k, v in cfg.items():
                   cmd += [f"--{k}", str(v)]
               log = f"experiments/run_{run_id}.log"
@@ -80,25 +97,13 @@ jobs:
                       metrics[head.strip()] = val.strip()
               if r.returncode != 0:
                   metrics["status"] = "FAILED"
+                  failed = True
               results.append({"run": run_id, "metrics": metrics})
           json.dump(results, open("experiments/last_grid_results.json", "w"), indent=2)
           print(json.dumps({"runs": len(results)}))
+          if failed:
+              sys.exit("one or more smoke-grid runs failed")
           EOF
-
-      - name: Comment PR with metrics
-        if: github.event_name == 'pull_request'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const res = JSON.parse(fs.readFileSync('experiments/last_grid_results.json'));
-            const body = res.runs.map(r => `Run \`${r.run}\`\n` +
-              Object.entries(r.metrics).map(([k, v]) => `- ${k}: ${v}`).join('\n')
-            ).join('\n---\n');
-            github.rest.issues.createComment({
-              issue_number: context.issue.number, owner: context.repo.owner,
-              repo: context.repo.repo, body: '### Experiment grid results\n' + body
-            });
 
       - uses: actions/upload-artifact@v4
         with:

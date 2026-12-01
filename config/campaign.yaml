@@ -1,5 +1,5 @@
 # Official campaign configuration. Do not report metrics until licensed data is available.
-campaign_name: synctrace_official_v1
+campaign_name: synctrace_official_v3
 seeds: [42, 52, 62]
 splits:
   train: 0.70
@@ -18,24 +18,30 @@ contrastive:
   base_margin: 0.3
   max_margin: 1.2
   severity_weight: 0.5
+  manifold_weight: 1.0
+  compactness_weight: 0.25
   attribution_weight: 0.25
 training:
-  epochs: 25
+  epochs: 50
   batch_size: 8
   lr: 0.0003
   weight_decay: 0.0001
   num_workers: 4
   device: cuda
-  mixed_precision: true
-  checkpoint_metric: val_loss
+  mixed_precision: false
+  gradient_clip_norm: 1.0
+  checkpoint_metric: val_contrastive_loss
 data:
   benchmark: fakeavceleb
   root: /data/fakeavceleb
   sample_rate: 16000
+  max_duration_s: 3.2
+  mel_frames: 320
   max_frames: 16
   generator:
     backend: mediapipe
     seed: 42
+    donor_strategy: self_temporal
     severities: [0.2, 0.4, 0.6, 0.8]
     regions: [lips, lower_face, full_face]
     manipulate_frames_ratio: 0.6
