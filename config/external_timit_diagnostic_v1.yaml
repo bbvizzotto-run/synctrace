@@ -1,0 +1,62 @@
+# Freeze before any model reads DeepfakeTIMIT / corresponding VidTIMIT.
+protocol: external_timit_diagnostic_v1
+status: exploratory_external_diagnostic_identity_audit_pending
+confirmatory: false
+candidate: hybrid_seed42
+reference: reference
+score: unit_l2_zero_lag_common_interior_higher_is_more_fake
+threshold_selection: none
+external_model_selection: forbidden
+expected_counts:
+  real: 320
+  fake_hq: 320
+  fake_lq: 320
+  subjects: 32
+  donor_pair_clusters: 16
+models:
+  reference:
+    bundle: experiments/checkpoints/visual_transfer_controls_v1/reference.pt
+    sha256: 708ac0e73cbce1e67f49f37af838bb3f81e67f6cccef3ddedcfa59958c795d47
+    role: frozen_published_pretrained_coordinate_reference
+  hybrid_seed42:
+    bundle: experiments/checkpoints/hybrid_candidate_v1/model.pt
+    sha256: cbca84fc8c08597cff4b275353ac5d4cc0bdd9dc0c03495d11c5bd502046fa9b
+    role: primary_frozen_candidate_first_registered_seed
+  hybrid_seed52:
+    bundle: experiments/checkpoints/hybrid_initialization_replicates_v1/hybrid_seed52.pt
+    sha256: 8f56ed828ec9340c42268b0a7bc006efad4a6b272f981086753110102a9e035e
+    role: secondary_optimization_seed_no_target_selection
+  hybrid_seed62:
+    bundle: experiments/checkpoints/hybrid_initialization_replicates_v1/hybrid_seed62.pt
+    sha256: c20e2246ee2470c952f0c21c44c85aaaacf392edc7802eab90f1c78958983e95
+    role: secondary_optimization_seed_no_target_selection
+preprocessing:
+  fps: 25
+  max_seconds: 3.2
+  frames: first_up_to_80_no_temporal_shift
+  visual: BGR224_contextual_median_mediapipe_face_every_fifth_frame
+  audio: published_16k_mono_PCM16_sidecar_shared_by_real_HQ_LQ
+  audio_validation: original_32k_resample_poly_zero_lag_correlation_at_least_0.98
+  audio_padding: zero_to_51200_samples_only_for_short_clips
+  mfcc: python_speech_features_0.6_defaults
+  window_frames: 5
+  interior_margin: 12
+  no_face_policy: record_exclusion_common_to_all_models_no_alternative_crop
+  short_clip_policy: fail_if_less_than_30_frames
+  full_duration_frame_difference: allow_at_most_one_frame_only_beyond_first_80_and_record
+metrics:
+  primary: AUROC_HQ_vs_original_and_LQ_vs_original
+  secondary: combined_640_fakes_vs_320_unique_originals
+  uncertainty: percentile_bootstrap_16_donor_pair_clusters
+  paired_difference: same_cluster_draws_candidate_minus_reference
+  missingness_sensitivity: retain_only_complete_real_HQ_LQ_triplets
+bootstrap_repeats: 2000
+bootstrap_seed: 20261201
+pretraining_identity_audit: pending
+cross_dataset_identity_audit: pending
+unresolved_media_confound: original_JPEG_vs_fake_H264
+prohibited_claims:
+  - identity_independent_confirmation
+  - AV_LipSync_TIMIT_or_audio_manipulation_benchmark
+  - lip_sync_generalization_from_face_swap_data_alone
+  - whole_pipeline_speedup_from_this_functional_run
