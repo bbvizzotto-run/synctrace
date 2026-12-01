@@ -100,7 +100,9 @@ def validate_manifest_split(
 
 
 def _build_model(config: dict[str, Any], checkpoint: str, device: torch.device):
-    state = torch.load(checkpoint, map_location=device, weights_only=True)
+    # Keep archival weights on CPU; moving them as well as the live model to
+    # CUDA would double-count checkpoint tensors in the memory measurement.
+    state = torch.load(checkpoint, map_location="cpu", weights_only=True)
     required = {
         "reference_embedding", "decision_threshold", "score_type", "config"}
     missing = required.difference(state)
