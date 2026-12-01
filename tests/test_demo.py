@@ -54,6 +54,8 @@ def test_pipeline_onnx_score(tmp_video, monkeypatch):
     assert res["verdict"] in {"REAL", "FAKE"}
     assert res["n_frames"] == 16
     assert res["backend"] == "onnxruntime_int8"
+    assert "top_suspicious_frame" not in res
+    assert res["attribution_status"] == "unavailable_in_onnx_graph"
 
 
 def test_pipeline_pytorch_score(tmp_video):
@@ -73,6 +75,9 @@ def test_pipeline_pytorch_score(tmp_video):
     assert res["verdict"] in {"REAL", "FAKE"}
     # 16 GradCAM heatmaps rendered as PNG data-URIs
     assert len(res["heatmaps_png"]) == 16
+    assert res["inference_time_ms"] >= 0
+    assert res["attribution_time_ms"] >= 0
+    assert res["total_time_ms"] >= res["inference_time_ms"]
     assert res["heatmaps_png"][0].startswith("data:image/png;base64,")
 
 
@@ -128,3 +133,18 @@ def test_index_html():
         r = client.get("/")
         assert r.status_code == 200
         assert "SyncTrace" in r.text
+
+
+def test_copy_upload_stops_before_writing_over_limit(monkeypatch):
+    import io
+
+    from fastapi import HTTPException
+
+    import src.demo.app as module
+
+    monkeypatch.setattr(module, "MAX_UPLOAD_BYTES", 4)
+    target = io.BytesIO()
+    with pytest.raises(HTTPException) as error:
+        module._copy_upload(io.BytesIO(b"123456"), target)
+    assert error.value.status_code == 413
+    assert target.tell() <= 4

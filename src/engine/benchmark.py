@@ -31,6 +31,7 @@ import yaml
 from src.cml.contrastive_misalignment_learner import ContrastiveMisalignmentLearner
 from src.data.pseudo_forgery_generator import ForgeryRecipe, PseudoForgeryGenerator
 from src.encoder.sync_encoder import SyncEncoder, _flops_per_second
+from src.engine.metrics import auroc_from_scores, average_precision, eer_from_scores
 from src.sae.spatiotemporal_attribution import (
     AttributionDecoder,
     SpatiotemporalAttributionEngine,
@@ -91,58 +92,6 @@ def make_pair(generator: PseudoForgeryGenerator, sev: float, seed: int):
 # ---------------------------------------------------------------------------
 # Metric helpers
 # ---------------------------------------------------------------------------
-
-def eer_from_scores(positives: list, negatives: list, n_thr: int = 400):
-    pos = torch.cat([s.flatten() for s in positives])
-    neg = torch.cat([s.flatten() for s in negatives])
-    if pos.numel() == 0 or neg.numel() == 0:
-        return float("nan")
-    values = torch.unique(torch.cat([pos, neg])).sort().values
-    scale = max(1.0, float(values.abs().max()))
-    epsilon = torch.finfo(values.dtype).eps * scale * 4
-    if values.numel() == 1:
-        thresholds = torch.stack([
-            values[0] - epsilon, values[0] + epsilon])
-    else:
-        thresholds = torch.cat([
-            values[:1] - epsilon,
-            (values[:-1] + values[1:]) / 2,
-            values[-1:] + epsilon,
-        ])
-    far = (neg.unsqueeze(-1) >= thresholds.unsqueeze(0)).float().mean(0)
-    frr = (pos.unsqueeze(-1) < thresholds.unsqueeze(0)).float().mean(0)
-    crossing = (far - frr).abs().argmin()
-    return float(0.5 * (far[crossing] + frr[crossing]))
-
-
-def auroc_from_scores(positives: list, negatives: list):
-    pos = torch.cat([s.flatten() for s in positives])
-    neg = torch.cat([s.flatten() for s in negatives])
-    if pos.numel() == 0 or neg.numel() == 0:
-        return float("nan")
-    wins = (pos.unsqueeze(-1) > neg.unsqueeze(0)).float().mean()
-    ties = (pos.unsqueeze(-1) == neg.unsqueeze(0)).float().mean() * 0.5
-    return float(wins + ties)
-
-
-def average_precision(positives: list, negatives: list):
-    flat_pos = [s.flatten() for s in positives]
-    flat_neg = [s.flatten() for s in negatives]
-    scores = torch.cat(flat_pos + flat_neg)
-    labels = torch.cat([
-        torch.ones(s.numel(), device=scores.device) for s in flat_pos
-    ] + [
-        torch.zeros(s.numel(), device=scores.device) for s in flat_neg
-    ])
-    order = scores.argsort(descending=True)
-    labels_sorted = labels[order]
-    n_pos = labels.sum()
-    if n_pos == 0:
-        return float("nan")
-    tp = labels_sorted.cumsum(0)
-    prec = tp / torch.arange(1, labels.numel() + 1)
-    return float(prec[labels_sorted.bool()].mean())
-
 
 # ---------------------------------------------------------------------------
 # Main

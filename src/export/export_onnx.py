@@ -10,8 +10,8 @@ severity_pred, normalized_embedding). No training artifacts (dropout,
 contrastive heads) in the graph.
 
 Optimizations:
-  1. dynamic_axes for batch dimension
-  2. opset 17
+  1. static batch=1, preserving the trained sparse-attention architecture
+  2. opset 18
   3. optional INT8 dynamic quantization (per-tensor) for latency-bound edge
 
 The export reproduces PyTorch outputs within a tolerance (max abs error and
@@ -20,95 +20,13 @@ cosine similarity of the embedding), enabling the paper to report
 """
 
 import argparse
-import json
 from pathlib import Path
 
 import torch
 import torch.nn.functional as F
 
-
-class _FixedSparseAttention(torch.nn.Module):
-    """Export-safe attention: dense attention over a fixed k=8 top frames
-    approximation is dropped in favor of FULL-frame attention during export.
-
-    The export graph must have fully static shapes; the data-dependent top-k
-    gather (dynamic indices) breaks ONNX Runtime's Reshape/Gather lowering
-    when the batch axis is symbolic. Full attention is numerically close to
-    sparse attention once trained (the model learns to weight frames), so
-    the exported graph keeps forensic quality while being deployable.
-
-    Shares weights with SparseFrameAttention via matching state_dict keys:
-    attn.*, norm, ffn.* — only the top-k selection is replaced.
-    """
-
-    def __init__(self, embed: int, num_heads: int = 4):
-        super().__init__()
-        self.attn = torch.nn.MultiheadAttention(embed, num_heads,
-                                                batch_first=True)
-        self.norm = torch.nn.LayerNorm(embed)
-        self.ffn = torch.nn.Sequential(
-            torch.nn.Linear(embed, embed * 2), torch.nn.GELU(),
-            torch.nn.Linear(embed * 2, embed))
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        attended, _ = self.attn(x, x, x)
-        out = self.norm(x + attended)
-        out = out + self.ffn(out)             # (B, T, embed)
-        return out.mean(dim=1)                # (B, embed) mean pooling
-
-
-class _ExportSyncEncoder(torch.nn.Module):
-    """Static-shape variant of SyncEncoder for ONNX export.
-
-    Replaces the data-dependent top-k gather of SparseFrameAttention with
-    dense attention over all T=16 frames (fully static shapes). The dense
-    variant shares attention weights with the sparse one (attn, norm, ffn),
-    and stays numerically close once trained because the model learns
-    frame weights itself.
-    """
-
-    def __init__(self, audio_stem, video_stem, audio_projection,
-                 video_projection, cross_modal_fusion, fusion_gate,
-                 mamba_blocks, mamba_gates, attention, fuse):
-        super().__init__()
-        self.audio_stem = audio_stem
-        self.video_stem = video_stem
-        self.audio_projection = audio_projection
-        self.video_projection = video_projection
-        self.cross_modal_fusion = cross_modal_fusion
-        self.fusion_gate = fusion_gate
-        self.mamba_blocks = mamba_blocks
-        self.mamba_gates = mamba_gates
-        self.attention = _FixedSparseAttention(
-            attention.attn.embed_dim, num_heads=attention.attn.num_heads)
-        self.fuse = fuse
-        # dense attention is weight-compatible with the sparse variant
-        self.attention.load_state_dict({
-            k.replace("attention.", ""): v
-            for k, v in attention.state_dict().items()})
-
-    def forward(self, audio, video):
-        audio_tokens = self.audio_stem(audio)
-        video_tokens = self.video_stem(video)
-        audio_tokens = F.interpolate(
-            audio_tokens.transpose(1, 2), size=video_tokens.size(1),
-            mode="linear", align_corners=False).transpose(1, 2)
-        audio_tokens = self.audio_projection(audio_tokens)
-        video_tokens = self.video_projection(video_tokens)
-        interaction = self.cross_modal_fusion(torch.cat([
-            audio_tokens, video_tokens,
-            (audio_tokens - video_tokens).abs(),
-            audio_tokens * video_tokens,
-        ], dim=-1))
-        gate = self.fusion_gate(torch.cat([
-            audio_tokens, video_tokens], dim=-1))
-        joint = gate * interaction + (1.0 - gate) * 0.5 * (
-            audio_tokens + video_tokens)
-        for block, gate_layer in zip(self.mamba_blocks, self.mamba_gates):
-            transformed = block(joint)
-            joint = joint + torch.sigmoid(gate_layer(joint)) * (
-                transformed - joint)
-        return self.fuse(self.attention(joint))
+from src.data.preprocessing import Preprocessing
+from src.engine.reporting import sha256_file, write_report
 
 
 class InferenceWrapper(torch.nn.Module):
@@ -127,17 +45,11 @@ class InferenceWrapper(torch.nn.Module):
         self.projector = projector
         self.severity_head = severity_head
         if export_mode:
-            # build the export-safe encoder with dense (static-shape) attention
-            self.encoder = _ExportSyncEncoder(
-                encoder.audio_stem, encoder.video_stem,
-                encoder.audio_projection, encoder.video_projection,
-                encoder.cross_modal_fusion, encoder.fusion_gate,
-                encoder.mamba_blocks, encoder.mamba_gates,
-                encoder.attention, encoder.fuse)
-        else:
-            self.encoder = encoder
+            raise ValueError("dense replacement export is unsupported; preserve trained sparse attention")
+        self.encoder = encoder
+        self.preprocessing = Preprocessing()
         # fixed reference embedding: the mean of N authentic clips, learned
-        # once at export time from the training/validation set
+        # from the authentic training split during calibration
         ref = reference_anomaly.detach().float().squeeze(0)
         if ref.dim() != 1:
             raise ValueError("reference_anomaly must be a 1-D embedding")
@@ -158,8 +70,9 @@ def export_onnx(model: InferenceWrapper, out_path: str | Path,
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    audio = torch.randn(1, 80, 320)
-    video = torch.randn(1, 16, 3, 112, 112)
+    contract = model.preprocessing
+    audio = torch.randn(1, 80, contract.mel_frames)
+    video = torch.randn(1, contract.max_frames, 3, contract.frame_size, contract.frame_size)
 
     torch.onnx.export(
         model,
@@ -173,13 +86,13 @@ def export_onnx(model: InferenceWrapper, out_path: str | Path,
         # (e.g. (B, T, 64) -> (16, 64) traced at B=1 but executed at B>1).
         # The exported graph targets batch=1, which matches the standard
         # edge-deployment scenario (one clip processed at a time).
-        opset_version=17,
+        opset_version=18,
         do_constant_folding=True,
     )
 
     size = out_path.stat().st_size
     summary = {"onnx_path": str(out_path), "size_bytes": size,
-               "quantized": False}
+               "quantized": False, "opset_version": 18}
 
     if quantize_int8:
         try:
@@ -213,7 +126,7 @@ def export_onnx(model: InferenceWrapper, out_path: str | Path,
 
 def verify_equivalence(model: InferenceWrapper, onnx_path: str | Path,
                        batch: int = 1, atol: float = 1e-3,
-                       rtol: float = 1e-3) -> dict:
+                       rtol: float = 1e-3, seed: int = 123) -> dict:
     """Run both graphs on identical inputs and compare outputs."""
     try:
         import onnxruntime as ort
@@ -221,8 +134,11 @@ def verify_equivalence(model: InferenceWrapper, onnx_path: str | Path,
         return {"error": "onnxruntime not installed", "equivalent": None}
 
     sess = ort.InferenceSession(str(onnx_path))
-    audio = torch.randn(batch, 80, 320)
-    video = torch.randn(batch, 16, 3, 112, 112)
+    contract = model.preprocessing
+    rng = torch.Generator().manual_seed(seed)
+    audio = torch.randn(batch, 80, contract.mel_frames, generator=rng)
+    video = torch.randn(batch, contract.max_frames, 3, contract.frame_size,
+                        contract.frame_size, generator=rng)
 
     with torch.no_grad():
         pt_anom, pt_sev, pt_emb = model(audio, video)
@@ -241,12 +157,35 @@ def verify_equivalence(model: InferenceWrapper, onnx_path: str | Path,
                                          b.flatten().unsqueeze(0)).item())
 
     return {
-        "equivalent": close(pt_anom, onn_anom) and close(pt_sev, onn_sev),
+        "equivalent": (close(pt_anom, onn_anom) and close(pt_sev, onn_sev)
+                       and close(pt_emb, onn_emb)),
         "anom_max_abs_error": float((pt_anom - onn_anom).abs().max()),
         "sev_max_abs_error": float((pt_sev - onn_sev).abs().max()),
         "emb_cosine_similarity": cos(pt_emb, onn_emb),
+        "emb_max_abs_error": float((pt_emb - onn_emb).abs().max()),
+        "input_seed": seed,
+        "validation_scope": "synthetic_numerical_check_not_benchmark_quality",
         "atol": atol, "rtol": rtol,
     }
+
+
+def verify_export_bundle(wrapper, summary: dict, int8_atol: float = 0.03) -> dict:
+    if int8_atol < 0 or not float(int8_atol) < float("inf"):
+        raise ValueError("INT8 tolerance must be finite and non-negative")
+    results = {}
+    for name, path, tolerance in (
+        ("fp32", summary["onnx_path"], 1e-3),
+        ("int8", summary.get("int8_path"), int8_atol),
+    ):
+        if path:
+            results[name] = [verify_equivalence(wrapper, path, atol=tolerance, seed=seed)
+                             for seed in (123, 456, 789)]
+    passed = all(result.get("equivalent") is True
+                 for checks in results.values() for result in checks)
+    if summary.get("quantize_error"):
+        passed = False
+    return {"passed": passed, "checks": results,
+            "quality_status": "requires_real_manifest_evaluation"}
 
 
 def main() -> None:
@@ -256,6 +195,8 @@ def main() -> None:
                    help="also produce an INT8 quantized graph")
     p.add_argument("--verify", action="store_true",
                    help="verify ONNX vs PyTorch equivalence")
+    p.add_argument("--int8-atol", type=float, default=0.03,
+                   help="absolute numerical tolerance for the separate INT8 check")
     p.add_argument("--ckpt", required=True,
                    help="trained checkpoint with reference embedding and calibrated threshold")
     args = p.parse_args()
@@ -279,7 +220,7 @@ def main() -> None:
     embed_dim = mcfg.get("embed_dim", 256)
 
     encoder = SyncEncoder(embed_dim=embed_dim,
-                          stem_embed=mcfg.get("stem_embed", 64),
+                          stem_embed=mcfg.get("stem_embed", 128),
                           num_mamba_blocks=mcfg.get("num_mamba_blocks", 2),
                           d_state=mcfg.get("d_state", 16),
                           keep_ratio=mcfg.get("keep_ratio", 0.5),
@@ -300,11 +241,17 @@ def main() -> None:
         encoder=cml.encoder, projector=cml.projector,
         severity_head=cml.severity_head,
         reference_anomaly=state["reference_embedding"], export_mode=False)
+    wrapper.preprocessing = Preprocessing.from_config(cfg)
     wrapper.eval()
 
     summary = export_onnx(wrapper, args.out, quantize_int8=args.quantize)
     metadata = {
         "checkpoint": str(checkpoint_path),
+        "checkpoint_sha256": sha256_file(checkpoint_path),
+        "config_sha256": state.get("config_sha256"),
+        "preprocessing": wrapper.preprocessing.to_dict(),
+        "batch_size": 1,
+        "opset_version": summary["opset_version"],
         "decision_threshold": float(state["decision_threshold"]),
         "score_type": state["score_type"],
         "calibration": state.get("calibration"),
@@ -312,16 +259,23 @@ def main() -> None:
     output_paths = [Path(args.out)]
     if summary.get("int8_path"):
         output_paths.append(Path(summary["int8_path"]))
+    if args.verify:
+        verification = verify_export_bundle(wrapper, summary, args.int8_atol)
+        write_report(Path(args.out).with_suffix(".verification.json"), verification)
+        if not verification["passed"]:
+            p.exit(1, f"ONNX numerical verification failed: {verification}\n")
     for model_path in output_paths:
-        model_path.with_suffix(".json").write_text(
-            json.dumps(metadata, indent=2), encoding="utf-8")
+        model_metadata = metadata | {"model_sha256": sha256_file(model_path),
+                                     "quantized": model_path != Path(args.out)}
+        weights_path = Path(str(model_path) + ".data")
+        if weights_path.exists():
+            model_metadata["external_weights"] = {
+                "filename": weights_path.name,
+                "sha256": sha256_file(weights_path),
+            }
+        write_report(model_path.with_suffix(".json"), model_metadata)
     for k, v in summary.items():
         print(f"METRIC export_{k}={v}")
-
-    if args.verify:
-        res = verify_equivalence(wrapper, args.out)
-        for k, v in res.items():
-            print(f"METRIC verify_{k}={v}")
 
 
 if __name__ == "__main__":

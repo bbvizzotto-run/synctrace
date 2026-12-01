@@ -316,7 +316,7 @@ class SpatiotemporalAttributionEngine:
         _Bm, _Tm, H, W = spatial_map.shape
         region_scores = {}
         for region in REGION_FRAC:
-            mask = make_region_mask(H, W, region).unsqueeze(0).unsqueeze(1)
+            mask = make_region_mask(H, W, region).to(spatial_map.device).unsqueeze(0).unsqueeze(1)
             region_scores[region] = (spatial_map * mask).flatten(2).mean(2).detach()
 
         result = {

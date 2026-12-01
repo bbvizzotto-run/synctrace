@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from collections import defaultdict
 from pathlib import Path
 
 import torch
@@ -63,31 +64,44 @@ def build_manifest(
     rows = []
     missing = []
     metadata_path = release / "meta_data.csv"
+    by_path = defaultdict(list)
     with metadata_path.open(newline="", encoding="utf-8-sig") as stream:
         for metadata in csv.DictReader(stream):
-            identities = _identity_ids(metadata)
-            if not identities or not set(identities).issubset(test_ids):
-                continue
             video = _video_path(release, metadata).resolve()
-            if not video.is_relative_to(root) or not video.is_file():
-                missing.append(video)
-                continue
-            label = "real" if (
-                metadata.get("method", "").lower() == "real" or
-                metadata.get("type") == "RealVideo-RealAudio"
-            ) else "fake"
-            rows.append({
-                "relative_path": video.relative_to(root).as_posix(),
-                "label": label,
-                "speaker_id": identities[0],
-                "identity_ids": ";".join(identities),
-                "source": ":".join(filter(None, (
-                    metadata.get("method", ""), metadata.get("type", "")))),
-                "race": metadata.get("race", ""),
-                "gender": metadata.get("gender", ""),
-                "method": metadata.get("method", ""),
-                "type": metadata.get("type", ""),
-            })
+            by_path[video].append(metadata)
+    for video, entries in by_path.items():
+        identities = sorted({identity for entry in entries
+                             for identity in _identity_ids(entry)})
+        # Check the union BEFORE selection: a duplicate row must never hide
+        # a donor identity that belongs to training or validation.
+        if not identities or not set(identities).issubset(test_ids):
+            continue
+        if not video.is_relative_to(root) or not video.is_file():
+            missing.append(video)
+            continue
+        labels = {"real" if (entry.get("method", "").lower() == "real" or
+                             entry.get("type") == "RealVideo-RealAudio")
+                  else "fake" for entry in entries}
+        if len(labels) != 1:
+            raise ValueError(f"conflicting real/fake labels for {video}")
+        metadata = entries[0]
+        methods = sorted({entry.get("method", "") for entry in entries})
+        def merged(key, entries=entries):
+            values = sorted({entry.get(key, "") for entry in entries})
+            return values[0] if len(values) == 1 else "ambiguous:" + ";".join(values)
+        rows.append({
+            "relative_path": video.relative_to(root).as_posix(),
+            "label": labels.pop(),
+            "speaker_id": metadata["source"],
+            "identity_ids": ";".join(identities),
+            "source": merged("method") + ":" + merged("type"),
+            "race": merged("race"), "gender": merged("gender"),
+            "method": methods[0] if len(methods) == 1 else "ambiguous",
+            "method_candidates": ";".join(methods),
+            "metadata_rows": len(entries),
+            "metadata_ambiguous": str(len(methods) > 1).lower(),
+            "type": merged("type"),
+        })
 
     if missing:
         examples = "\n  - ".join(str(path) for path in missing[:5])
@@ -104,7 +118,8 @@ def build_manifest(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fieldnames = (
         "relative_path", "label", "speaker_id", "identity_ids", "source",
-        "race", "gender", "method", "type")
+        "race", "gender", "method", "type", "method_candidates",
+        "metadata_rows", "metadata_ambiguous")
     with output_path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=fieldnames)
         writer.writeheader()

@@ -19,6 +19,6 @@ methods:
 fairness_requirements:
   - identical_identity_split
   - identical_16_frame_112px_input
-  - identical_8_second_logmel_window
+  - identical_3_2_second_logmel_window
   - same_device_and_batch_size
   - three_reported_seeds

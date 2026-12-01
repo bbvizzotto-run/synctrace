@@ -1,0 +1,26 @@
+{
+  "status": "validated_environment_snapshot_not_a_portable_lockfile",
+  "python": "3.12.14",
+  "packages": {
+    "torch": "2.14.0",
+    "torchvision": "0.29.0",
+    "torchaudio": "2.11.0",
+    "numpy": "1.26.4",
+    "scipy": "1.17.1",
+    "opencv-contrib-python": "4.11.0.86",
+    "mediapipe": "0.10.21",
+    "onnx": "1.22.0",
+    "onnxruntime": "1.29.0",
+    "onnxscript": "0.7.1",
+    "fastapi": "0.141.1",
+    "starlette": "1.6.0",
+    "anyio": "4.15.0",
+    "httpx": "0.28.1",
+    "pytest": "9.1.1",
+    "ruff": "0.16.6",
+    "pyyaml": "6.0.3"
+  },
+  "tests_passed": 76,
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "cuda_runtime": "13.0"
+}

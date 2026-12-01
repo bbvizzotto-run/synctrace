@@ -25,8 +25,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from src.data.dataloaders import extract_audio, extract_frames
-from src.data.dataset import _mel_spectrogram, fit_mel_length
+from src.data.preprocessing import Preprocessing
+from src.data.preprocessing import extract_inputs as _extract_inputs
 from src.sae.spatiotemporal_attribution import (
     SpatiotemporalAttributionEngine,
     colorize_heatmap,
@@ -39,17 +39,8 @@ MAX_AUDIO_SAMPLES = int(SAMPLE_RATE * MAX_AUDIO_S)
 
 
 def extract_inputs(video_path: str | Path):
-    """Load a video file and return (mel (80,320), video (16,3,112,112)) tensors."""
-    import torch
-
-    video_path = Path(video_path)
-    raw_audio = extract_audio(video_path, SAMPLE_RATE, MAX_AUDIO_SAMPLES)
-    frames = extract_frames(
-        video_path, MAX_FRAMES, max_duration_s=MAX_AUDIO_S)  # (16,112,112,3) RGB
-    mel = fit_mel_length(_mel_spectrogram(raw_audio, SAMPLE_RATE), 320)
-    video = frames.transpose(0, 3, 1, 2).astype(np.float32) / 255.0
-    return torch.from_numpy(np.ascontiguousarray(mel)).float(), \
-        torch.from_numpy(np.ascontiguousarray(video)).float()
+    """Use the default input contract (legacy convenience entry point)."""
+    return _extract_inputs(video_path, Preprocessing())
 
 
 def _tensorify(arr: np.ndarray) -> torch.Tensor:
@@ -71,9 +62,10 @@ class SyncTraceDemo:
 
     def __init__(self, cml_model, attribution_decoder,
                  reference_embedding: torch.Tensor, decision_threshold: float,
-                 device: str = "cpu"):
+                 device: str = "cpu", preprocessing: Preprocessing | None = None):
         import torch
 
+        self.preprocessing = preprocessing or Preprocessing()
         self.device = torch.device(device)
         self.cml = cml_model.to(self.device).eval()
         self.engine = SpatiotemporalAttributionEngine(
@@ -84,7 +76,7 @@ class SyncTraceDemo:
         self.decision_threshold = float(decision_threshold)
 
     def _load_inputs(self, video_path: str | Path):
-        return extract_inputs(video_path)
+        return _extract_inputs(video_path, self.preprocessing)
 
     def score(self, video_path: str | Path) -> dict:
         """Anomaly + severity + heatmap over one video clip."""
@@ -97,6 +89,9 @@ class SyncTraceDemo:
         audio = audio.unsqueeze(0).to(self.device)
         video = video.unsqueeze(0).to(self.device)
 
+        if self.device.type == "cuda":
+            torch.cuda.synchronize(self.device)
+        t_inference = time.perf_counter()
         with torch.no_grad():
             embedding = self.cml.encode(audio, video)
             reference = self._reference.unsqueeze(0).expand_as(embedding)
@@ -104,6 +99,10 @@ class SyncTraceDemo:
                 embedding, reference)[0])
             severity = float(self.cml.severity_head(embedding)[0].clamp(0, 1))
 
+        if self.device.type == "cuda":
+            torch.cuda.synchronize(self.device)
+        inference_ms = (time.perf_counter() - t_inference) * 1000
+        t_attribution = time.perf_counter()
         heatmaps = []
         audio.requires_grad_(True)
         video.requires_grad_(True)
@@ -120,29 +119,31 @@ class SyncTraceDemo:
             "verdict": "FAKE" if anomaly >= self.decision_threshold else "REAL",
             "decision_threshold": round(self.decision_threshold, 4),
             "heatmaps_png": heatmaps,
-            "n_frames": MAX_FRAMES,
+            "n_frames": self.preprocessing.max_frames,
+            "inference_time_ms": round(inference_ms, 2),
+            "attribution_time_ms": round((time.perf_counter() - t_attribution) * 1000, 2),
+            "total_time_ms": round((time.perf_counter() - t0) * 1000, 2),
+            "attribution_status": "gradcam",
+            "backend": "pytorch",
             "prep_time_s": round(t_prep, 4),
         }
 
 
 class OnnxSyncTraceDemo:
-    """Demo inference backend using the quantized INT8 ONNX graph.
+    """ONNX prediction backend; the exported graph has no attribution maps."""
 
-    Same contract as SyncTraceDemo but heatmap attribution is not available
-    in the graph (exported graph is inference-only); the demo overlays the
-    top-saliency frames returned by the audio-band energy proxy instead.
-    """
-
-    def __init__(self, onnx_path: str | Path, decision_threshold: float):
+    def __init__(self, onnx_path: str | Path, decision_threshold: float,
+                 preprocessing: Preprocessing | None = None):
         import onnxruntime as ort
 
         self.sess = ort.InferenceSession(str(onnx_path),
                                          providers=["CPUExecutionProvider"])
+        self.preprocessing = preprocessing or Preprocessing()
         self.path = str(onnx_path)
         self.decision_threshold = float(decision_threshold)
 
     def _load_inputs(self, video_path: str | Path):
-        audio, video = extract_inputs(video_path)
+        audio, video = _extract_inputs(video_path, self.preprocessing)
         return (audio.unsqueeze(0).numpy(), video.unsqueeze(0).numpy())
 
     def score(self, video_path: str | Path) -> dict:
@@ -154,18 +155,17 @@ class OnnxSyncTraceDemo:
         t_inf = time.perf_counter() - t1
         anomaly = float(anom[0])
         severity = float(np.clip(sev[0], 0.0, 1.0))
-        # audio-band proxy for frame saliency (band energy weighted)
-        energy = a[0].mean(axis=0)
-        top = int(np.argmax(energy))
         return {
             "anomaly_score": round(anomaly, 4),
             "severity": round(severity, 4),
             "verdict": "FAKE" if anomaly >= self.decision_threshold else "REAL",
             "decision_threshold": round(self.decision_threshold, 4),
-            "top_suspicious_frame": int(top),
             "inference_time_ms": round(t_inf * 1000, 2),
             "prep_time_s": round(t_prep, 4),
             "backend": "onnxruntime_int8",
             "heatmaps_png": [],
-            "n_frames": MAX_FRAMES,
+            "n_frames": getattr(self, "preprocessing", Preprocessing()).max_frames,
+            "attribution_time_ms": 0.0,
+            "attribution_status": "unavailable_in_onnx_graph",
+            "total_time_ms": round((time.perf_counter() - t0) * 1000, 2),
         }

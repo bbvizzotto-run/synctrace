@@ -48,7 +48,8 @@ def test_manifest_rejects_any_train_identity_in_a_fake_pair(tmp_path):
         validate_manifest_split(rows, _checkpoint_split())
 
 
-def test_builder_uses_only_checkpoint_test_identities(tmp_path):
+@pytest.mark.parametrize("duplicate", [None, "method_conflict", "hidden_train_identity"])
+def test_builder_uses_only_checkpoint_test_identities(tmp_path, duplicate):
     release = tmp_path / "FakeAVCeleb_v1.2"
     real_dir = release / "RealVideo-RealAudio" / "group" / "men" / "test_id"
     fake_dir = release / "FakeVideo-RealAudio" / "group" / "men" / "test_id"
@@ -76,14 +77,28 @@ def test_builder_uses_only_checkpoint_test_identities(tmp_path):
              "method": "faceswap", "type": "FakeVideo-RealAudio",
              "path": "leaked.mp4", "": "FakeAVCeleb/FakeVideo-RealAudio/group/men/train_id"},
         ])
+        if duplicate:
+            writer.writerow({
+                "source": "test_id", "target1": "train_id" if duplicate == "hidden_train_identity" else "test_id",
+                "target2": "-", "method": "wav2lip", "type": "FakeVideo-RealAudio",
+                "path": "fake.mp4", "": "FakeAVCeleb/FakeVideo-RealAudio/group/men/test_id"})
     checkpoint = tmp_path / "checkpoint.pt"
     torch.save(_checkpoint_split(), checkpoint)
     output = tmp_path / "manifest.csv"
 
+    if duplicate == "hidden_train_identity":
+        with pytest.raises(ValueError, match="both authentic and fake"):
+            build_manifest(tmp_path, checkpoint, output)
+        return
     counts = build_manifest(tmp_path, checkpoint, output)
 
     assert counts == {"real": 1, "fake": 1, "test_identities": 1}
     rows = list(csv.DictReader(output.open()))
+    if duplicate:
+        fake = next(row for row in rows if row["label"] == "fake")
+        assert fake["method"] == "ambiguous"
+        assert fake["method_candidates"] == "faceswap;wav2lip"
+        assert fake["metadata_rows"] == "2"
     assert {row["relative_path"] for row in rows} == {
         "FakeAVCeleb_v1.2/RealVideo-RealAudio/group/men/test_id/real.mp4",
         "FakeAVCeleb_v1.2/FakeVideo-RealAudio/group/men/test_id/fake.mp4",

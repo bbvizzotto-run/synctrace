@@ -61,11 +61,12 @@ class SyncTraceDataset(Dataset):
                  regions: tuple[str, ...] = ("lips", "lower_face"),
                  manipulate_frames_ratio: float = 0.6, seed: int = 42,
                  donor_strategy: str = "self_temporal",
-                 augment: bool = True):
+                 augment: bool = True, frame_size: int = 112):
         self.clips = clips
         self.generator = generator
         self.sample_rate = sample_rate
         self.max_frames = max_frames
+        self.frame_size = frame_size
         self.max_duration_s = max_duration_s
         self.mel_frames = mel_frames
         self.cache_audio = cache_audio
@@ -114,6 +115,7 @@ class SyncTraceDataset(Dataset):
         gen = PseudoForgeryGenerator(backend=generator_config["backend"],
                                      seed=generator_config["seed"])
         return cls(clips, gen, sample_rate=d["sample_rate"],
+                   frame_size=config["model"].get("frame_size", 112),
                    max_frames=d["max_frames"],
                    max_duration_s=d.get("max_duration_s", 3.2),
                    mel_frames=d.get("mel_frames", 320),
@@ -150,6 +152,7 @@ class SyncTraceDataset(Dataset):
         recipe_seed = self.seed + self.epoch * len(self.clips) + idx
         frames = extract_frames(
             clip.video_path, max_frames=self.max_frames,
+            target_size=self.frame_size,
             max_duration_s=self.max_duration_s)
         audio = self._get_audio(clip)
 
@@ -171,6 +174,7 @@ class SyncTraceDataset(Dataset):
             donor = self.clips[candidates[recipe_seed % len(candidates)]]
             donor_frames = extract_frames(
                 donor.video_path, max_frames=self.max_frames,
+                target_size=self.frame_size,
                 max_duration_s=self.max_duration_s)
             donor_audio = self._get_audio(donor)
             visual_offset_frames = 0
@@ -254,9 +258,10 @@ class SyncTraceDataset(Dataset):
         visual_applied = bool(forgery.visual_gt_masks.any())
 
         attribution_gt = np.zeros((self.max_frames, 7), dtype=np.float32)
+        visual_temporal_gt = forgery.visual_gt_masks.reshape(self.max_frames, -1).any(axis=1)
         if recipe.visual_severity > 0:
             region_index = {"lips": 0, "lower_face": 1, "full_face": 2}[recipe.region]
-            attribution_gt[forgery.temporal_gt, region_index] = 1.0
+            attribution_gt[visual_temporal_gt, region_index] = 1.0
         if recipe.audio_severity > 0:
             attribution_gt[:, 3:] = 1.0
 
@@ -284,6 +289,7 @@ class SyncTraceDataset(Dataset):
             "visual_applied": torch.tensor(visual_applied),
             "manipulation_effective": torch.tensor(changed),
             "temporal_gt": torch.from_numpy(forgery.temporal_gt).float(),
+            "visual_temporal_gt": torch.from_numpy(visual_temporal_gt).float(),
             "visual_gt": torch.from_numpy(forgery.visual_gt_masks).float(),
             "attribution_gt": torch.from_numpy(attribution_gt),
             "clip": str(clip.video_path),

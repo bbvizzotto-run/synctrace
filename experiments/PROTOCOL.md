@@ -41,7 +41,9 @@ scores are saved for subgroup/error analysis.
 
 Training uses authentic clips and on-the-fly pseudo-forgeries. Recipes vary
 deterministically by epoch; validation recipes and authentic views remain
-fixed. The best checkpoint is selected solely by total validation loss. After
+fixed. The best checkpoint is selected solely by `val_contrastive_loss` (paired
+triplet, manifold separation and authentic compactness), excluding severity
+and attribution losses. After
 selection, an authentic centroid is computed from the training split and the
 decision threshold is chosen on validation pseudo-forgeries by balanced
 accuracy. Neither model selection, centroid estimation nor threshold
@@ -81,3 +83,39 @@ only on a single best run.
 Every ablation retains the full model's data, optimizer, update budget and
 seed. The no-SAE model is compared on detection/severity, while its untrained
 decoder must not be presented as a localization result.
+
+## Frozen SIVP campaign (2026-12-01)
+
+The canonical configuration is `config/campaign_sivp_v1.yaml`, campaign name
+`synctrace_sivp_v1`, methodology `synctrace_visual_gt_v3`. Hyperparameters and
+budget remain those of the frozen FP32 detection-v3 setup. The new version
+fixes visual ground truth for joint audio/video recipes and clips detector
+and detached decoder gradients independently. Do not pool its runs with
+historical checkpoints marked `synctrace_manifold_v2`.
+
+Visual temporal targets derive from the actual pixel masks. Whole-clip audio
+perturbations must not label every visual frame as altered. Four audio
+channels currently share a whole-clip modality target; their scores do not
+validate frequency-specific localization. Decoder metrics use its training
+batch-centroid representation and are explicitly separated from Grad-CAM
+metrics using the checkpoint's authentic training centroid. Grad-CAM is
+available independently of decoder supervision, including the no-SAE ablation.
+
+Metadata rows resolving to the same video are consolidated before identity
+eligibility checks. Eligibility uses the union of all recorded identities;
+conflicting manipulation methods remain explicitly ambiguous. A video is
+counted only once. The historical seed-42 manifest has 75 real and 352 unique
+fake videos, rather than the 354 fake metadata rows initially counted.
+
+The historical v3 held-out result (AUROC 0.5204) is disclosed as development
+evidence. Do not tune hyperparameters on its test results. The SIVP campaign
+is a declared correctness revision, not a test-guided search. Report all
+three seeds and every declared variant, including negative results.
+
+`flops_g` in schema-v2 reports counts only operations supported by the PyTorch
+profiler (convolution and matrix multiplication); it is not total model FLOPs.
+Model encode latency excludes preprocessing, severity and attribution. Record
+these scopes, hardware and thread counts in every comparison. Undefined
+optional metrics use JSON null with a status; primary metrics must be finite.
+The summary rejects missing primary metrics and mixed datasets, protocols or
+hardware. Baselines remain pending until actual matched runs are available.

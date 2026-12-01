@@ -16,7 +16,8 @@ def identity_disjoint_splits(
     ratios: tuple[float, float, float] = (0.70, 0.15, 0.15),
 ) -> dict[str, list[AVClip]]:
     """Partition clips by speaker without identity leakage across splits."""
-    if len(ratios) != 3 or not np.isclose(sum(ratios), 1.0):
+    if (len(ratios) != 3 or any(not np.isfinite(ratio) or ratio <= 0 for ratio in ratios)
+            or not np.isclose(sum(ratios), 1.0)):
         raise ValueError("ratios must be three values that sum to 1.0")
 
     grouped: dict[str, list[AVClip]] = defaultdict(list)

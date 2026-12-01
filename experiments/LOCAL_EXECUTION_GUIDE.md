@@ -55,7 +55,7 @@ identidades:
 
 ```bash
 python scripts/audit_pseudo_forgeries.py \
-  --config config/campaign_local.yaml \
+  --config config/campaign_sivp_v1.yaml \
   --benchmark fakeavceleb --data-root "$PWD/FakeAV" \
   --max-clips 100 --max-samples 30 --seed 42
 ```
@@ -76,17 +76,17 @@ A raiz pode apontar diretamente para `FakeAVCeleb_v1.2` ou para sua pasta pai
 funcional com 12 identidades, uma época e saídas isoladas:
 
 ```bash
-python -m src.engine.train --config config/campaign_local.yaml \
+python -m src.engine.train --config config/campaign_sivp_v1.yaml \
   --benchmark fakeavceleb --data-root "$PWD/FakeAV" \
   --max-clips 12 --epochs 1 --seed 42 --device cuda
 ```
 
 O teste grava o checkpoint em
-`experiments/checkpoints/synctrace_local_rtx5070ti_manifoldv2_pilot12/`.
+`experiments/checkpoints/synctrace_sivp_v1_pilot12/`.
 Depois, faça o piloto metodológico com 100 identidades e 10 épocas:
 
 ```bash
-python -m src.engine.train --config config/campaign_local.yaml \
+python -m src.engine.train --config config/campaign_sivp_v1.yaml \
   --benchmark fakeavceleb --data-root "$PWD/FakeAV" \
   --max-clips 100 --epochs 10 --seed 42 --device cuda
 ```
@@ -99,13 +99,13 @@ execuções completas.
 Com o piloto aprovado, execute sem `--max-clips` e sem `--epochs`:
 
 ```bash
-python -m src.engine.train --config config/campaign_local.yaml \
+python -m src.engine.train --config config/campaign_sivp_v1.yaml \
   --benchmark fakeavceleb --data-root "$PWD/FakeAV" \
   --seed 42 --device cuda
 ```
 
 Repita com `--seed 52` e `--seed 62`. Os checkpoints calibrados serão gravados
-em `experiments/checkpoints/synctrace_local_rtx5070ti_manifoldv2/` e conterão o centróide
+em `experiments/checkpoints/synctrace_sivp_v1/` e conterão o centróide
 autêntico, o tipo de escore, o limiar escolhido exclusivamente na validação e
 os pesos do SAE. O escore de detecção é a distância ao centróide autêntico,
 explicitamente otimizada pela perda de compactação e separação do manifold. O
@@ -118,7 +118,7 @@ treinamento, calibração e inferência e são recusadas pelas ferramentas atuai
 Para AV-LipSync-TIMIT, altere apenas o loader e a raiz:
 
 ```bash
-python -m src.engine.train --config config/campaign_local.yaml \
+python -m src.engine.train --config config/campaign_sivp_v1.yaml \
   --benchmark avlipsync-timit --data-root /caminho/para/avspoof \
   --seed 42 --device cuda
 ```
@@ -134,7 +134,7 @@ As opções implementadas são `full`, `fixed_severity`, `no_mamba`,
 separado.
 
 ```bash
-python -m src.engine.train --config config/campaign_local.yaml \
+python -m src.engine.train --config config/campaign_sivp_v1.yaml \
   --data-root /caminho/para/fakeavceleb --seed 42 --device cuda \
   --ablation no_mamba
 ```
@@ -150,7 +150,7 @@ Gere automaticamente um manifesto sem vazamento a partir do checkpoint e do
 ```bash
 python scripts/build_fakeavceleb_manifest.py \
   --data-root "$PWD/FakeAV" \
-  --checkpoint experiments/checkpoints/synctrace_local_rtx5070ti_manifoldv2/best_seed42.pt \
+  --checkpoint experiments/checkpoints/synctrace_sivp_v1/best_seed42.pt \
   --output experiments/manifests/fakeavceleb_seed42.csv
 ```
 
@@ -158,10 +158,10 @@ O construtor inclui uma falsificação somente se origem e todos os alvos forem
 identidades de teste. Em seguida, execute:
 
 ```bash
-python -m src.engine.evaluate --config config/campaign_local.yaml \
+python -m src.engine.evaluate --config config/campaign_sivp_v1.yaml \
   --data-root "$PWD/FakeAV" \
   --test-manifest experiments/manifests/fakeavceleb_seed42.csv \
-  --checkpoint experiments/checkpoints/synctrace_local_rtx5070ti_manifoldv2/best_seed42.pt \
+  --checkpoint experiments/checkpoints/synctrace_sivp_v1/best_seed42.pt \
   --seed 42 --device cuda \
   --output experiments/reports/fakeavceleb_seed42.json
 ```
@@ -185,7 +185,7 @@ sementes.
 
 ```bash
 python -m src.export.export_onnx \
-  --ckpt experiments/checkpoints/synctrace_local_rtx5070ti_manifoldv2/best_seed42.pt \
+  --ckpt experiments/checkpoints/synctrace_sivp_v1/best_seed42.pt \
   --out artifacts/synctrace.onnx --quantize --verify
 
 # Linux
@@ -200,3 +200,24 @@ python -m uvicorn src.demo.app:app --port 8000
 A exportação cria um arquivo JSON ao lado de cada ONNX contendo o limiar
 calibrado. A aplicação retorna estado `unavailable` e recusa análises quando o
 checkpoint, o centróide autêntico ou esse metadado estiverem ausentes.
+
+## Campanha SIVP congelada
+
+As correções de ground truth visual e clipping independente inauguram
+`methodology_version: synctrace_visual_gt_v3`. Não combinar resultados com
+checkpoints históricos v2. Para planejar ou executar as quinze combinações:
+
+```bash
+PYTHONPATH=. venv/bin/python scripts/run_campaign.py --data-root ./FakeAV --stage plan
+PYTHONPATH=. venv/bin/python scripts/run_campaign.py --data-root ./FakeAV --stage all --device cuda
+```
+
+O orquestrador preserva saídas existentes e escreve configurações resolvidas
+por variante para a avaliação. A execução sequencial completa com agregação
+está em `scripts/run_sivp_campaign.sh`; execute-a da raiz dentro de tmux.
+Consulte o log `experiments/logs/sivp_campaign.log`.
+
+A suíte HTTP requer execução sem as restrições de sockets do sandbox local.
+O bloqueio observado no TestClient desapareceu fora desse isolamento.
+Exportações atuais usam opset 18 e sidecars com hashes e pré-processamento;
+reexporte modelos antigos antes de utilizá-los na demo atual.

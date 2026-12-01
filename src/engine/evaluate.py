@@ -10,8 +10,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
-import json
 import time
 from pathlib import Path
 from typing import Any
@@ -21,13 +19,19 @@ import torch
 import yaml
 
 from src.cml.contrastive_misalignment_learner import ContrastiveMisalignmentLearner
-from src.data.dataloaders import extract_audio, extract_frames
-from src.data.dataset import _mel_spectrogram, fit_mel_length
+from src.data.preprocessing import Preprocessing, extract_inputs
 from src.encoder.sync_encoder import SyncEncoder
-from src.engine.benchmark import auroc_from_scores, average_precision, eer_from_scores
-from src.engine.train import build_real_loaders
+from src.engine.metrics import (
+    METRICS_VERSION,
+    auroc_from_scores,
+    average_precision,
+    eer_from_scores,
+)
+from src.engine.reporting import sha256_file, write_report
+from src.engine.train import _runtime_provenance, _split_provenance, build_real_loaders
 from src.sae.spatiotemporal_attribution import (
     AttributionDecoder,
+    SpatiotemporalAttributionEngine,
     frame_iou,
     precision_at_k,
 )
@@ -79,7 +83,7 @@ def validate_manifest_split(
         encoded = row.get("identity_ids", "").strip()
         identities = {
             value.strip() for value in encoded.split(";") if value.strip()
-        } or {row["speaker_id"].strip()}
+        } | {row["speaker_id"].strip()}
         leaked = identities & (train_ids | val_ids)
         unknown = identities - test_ids
         if leaked or unknown:
@@ -140,20 +144,8 @@ def _build_model(config: dict[str, Any], checkpoint: str, device: torch.device):
 
 
 def _clip_tensors(path: str, config: dict[str, Any], device: torch.device):
-    data = config["data"]
-    duration = data.get("max_duration_s", 3.2)
-    frames = extract_frames(
-        Path(path), max_frames=data["max_frames"],
-        target_size=config["model"]["frame_size"], max_duration_s=duration)
-    audio = extract_audio(
-        Path(path), sample_rate=data["sample_rate"],
-        max_samples=int(data["sample_rate"] * duration))
-    video = torch.from_numpy(frames).permute(0, 3, 1, 2).float().unsqueeze(0).to(device) / 255.0
-    mel_array = fit_mel_length(
-        _mel_spectrogram(audio, data["sample_rate"]),
-        data.get("mel_frames", 320))
-    mel = torch.from_numpy(mel_array).float().unsqueeze(0).to(device)
-    return mel, video
+    mel, video = extract_inputs(path, Preprocessing.from_config(config))
+    return mel.unsqueeze(0).to(device), video.unsqueeze(0).to(device)
 
 
 def _pseudo_metrics(model, decoder, loader, device: torch.device,
@@ -223,12 +215,53 @@ def _pseudo_metrics(model, decoder, loader, device: torch.device,
         "visual_temporal_precision_at_4": safe_mean(temporal_patk),
         "visual_region_accuracy": safe_mean(region_hits),
         "n_visual_localization": len(temporal_iou),
+        "decoder_reference": "batch_authentic_centroid_v2",
+        "audio_target_scope": "whole_clip_modality_not_frequency_localization",
         "attribution_status": (
             "evaluated" if attribution_enabled else "disabled_by_ablation"),
     }
 
 
-def _efficiency(model, config: dict[str, Any], device: torch.device) -> dict[str, float]:
+def _gradcam_metrics(model, decoder, loader, reference, device):
+    """Evaluate the maps actually displayed by the PyTorch demo, separately."""
+    engine = SpatiotemporalAttributionEngine(decoder)
+    spatial_ious, temporal_ious, precision, temporal_auroc = [], [], [], []
+    try:
+        for batch in loader:
+            for index, applied in enumerate(batch["visual_applied"]):
+                if not bool(applied):
+                    continue
+                result = engine.attribution_map(
+                    model, batch["neg_a"][index:index + 1].to(device),
+                    batch["neg_v"][index:index + 1].to(device), reference,
+                    temporal_gt=batch["visual_temporal_gt"][index],
+                    spatial_gt=batch["visual_gt"][index])
+                metrics = result["metrics"]
+                spatial_ious.append(metrics.miou_spatial)
+                temporal_ious.append(metrics.miou_temporal)
+                precision.append(metrics.precision_at_k)
+                temporal_auroc.append(metrics.auroc)
+    finally:
+        for handle in engine._hook_handles:
+            handle.remove()
+        engine._activation.clear()
+    def mean(values):
+        finite = [value for value in values if np.isfinite(value)]
+        return float(np.mean(finite)) if finite else None
+    return {
+        "reference": "checkpoint_training_authentic_centroid",
+        "status": "evaluated" if spatial_ious else "no_visual_targets",
+        "n_visual_localization": len(spatial_ious),
+        "n_temporal_auroc": int(sum(np.isfinite(value) for value in temporal_auroc)),
+        "spatial_miou_at_0_5": mean(spatial_ious),
+        "temporal_top4_iou": mean(temporal_ious),
+        "temporal_precision_at_4": mean(precision),
+        "temporal_auroc": mean(temporal_auroc),
+        "spectral_localization": "not_validated_no_band_specific_ground_truth",
+    }
+
+
+def _efficiency(model, config: dict[str, Any], device: torch.device) -> dict[str, Any]:
     audio = torch.randn(1, 80, 320, device=device)
     video = torch.randn(1, config["model"]["num_frames"], 3, config["model"]["frame_size"], config["model"]["frame_size"], device=device)
     with torch.no_grad():
@@ -244,9 +277,21 @@ def _efficiency(model, config: dict[str, Any], device: torch.device) -> dict[str
             if device.type == "cuda":
                 torch.cuda.synchronize(device)
             timings.append((time.perf_counter() - start) * 1000)
+    # PyTorch's profiler counts supported convolution/matmul operations only.
+    # Keep that limitation explicit instead of presenting a constant as FLOPs.
+    with torch.no_grad(), torch.profiler.profile(
+            activities=[torch.profiler.ProfilerActivity.CPU], with_flops=True) as profile:
+        model.encode(audio, video)
+    flops = sum(event.flops for event in profile.key_averages())
     return {
         "params_m": sum(parameter.numel() for parameter in model.parameters()) / 1e6,
-        "flops_g": model.encoder.flops_estimate(config["model"]["num_frames"]) / 1e9,
+        "flops_g": flops / 1e9,
+        "flops_scope": "profiler_supported_conv_matmul_only_not_total_model_flops",
+        "flops_convention": "multiply_add_counts_as_two",
+        "parameter_scope": "encoder_projector_severity_head_excludes_attribution",
+        "latency_scope": "encode_only_excludes_preprocessing_severity_and_attribution",
+        "batch_size": 1,
+        "memory_status": "cuda_allocated_peak" if device.type == "cuda" else "not_measured_cpu",
         "latency_ms_median": float(np.median(timings)),
         "latency_ms_p95": float(np.percentile(timings, 95)),
         "peak_memory_mb": float(torch.cuda.max_memory_allocated(device) / 1024**2) if device.type == "cuda" else float("nan"),
@@ -265,6 +310,7 @@ def main() -> None:
     args = parser.parse_args()
     config = _load_config(args.config)
     device = torch.device(args.device)
+    runtime = _runtime_provenance(device)
     model, decoder, checkpoint_state, config = _build_model(
         config, args.checkpoint, device)
     if args.seed != checkpoint_state.get("seed"):
@@ -272,23 +318,31 @@ def main() -> None:
             f"--seed {args.seed} does not match checkpoint seed "
             f"{checkpoint_state.get('seed')}")
     loaders = build_real_loaders(config, args.data_root, args.seed)
+    rebuilt = _split_provenance(loaders, args.seed, tuple(
+        checkpoint_state["data_split"]["ratios"][key]
+        for key in ("train", "val", "test")))
+    if rebuilt != checkpoint_state["data_split"]:
+        raise ValueError("dataset identity splits or clip manifests changed since training")
     reference = checkpoint_state["reference_embedding"].to(device).reshape(1, -1)
     real_scores, fake_scores, predictions = [], [], []
     rows = load_test_manifest(args.test_manifest, args.data_root)
     identity_coverage = validate_manifest_split(rows, checkpoint_state)
     threshold = float(checkpoint_state["decision_threshold"])
     with torch.no_grad():
-        for row in rows:
+        for index, row in enumerate(rows):
             audio, video = _clip_tensors(row["absolute_path"], config, device)
             embedding = model.encode(audio, video)
             score = torch.pairwise_distance(
                 embedding, reference.expand_as(embedding)).cpu()
             (real_scores if row["label"] == "real" else fake_scores).append(score)
             score_value = float(score.item())
+            if (index + 1) % 25 == 0:
+                print(f"METRIC evaluated={index + 1}/{len(rows)}", flush=True)
             predictions.append({
                 key: row[key] for key in (
                     "relative_path", "label", "speaker_id", "identity_ids",
-                    "source", "race", "gender", "method", "type")
+                    "source", "race", "gender", "method", "type",
+                    "method_candidates", "metadata_rows", "metadata_ambiguous")
                 if key in row
             } | {
                 "score": score_value,
@@ -300,10 +354,18 @@ def main() -> None:
     fake_tensor = torch.cat(fake_scores)
     specificity = float((real_tensor < threshold).float().mean())
     sensitivity = float((fake_tensor >= threshold).float().mean())
-    manifest_sha256 = hashlib.sha256(
-        Path(args.test_manifest).read_bytes()).hexdigest()
+    manifest_sha256 = sha256_file(args.test_manifest)
     report = {
+        "schema_version": 2,
+        "metrics_version": METRICS_VERSION,
+        "evaluation_target_version": "pixel_visual_gt_v1",
         "status": "licensed_dataset_result",
+        "evaluation_mode": "in_domain",
+        "campaign_name": config.get("campaign_name", "synctrace"),
+        "preprocessing": Preprocessing.from_config(config).to_dict(),
+        "runtime": runtime,
+        "training_runtime": checkpoint_state.get("runtime"),
+        "checkpoint_sha256": sha256_file(args.checkpoint),
         "dataset": config["data"]["benchmark"], "seed": args.seed,
         "methodology_version": checkpoint_state.get("methodology_version"),
         "config_sha256": checkpoint_state.get("config_sha256"),
@@ -327,14 +389,14 @@ def main() -> None:
             model, decoder, loaders["test"], device,
             attribution_enabled=config["contrastive"].get(
                 "attribution_weight", 0.0) > 0.0),
+        "gradcam": _gradcam_metrics(
+            model, decoder, loaders["test"], reference.squeeze(0), device),
         "efficiency": _efficiency(model, config, device),
         "predictions": predictions,
     }
-    target = Path(args.output)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(report, indent=2, allow_nan=True), encoding="utf-8")
+    write_report(args.output, report)
     print(f"METRIC mode=licensed_dataset auroc={report['detection']['auroc']:.4f}")
-    print(f"METRIC report={target}")
+    print(f"METRIC report={args.output}")
 
 
 if __name__ == "__main__":

@@ -49,13 +49,32 @@ jobs:
 
       - name: Expand grid and run experiments
         id: grid
+        env:
+          GRID_JSON: ${{ inputs.grid }}
+          EPOCHS: ${{ inputs.epochs }}
+          DEVICE: ${{ steps.gpu.outputs.device }}
+          OMP_NUM_THREADS: '2'
+          MKL_NUM_THREADS: '2'
         run: |
           python - <<'EOF'
           import json, itertools, subprocess, os, sys
 
-          grid = json.loads('${{ github.event.inputs.grid }}')
-          epochs = '${{ github.event.inputs.epochs }}'
-          device = '${{ steps.gpu.outputs.device }}'
+          grid = json.loads(os.environ['GRID_JSON'])
+          epochs = int(os.environ['EPOCHS'])
+          device = os.environ['DEVICE']
+          if not isinstance(grid, dict) or not grid or set(grid) - {'embed_dim', 'margin'}:
+              sys.exit('grid must contain only embed_dim and/or margin')
+          if not 1 <= epochs <= 10:
+              sys.exit('smoke epochs must be between 1 and 10')
+          for key, options in grid.items():
+              if not isinstance(options, list) or not options or len(options) > 8:
+                  sys.exit('grid values must be nonempty lists of at most eight values')
+              if any(not isinstance(v, (int, float)) or isinstance(v, bool) for v in options):
+                  sys.exit('grid values must be numeric')
+              if key == 'embed_dim' and any(not isinstance(v, int) or not 8 <= v <= 1024 for v in options):
+                  sys.exit('embed_dim values must be integers between 8 and 1024')
+              if key == 'margin' and any(not 0 <= v <= 1.2 for v in options):
+                  sys.exit('margin values must be between 0 and 1.2')
           keys, values = grid.keys(), grid.values()
           results = []
           failed = False
@@ -64,7 +83,7 @@ jobs:
               run_id = "_".join(f"{k}{v}" for k, v in cfg.items())
               cmd = [sys.executable, "-m", "src.engine.train",
                      "--config", "config/train.yaml",
-                     "--epochs", epochs, "--device", device]
+                     "--epochs", str(epochs), "--device", device]
               for k, v in cfg.items():
                   cmd += [f"--{k}", str(v)]
               log = f"experiments/run_{run_id}.log"

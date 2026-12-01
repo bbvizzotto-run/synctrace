@@ -14,20 +14,23 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import tempfile
+import threading
 from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse
 
+from src.data.preprocessing import Preprocessing
 from src.demo.inference import OnnxSyncTraceDemo, SyncTraceDemo
+from src.engine.reporting import sha256_file
 
 app = FastAPI(title="SyncTrace Demo", version="0.1.0")
 
 _demo = None
 _demo_info: dict = {}
+_demo_lock = threading.RLock()
 
 DEFAULT_ONNX = Path("artifacts/synctrace_int8.onnx")
 DEFAULT_CHECKPOINT = Path(
@@ -35,7 +38,7 @@ DEFAULT_CHECKPOINT = Path(
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 
 
-def _make_demo():
+def _make_demo_unlocked():
     global _demo, _demo_info
     if _demo is not None:
         return
@@ -46,10 +49,19 @@ def _make_demo():
             if not metadata_path.exists():
                 raise FileNotFoundError(f"missing ONNX metadata: {metadata_path}")
             metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            if metadata.get("model_sha256") != sha256_file(onnx_path):
+                raise ValueError("ONNX metadata does not match the model hash; re-export the checkpoint")
+            if weights := metadata.get("external_weights"):
+                filename = weights["filename"]
+                if Path(filename).name != filename:
+                    raise ValueError("invalid external ONNX weights filename")
+                if sha256_file(onnx_path.parent / filename) != weights["sha256"]:
+                    raise ValueError("external ONNX weights hash mismatch")
             if metadata.get("score_type") != "authentic_centroid_l2_v2":
                 raise ValueError("ONNX metadata has an unsupported score type")
             _demo = OnnxSyncTraceDemo(
-                onnx_path, decision_threshold=metadata["decision_threshold"])
+                onnx_path, decision_threshold=metadata["decision_threshold"],
+                preprocessing=Preprocessing(**metadata["preprocessing"]))
             _demo_info = {"backend": "onnx_int8", "model": str(onnx_path)}
         except Exception as exc:  # noqa: BLE001
             _demo = None
@@ -115,7 +127,8 @@ def _make_demo():
         device = "cpu"
         _demo = SyncTraceDemo(
             cml, decoder, state["reference_embedding"],
-            state["decision_threshold"], device=device)
+            state["decision_threshold"], device=device,
+            preprocessing=Preprocessing.from_config(cfg))
         _demo_info = {
             "backend": "pytorch", "device": device,
             "model": str(checkpoint_path),
@@ -125,14 +138,30 @@ def _make_demo():
         _demo_info = {"backend": "unavailable", "error": str(exc)}
 
 
+def _make_demo():
+    with _demo_lock:
+        _make_demo_unlocked()
+
+
+def _copy_upload(source, target):
+    size = 0
+    while chunk := source.read(min(1024 * 1024, MAX_UPLOAD_BYTES - size + 1)):
+        size += len(chunk)
+        if size > MAX_UPLOAD_BYTES:
+            raise HTTPException(413, "video exceeds the 100 MB upload limit")
+        target.write(chunk)
+    if size == 0:
+        raise HTTPException(400, "empty video upload")
+
+
 @app.get("/", response_class=HTMLResponse)
-async def index(request: Request):
+def index(request: Request):
     _make_demo()
     return INDEX_HTML
 
 
 @app.post("/analyze")
-async def analyze(video: UploadFile = File(...)):  # noqa: B008
+def analyze(video: UploadFile = File(...)):  # noqa: B008
     _make_demo()
     if _demo is None:
         raise HTTPException(503, _demo_info.get("error", "model unavailable"))
@@ -141,22 +170,22 @@ async def analyze(video: UploadFile = File(...)):  # noqa: B008
     ext = Path(video.filename).suffix.lower()
     if ext not in {".mp4", ".webm", ".mov", ".avi", ".mkv"}:
         raise HTTPException(400, f"unsupported extension {ext}")
-    with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp:
-        shutil.copyfileobj(video.file, tmp)
-        tmp_path = tmp.name
-        upload_size = tmp.tell()
-    try:
-        if upload_size > MAX_UPLOAD_BYTES:
-            raise HTTPException(413, "video exceeds the 100 MB upload limit")
-        result = _demo.score(tmp_path)
-        result.update(_demo_info)
-        return result
-    finally:
-        Path(tmp_path).unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(prefix="synctrace-upload-") as directory:
+        tmp_path = Path(directory) / ("clip" + ext)
+        with tmp_path.open("wb") as target:
+            _copy_upload(video.file, target)
+        # Sync routes run in FastAPI's worker pool. Serialize access to the
+        # stateful Grad-CAM hooks while leaving the ASGI event loop free.
+        with _demo_lock:
+            try:
+                result = _demo.score(tmp_path)
+            except (RuntimeError, ValueError) as exc:
+                raise HTTPException(400, "cannot analyze video: invalid input or model output") from exc
+            return result | _demo_info
 
 
 @app.get("/health")
-async def health():
+def health():
     _make_demo()
     return {"status": "ok" if _demo is not None else "unavailable", **_demo_info}
 
@@ -243,9 +272,9 @@ btn.addEventListener('click',async()=>{
     document.getElementById('sev').textContent=j.severity;
     const v=document.getElementById('vrd');v.textContent=j.verdict;
     v.className='v '+(j.verdict==='FAKE'?'verdict-fake':'verdict-real');
-    document.getElementById('ms').textContent=(j.inference_time_ms??(j.prep_time_s*1000).toFixed(0))+' ms';
+    document.getElementById('ms').textContent=(j.inference_time_ms===undefined?'—':j.inference_time_ms+' ms');
     const hm=document.getElementById('hm'),w=document.getElementById('hm-wrap');
-    hm.innerHTML='';
+    hm.innerHTML='';w.style.display='none';
     if(j.heatmaps_png&&j.heatmaps_png.length){w.style.display='block';
       j.heatmaps_png.forEach(s=>{const im=document.createElement('img');im.src=s;hm.appendChild(im)})}
     document.getElementById('meta').textContent='backend: '+(j.backend||'?')+' — '+((j.model&&'model: '+j.model+' — ')||'')+'prep: '+j.prep_time_s+' s';

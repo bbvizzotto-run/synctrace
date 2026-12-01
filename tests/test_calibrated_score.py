@@ -7,7 +7,7 @@ from torch import nn
 from src.cml.contrastive_misalignment_learner import (
     ContrastiveMisalignmentLearner,
 )
-from src.engine.train import _calibrate_threshold
+from src.engine.train import _calibrate_threshold, _clip_task_gradients
 
 
 class _IdentityEncoder(nn.Module):
@@ -94,3 +94,22 @@ def test_calibration_thresholds_distance_to_authentic_reference():
     assert balanced_accuracy == 1.0
     assert diagnostics["auroc"] == 1.0
     assert diagnostics["pseudo_score_mean"] > diagnostics["real_score_mean"]
+
+
+def test_calibration_all_ties_has_reproducible_balanced_accuracy():
+    loader = [{"anchor_a": torch.ones(2, 1), "anchor_v": torch.empty(2, 0),
+               "neg_a": torch.ones(2, 1), "neg_v": torch.empty(2, 0)}]
+    threshold, accuracy, diagnostics = _calibrate_threshold(
+        _EmbeddingModel(), loader, torch.zeros(1), torch.device("cpu"))
+    assert threshold > 1.0
+    assert accuracy == 0.5
+    assert (diagnostics["true_negative_rate"] + diagnostics["true_positive_rate"]) / 2 == accuracy
+
+
+def test_attribution_gradient_scale_cannot_change_detection_clipping():
+    detector, decoder = nn.Linear(1, 1, bias=False), nn.Linear(1, 1, bias=False)
+    detector.weight.grad = torch.full_like(detector.weight, 2)
+    decoder.weight.grad = torch.full_like(decoder.weight, 10000)
+    _clip_task_gradients(detector, decoder, 1.0)
+    assert float(detector.weight.grad) > 0.99
+    assert float(decoder.weight.grad) <= 1.0

@@ -1,5 +1,9 @@
 # SyncTrace Experimental Campaign Audit
 
+> Documento histórico de agosto de 2026. Para o estado atual, consulte
+> `../ANALISE_E_PLANO_CONCLUSAO_SYNCTRACE.md` e a configuração
+> `../config/campaign_sivp_v1.yaml`.
+
 ## Estado verificado em 18 de agosto de 2026
 
 O repositório contém um esqueleto de carregadores para FakeAVCeleb e AV-LipSync-TIMIT, um conjunto de dados que gera pseudo-forgeries on-the-fly, uma configuração de treinamento e um workflow manual de experimentos. Entretanto, não há dados locais em `data/`, não há GPU NVIDIA disponível nesta máquina e o workflow do GitHub requer um runner `self-hosted` para a execução padrão de 25 épocas.

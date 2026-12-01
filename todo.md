@@ -1,21 +1,26 @@
-# Experimental Campaign TODO
+# Synctrace — conclusão para submissão à SIVP
 
-- [x] Auditar dados, código de treinamento, protocolos, artefatos existentes e recursos computacionais.
-- [ ] Localizar e validar os diretórios extraídos autorizados de FakeAVCeleb e AV-LipSync-TIMIT.
-- [ ] Pesquisar fontes oficiais e condições de acesso para obter os dois datasets ou alternativas publicamente permitidas.
-- [ ] Obter somente os dados licenciados ou publicamente acessíveis e registrar quaisquer etapas que exijam aprovação do mantenedor.
-- [ ] Preencher, com os dados acadêmicos fornecidos e o aceite pessoal do usuário, os formulários oficiais de FakeAVCeleb e LipSyncTIMIT.
-- [ ] Submeter os formulários somente após confirmação explícita do usuário e registrar as solicitações realizadas.
-- [x] Registrar a solicitação FakeAVCeleb enviada e manter a campanha oficial bloqueada até a aprovação dos mantenedores.
-- [x] Implementar e validar o protocolo reprodutível, os scripts de ablação e os comparadores sem declarar métricas de benchmark antes do acesso aos dados.
-- [x] Definir splits fixos, sementes, métricas, critérios de parada e comparadores multimodais.
-- [x] Criar guia de execução local e script de diagnóstico para a RTX 5070 Ti.
-- [x] Preparar configuração inicial com mixed precision para validação na RTX 5070 Ti.
-- [ ] Preparar FakeAVCeleb e AV-LipSync-TIMIT para treinamento e avaliação reprodutíveis no ambiente local.
-- [ ] Executar treinamento completo do SyncTrace e registrar métricas por base e semente.
-- [ ] Executar ablações de severidade, Mamba--Attention e Spatiotemporal Attribution Engine.
-- [ ] Comparar qualidade, latência, parâmetros, FLOPs e memória contra baselines multimodais.
-- [ ] Atualizar tabelas, figuras e discussão do manuscrito com resultados verificados.
-- [x] Executar a suíte de validação e enviar código, resultados e manuscrito atualizados ao repositório remoto.
-- [x] Criar cronograma detalhado de execução para a campanha experimental após a liberação de dados e GPU pela SKKU.
-- [x] Avaliar alternativas locais, online gratuitas e educacionais de GPU para a campanha experimental oficial.
+- [x] Confirmar alvo: Signal, Image and Video Processing; assinatura sem APC.
+- [x] Registrar afiliação UNIPAMPA e fornecimento dos dados pela equipe SKKU.
+- [x] Auditar código, checkpoint, dados presentes e divergência com GitHub.
+- [x] Corrigir AP em empates e remover matrizes quadráticas das métricas/calibração.
+- [x] Consolidar vídeos duplicados no manifesto, preservando ambiguidades e identidades.
+- [x] Compartilhar contrato de pré-processamento e limitar decodificação à janela.
+- [x] Corrigir ground truth visual de receitas conjuntas e isolar clipping por tarefa.
+- [x] Separar métricas de decoder e Grad-CAM; documentar limites do GT de áudio.
+- [x] Corrigir limites de upload, concorrência da demo e nomes das latências.
+- [x] Validar numericamente FP32/INT8 e fortalecer sidecars e hashes.
+- [x] Implementar JSON estrito, proveniência e agregação validada das três sementes.
+- [x] Corrigir gatilhos de tags e interpolação de entradas no CI.
+- [x] Executar suíte integral fora do sandbox: 76 testes aprovados.
+- [x] Avaliar checkpoint histórico v3: AUROC 0,5204 em 75 reais / 352 falsos únicos.
+- [x] Congelar campanha SIVP v1 em FP32 e preparar matriz de 15 execuções.
+- [ ] Concluir três sementes e quatro ablações da campanha SIVP v1, sem ocultar resultados negativos.
+- [ ] Comparar FP32/INT8 nos mesmos clipes reais e falsos e registrar limites de qualidade.
+- [ ] Implementar/validar comparadores com fontes e condições experimentais explícitas.
+- [ ] Obter AV-LipSync-TIMIT completo ou decidir formalmente retirar a avaliação externa do escopo.
+- [ ] Conferir integridade e correspondência do ZIP FakeAVCeleb quando a transferência terminar.
+- [ ] Receber a fonte LaTeX do Prism e preencher unidade/campus, contato e ORCID reais.
+- [ ] Definir licença do código e distribuição permitida dos artefatos.
+- [ ] Integrar correções no GitHub e verificar CI remoto da versão nova.
+- [ ] Redigir o artigo para SIVP com resultados verificados e limitações completas.

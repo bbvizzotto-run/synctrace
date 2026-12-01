@@ -167,7 +167,10 @@ def extract_frames(video_path: Path, max_frames: int = 32,
     src_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     n_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     if n_frames <= 0:
-        n_frames = int(cap.get(cv2.CAP_PROP_DURATION_MS) / 1000 * src_fps)
+        if max_duration_s is None:
+            cap.release()
+            raise RuntimeError(f"unknown frame count for {video_path}; specify a duration")
+        n_frames = int(max_duration_s * src_fps)
     n_frames = max(1, n_frames)
     if max_duration_s is not None:
         n_frames = min(n_frames, max(1, int(src_fps * max_duration_s)))
@@ -179,7 +182,7 @@ def extract_frames(video_path: Path, max_frames: int = 32,
 
     frames = []
     idx = 0
-    while cap.isOpened():
+    while cap.isOpened() and idx <= indices[-1]:
         ret, frame = cap.read()
         if not ret:
             break

@@ -11,6 +11,7 @@ build/
 # Virtual environments
 .venv/
 venv/
+venv-python314/
 
 # IDE
 .idea/
@@ -32,6 +33,19 @@ experiments/reports/
 experiments/smoke_*.yaml
 experiments/*smoke*.json
 nohup.out
+FakeAV/
+scripts/data/
+*.patch
+*.pid
+*.ses
+experiments/*.log
+experiments/training_*.yaml
+experiments/manifests/
+experiments/audits/
+experiments/logs/
+experiments/resolved/
+experiments/cache/
+experiments/campaign_plan.json
 
 # LaTeX build artifacts
 paper/*.aux

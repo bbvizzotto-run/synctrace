@@ -85,3 +85,16 @@ def test_quantized_model_runs_in_ort(tmp_path):
     assert outs[0].shape == (1,) and outs[1].shape == (1,) and outs[2].shape == (1, 128)
 
 import onnxruntime as ort_
+
+
+def test_bundle_rejects_int8_numerical_failure(monkeypatch):
+    import src.export.export_onnx as module
+
+    def verify(_model, path, **_kwargs):
+        return {"equivalent": path != "int8.onnx"}
+    monkeypatch.setattr(module, "verify_equivalence", verify)
+    result = module.verify_export_bundle(wrapper, {
+        "onnx_path": "fp32.onnx", "int8_path": "int8.onnx"})
+    assert result["passed"] is False
+    assert len(result["checks"]["fp32"]) == 3
+    assert len(result["checks"]["int8"]) == 3

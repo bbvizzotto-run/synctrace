@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.metadata
 import json
 import platform
 import random
@@ -28,9 +29,11 @@ from torch.utils.data import DataLoader
 from src.cml.contrastive_misalignment_learner import ContrastiveMisalignmentLearner
 from src.data.dataloaders import AVLipSyncTIMITLoader, FakeAVCelebLoader
 from src.data.dataset import SyncTraceDataset
+from src.data.preprocessing import Preprocessing
 from src.data.pseudo_forgery_generator import PseudoForgeryGenerator
 from src.data.splits import identity_disjoint_splits
 from src.encoder.sync_encoder import SyncEncoder
+from src.engine.metrics import auroc_from_scores, binary_curve
 from src.sae.spatiotemporal_attribution import AttributionDecoder
 
 
@@ -50,11 +53,13 @@ def _load_config(path: str) -> dict[str, Any]:
 def _make_dataset(config: dict[str, Any], clips, seed: int,
                   augment: bool) -> SyncTraceDataset:
     data = config["data"]
+    contract = Preprocessing.from_config(config)
     generator_config = data["generator"]
     generator = PseudoForgeryGenerator(
         backend=generator_config["backend"], seed=seed)
     return SyncTraceDataset(
         clips, generator, sample_rate=data["sample_rate"],
+        frame_size=contract.frame_size,
         max_frames=data["max_frames"],
         max_duration_s=data.get("max_duration_s", 3.2),
         mel_frames=data.get("mel_frames", 320),
@@ -159,10 +164,38 @@ def _runtime_provenance(device: torch.device) -> dict[str, Any]:
         "cudnn": torch.backends.cudnn.version(),
         "git_commit": git_commit,
         "git_dirty": git_dirty,
+        "torch_threads": torch.get_num_threads(),
+        "dependencies": {
+            name: importlib.metadata.version(name)
+            for name in ("torch", "torchvision", "torchaudio", "numpy",
+                         "mediapipe", "opencv-contrib-python", "onnxruntime")
+            if importlib.util.find_spec(name.replace("-", "_")) is not None
+            or name == "opencv-contrib-python"
+        },
     }
+    source_paths = sorted({
+        *Path("src").rglob("*.py"), *Path("scripts").glob("*.py"),
+        *Path("config").glob("*.yaml"),
+        Path("requirements.txt"), Path("requirements-dev.txt"),
+    })
+    source_manifest = {
+        path.as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in source_paths if path.is_file()
+    }
+    runtime["source_manifest"] = source_manifest
+    runtime["source_tree_sha256"] = hashlib.sha256(
+        json.dumps(source_manifest, sort_keys=True).encode()).hexdigest()
     if device.type == "cuda":
         runtime["gpu"] = torch.cuda.get_device_name(device)
     return runtime
+
+
+def _clip_task_gradients(model, attrib, max_norm):
+    # A detached SAE loss must not rescale detection gradients through a
+    # shared clipping norm. This also keeps no_sae a clean ablation.
+    for module in (model, attrib):
+        torch.nn.utils.clip_grad_norm_(module.parameters(), max_norm=max_norm,
+                                      error_if_nonfinite=True)
 
 
 def _batch_metrics(
@@ -213,29 +246,13 @@ def _batch_metrics(
                 scaler.scale(loss).backward()
                 scaler.unscale_(optimizer)
                 if gradient_clip_norm is not None:
-                    torch.nn.utils.clip_grad_norm_(
-                        [
-                            parameter
-                            for group in optimizer.param_groups
-                            for parameter in group["params"]
-                        ],
-                        max_norm=gradient_clip_norm,
-                        error_if_nonfinite=True,
-                    )
+                    _clip_task_gradients(model, attrib, gradient_clip_norm)
                 scaler.step(optimizer)
                 scaler.update()
             else:
                 loss.backward()
                 if gradient_clip_norm is not None:
-                    torch.nn.utils.clip_grad_norm_(
-                        [
-                            parameter
-                            for group in optimizer.param_groups
-                            for parameter in group["params"]
-                        ],
-                        max_norm=gradient_clip_norm,
-                        error_if_nonfinite=True,
-                    )
+                    _clip_task_gradients(model, attrib, gradient_clip_norm)
                 optimizer.step()
     modes = batch.get("manipulation_mode", [])
     batch_count = max(1, len(modes))
@@ -314,35 +331,19 @@ def _calibrate_threshold(model, loader: DataLoader, reference: torch.Tensor,
     if not authentic or not forged:
         raise ValueError("validation data is required to calibrate the decision threshold")
     real_scores, fake_scores = torch.cat(authentic), torch.cat(forged)
-    values = torch.unique(torch.cat([real_scores, fake_scores])).sort().values
-    scale = max(1.0, float(values.abs().max()))
-    epsilon = torch.finfo(values.dtype).eps * scale * 4
-    if values.numel() == 1:
-        threshold_candidates = torch.stack([
-            values[0] - epsilon, values[0] + epsilon])
-    else:
-        midpoints = (values[:-1] + values[1:]) / 2
-        threshold_candidates = torch.cat([
-            values[:1] - epsilon, midpoints, values[-1:] + epsilon])
-    best_threshold, best_balanced_accuracy = float(threshold_candidates[0]), -1.0
-    for threshold in threshold_candidates:
-        true_negative_rate = (real_scores < threshold).float().mean()
-        true_positive_rate = (fake_scores >= threshold).float().mean()
-        balanced_accuracy = float((true_negative_rate + true_positive_rate) / 2)
-        if balanced_accuracy > best_balanced_accuracy:
-            best_threshold = float(threshold)
-            best_balanced_accuracy = balanced_accuracy
+    fpr, tpr, candidates = binary_curve([fake_scores], [real_scores])
+    balanced = (1 - fpr + tpr) / 2
+    best = int(balanced.argmax())
+    best_threshold = float(candidates[best])
+    best_balanced_accuracy = float(balanced[best])
     true_negative_rate = float((real_scores < best_threshold).float().mean())
     true_positive_rate = float((fake_scores >= best_threshold).float().mean())
-    comparisons = (
-        (fake_scores[:, None] > real_scores[None, :]).float() +
-        0.5 * (fake_scores[:, None] == real_scores[None, :]).float())
     diagnostics = {
         "real_score_mean": float(real_scores.mean()),
         "real_score_std": float(real_scores.std(unbiased=False)),
         "pseudo_score_mean": float(fake_scores.mean()),
         "pseudo_score_std": float(fake_scores.std(unbiased=False)),
-        "auroc": float(comparisons.mean()),
+        "auroc": auroc_from_scores([fake_scores], [real_scores]),
         "true_negative_rate": true_negative_rate,
         "true_positive_rate": true_positive_rate,
     }
@@ -436,7 +437,7 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
             torch.save({
                 "seed": seed, "epoch": epoch + 1, "config": config,
                 "config_sha256": config_sha256,
-                "methodology_version": "synctrace_manifold_v2",
+                "methodology_version": "synctrace_visual_gt_v3",
                 "data_split": data_split,
                 "runtime": runtime,
                 "model": model.state_dict(), "attribution": attrib.state_dict(),
