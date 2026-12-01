@@ -51,6 +51,15 @@ permanecem em `experiments/reports/` e, para os controles, em
 Os logs preservam a conclusão das campanhas; nenhum resultado foi substituído
 por uma semente mais favorável.
 
+## Diagnóstico inicial disponível
+
+A calibração do modelo completo usa autênticos e pseudofalsificações de
+validação, sem clipes falsos do teste. Seus AUROCs estão registrados em cada
+relatório. O desempenho nessa tarefa sintética não deve ser apresentado como
+validação de deepfakes reais; comparar as duas distribuições é o próximo passo
+do diagnóstico. A localização do decoder e a do Grad-CAM também são tarefas
+distintas, ambas avaliadas em máscaras sintéticas, sem GT externo real.
+
 ## Pendências encerradas
 
 - ZIP FakeAVCeleb conferido integralmente: 22.046 arquivos, 21.544 MP4, CRCs e

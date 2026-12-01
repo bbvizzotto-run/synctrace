@@ -10,25 +10,27 @@ Manuscript planned for *Signal, Image and Video Processing* (SIVP, Springer).
 Author affiliation: Universidade Federal do Pampa (UNIPAMPA), Brazil.
 The subscription publication route has no APC.
 
-> **Manuscript status:** `paper/manuscript.pdf` is a pre-campaign snapshot.
-> Its warm-start/synthetic numbers are not publishable benchmark results and
-> must be replaced after the licensed-data campaign.
+> **Experimental status:** 24 frozen runs are complete. Full SyncTrace achieved
+> AUROC **0.4503 ± 0.0268** across three seed/split repetitions; the architecture
+> controls also remained near chance. These results do not establish useful
+> real-deepfake detection. See [results and remaining work](PENDENCIAS_SIVP_20261201.md).
+> `paper/manuscript.pdf` and the imported LaTeX are archival drafts requiring revision.
 
 ---
 
-SyncTrace detects, localizes and explains audio–visual lip-sync forgeries by
-learning the manifold of **legitimate lip–speech synchrony** exclusively from
-authentic videos. No labeled synthetic deepfakes are required: a
+SyncTrace investigates audio–visual anomaly detection and attribution by
+learning embeddings exclusively from authentic videos and generated perturbations.
+Training uses no benchmark deepfake clips: a
 controlled-severity pseudo-forgery generator supplies both the contrastive
 signal and the automatic ground truth for localization evaluation.
 Its default perturbations shift audio and facial motion within the same clip,
 preserving identity so speaker/timbre mismatch cannot become a shortcut.
 
-## Scientific contributions
+## Implemented components
 
 | Contribution | What it means |
 |---|---|
-| Self-supervised contrastive learning | Trained only on real videos — no dataset/generator bias from synthetic labels |
+| Self-supervised contrastive learning | Uses authentic source clips and generated perturbations; transfer to real forgeries is not established |
 | Continuous severity regression | Learns authentic clips as severity 0 and pseudo-forgeries on a 0–1 scale alongside manifold-distance detection |
 | Localizable explainability | Grad-CAM video maps and a separately evaluated attribution decoder; current audio targets identify the affected modality, not a specific frequency band |
 | Edge-oriented backbone | Hybrid Mamba SSM + sparse frame Attention, exportable to ONNX opset 18 with optional INT8 dynamic quantization; latency must be measured on the target hardware |
@@ -37,7 +39,7 @@ preserving identity so speaker/timbre mismatch cannot become a shortcut.
 
 ```
 config/                       Declarative YAML configuration (train.yaml)
-paper/                        Snapshot PDF do manuscrito (fonte LaTeX no Overleaf/Prism)
+paper/                        Archival PDF, imported LaTeX, author metadata and revision notes
 src/
   encoder/                    SyncEncoder — Mamba–Attention hybrid backbone
   cml/                        Contrastive Misalignment Learner + severity regressor
@@ -48,8 +50,8 @@ src/
   engine/                     Training loop and benchmark harness (METRIC output)
   demo/                       FastAPI web app: trained-model video analysis,
                               severity, verdict and heatmap visualization
-  export/                     ONNX export (torch dynamo, opset 17) + INT8 quantization
-                              and exact PyTorch↔ONNX Runtime equivalence verification
+  export/                     ONNX export (torch dynamo, opset 18) + INT8 quantization
+                              and tolerance-based PyTorch/ONNX Runtime verification
 tests/                        Unit and integration test suite (pytest)
 experiments/                  Protocols, run configs and execution guides
 .github/workflows/            ci.yml (lint/tests/smoke), experiment.yml (CPU smoke grid)
