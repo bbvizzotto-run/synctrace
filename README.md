@@ -16,6 +16,11 @@ The subscription publication route has no APC.
 > real-deepfake detection. See [results and remaining work](PENDENCIAS_SIVP_20261201.md).
 > `paper/manuscript.pdf` and the imported LaTeX are archival drafts requiring revision.
 
+The subsequent [local-alignment pilot](RESULTADOS_ALINHAMENTO_LOCAL_20261201.md)
+implements an experimental lightweight student and teacher-guided training.
+Its registered validation AUROC was 0.6543 at 2,000 updates and 0.5784 at 8,000;
+these single-seed development results do not replace the frozen v1 benchmark.
+
 ---
 
 SyncTrace investigates audio–visual anomaly detection and attribution by
