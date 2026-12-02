@@ -23,7 +23,11 @@ these single-seed development results do not replace the frozen v1 benchmark.
 The later [executable hybrid](RESULTADOS_HIBRIDO_20261201.md) achieved validation
 AUROC 0.7936 ± 0.0018 over three optimization seeds on one fixed identity split.
 It has 8.49 M parameters and remains an uncalibrated development candidate.
-Independent external evaluation is still pending.
+The [paired DeepfakeTIMIT diagnostic](RESULTADOS_EXTERNOS_20261202.md) then
+evaluated 960 inputs without exclusions: primary hybrid AUROC **0.6397** versus
+reference **0.6684**. Identity overlap remains unaudited, and this face-swap
+diagnostic does not replace AV-LipSync-TIMIT or establish independent lip-sync
+generalization. Local pdfLaTeX now compiles the official SIVP template.
 
 ---
 

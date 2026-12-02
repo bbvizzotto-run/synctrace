@@ -1,0 +1,251 @@
+{
+  "status": "external_diagnostic_identity_audit_pending",
+  "confirmatory": false,
+  "models": {
+    "reference": {
+      "bundle": "experiments/checkpoints/visual_transfer_controls_v1/reference.pt",
+      "sha256": "708ac0e73cbce1e67f49f37af838bb3f81e67f6cccef3ddedcfa59958c795d47",
+      "role": "frozen_published_pretrained_coordinate_reference"
+    },
+    "hybrid_seed42": {
+      "bundle": "experiments/checkpoints/hybrid_candidate_v1/model.pt",
+      "sha256": "cbca84fc8c08597cff4b275353ac5d4cc0bdd9dc0c03495d11c5bd502046fa9b",
+      "role": "primary_frozen_candidate_first_registered_seed"
+    },
+    "hybrid_seed52": {
+      "bundle": "experiments/checkpoints/hybrid_initialization_replicates_v1/hybrid_seed52.pt",
+      "sha256": "8f56ed828ec9340c42268b0a7bc006efad4a6b272f981086753110102a9e035e",
+      "role": "secondary_optimization_seed_no_target_selection"
+    },
+    "hybrid_seed62": {
+      "bundle": "experiments/checkpoints/hybrid_initialization_replicates_v1/hybrid_seed62.pt",
+      "sha256": "c20e2246ee2470c952f0c21c44c85aaaacf392edc7802eab90f1c78958983e95",
+      "role": "secondary_optimization_seed_no_target_selection"
+    }
+  },
+  "protocol_sha256": "08430cecd38a6c2bb01ebe4f0f5729b9daaa605a6d5ae75487e0d3ea4e010d67",
+  "manifest_sha256": "e7b65257353a1e5f51eec109ba24f42f61b45ca16117c23689843a28ca71731d",
+  "pretraining_identity_audit": "pending",
+  "cross_dataset_identity_audit": "pending",
+  "model_selection_on_external": false,
+  "score": "unit_l2_zero_lag_common_interior_higher_is_more_fake",
+  "media_confound": "original_JPEG_vs_fake_H264_video_unresolved",
+  "summary": {
+    "status": "exploratory_not_identity_audited_confirmation",
+    "n_clusters": 16,
+    "bootstrap_repeats": 2000,
+    "bootstrap_seed": 20261201,
+    "subsets": {
+      "combined": {
+        "n_real": 320,
+        "n_fake": 640,
+        "models": {
+          "reference": {
+            "auroc": 0.6683544921875,
+            "donor_pair_bootstrap_percentile95": [
+              0.6311564941406249,
+              0.7090570068359375
+            ]
+          },
+          "hybrid_seed42": {
+            "auroc": 0.6397265625,
+            "donor_pair_bootstrap_percentile95": [
+              0.6070592041015624,
+              0.67595703125
+            ]
+          },
+          "hybrid_seed52": {
+            "auroc": 0.6766162109375,
+            "donor_pair_bootstrap_percentile95": [
+              0.6396219482421875,
+              0.717017578125
+            ]
+          },
+          "hybrid_seed62": {
+            "auroc": 0.654013671875,
+            "donor_pair_bootstrap_percentile95": [
+              0.6186011962890625,
+              0.6906806640625
+            ]
+          }
+        },
+        "paired_auroc_difference_vs_reference": {
+          "hybrid_seed42": {
+            "difference": -0.028627929687499942,
+            "donor_pair_bootstrap_percentile95": [
+              -0.04343872070312502,
+              -0.014339721679687457
+            ]
+          },
+          "hybrid_seed52": {
+            "difference": 0.008261718750000036,
+            "donor_pair_bootstrap_percentile95": [
+              -0.011802490234374926,
+              0.030486816406250013
+            ]
+          },
+          "hybrid_seed62": {
+            "difference": -0.014340820312499947,
+            "donor_pair_bootstrap_percentile95": [
+              -0.031983154296875,
+              0.004245483398437514
+            ]
+          }
+        }
+      },
+      "higher_quality": {
+        "n_real": 320,
+        "n_fake": 320,
+        "models": {
+          "reference": {
+            "auroc": 0.635576171875,
+            "donor_pair_bootstrap_percentile95": [
+              0.606442626953125,
+              0.6676699218750001
+            ]
+          },
+          "hybrid_seed42": {
+            "auroc": 0.613212890625,
+            "donor_pair_bootstrap_percentile95": [
+              0.58437353515625,
+              0.647045166015625
+            ]
+          },
+          "hybrid_seed52": {
+            "auroc": 0.6438671875,
+            "donor_pair_bootstrap_percentile95": [
+              0.6121372070312501,
+              0.6826181640625
+            ]
+          },
+          "hybrid_seed62": {
+            "auroc": 0.622802734375,
+            "donor_pair_bootstrap_percentile95": [
+              0.593296142578125,
+              0.657629638671875
+            ]
+          }
+        },
+        "paired_auroc_difference_vs_reference": {
+          "hybrid_seed42": {
+            "difference": -0.02236328125000009,
+            "donor_pair_bootstrap_percentile95": [
+              -0.04037109375000003,
+              -0.00438452148437501
+            ]
+          },
+          "hybrid_seed52": {
+            "difference": 0.008291015625000009,
+            "donor_pair_bootstrap_percentile95": [
+              -0.010039794921874973,
+              0.028088867187499974
+            ]
+          },
+          "hybrid_seed62": {
+            "difference": -0.01277343750000004,
+            "donor_pair_bootstrap_percentile95": [
+              -0.030276123046875,
+              0.0045024414062500104
+            ]
+          }
+        }
+      },
+      "lower_quality": {
+        "n_real": 320,
+        "n_fake": 320,
+        "models": {
+          "reference": {
+            "auroc": 0.7011328125,
+            "donor_pair_bootstrap_percentile95": [
+              0.6485124511718751,
+              0.7594763183593748
+            ]
+          },
+          "hybrid_seed42": {
+            "auroc": 0.666240234375,
+            "donor_pair_bootstrap_percentile95": [
+              0.62133447265625,
+              0.714929931640625
+            ]
+          },
+          "hybrid_seed52": {
+            "auroc": 0.709365234375,
+            "donor_pair_bootstrap_percentile95": [
+              0.661158935546875,
+              0.7608427734375
+            ]
+          },
+          "hybrid_seed62": {
+            "auroc": 0.685224609375,
+            "donor_pair_bootstrap_percentile95": [
+              0.637892822265625,
+              0.734700439453125
+            ]
+          }
+        },
+        "paired_auroc_difference_vs_reference": {
+          "hybrid_seed42": {
+            "difference": -0.03489257812500002,
+            "donor_pair_bootstrap_percentile95": [
+              -0.05095825195312506,
+              -0.02105419921875006
+            ]
+          },
+          "hybrid_seed52": {
+            "difference": 0.008232421874999951,
+            "donor_pair_bootstrap_percentile95": [
+              -0.01570312499999993,
+              0.03478247070312487
+            ]
+          },
+          "hybrid_seed62": {
+            "difference": -0.015908203125000075,
+            "donor_pair_bootstrap_percentile95": [
+              -0.036963378906250025,
+              0.005869873046874987
+            ]
+          }
+        }
+      }
+    }
+  },
+  "n_complete_triplets": 320,
+  "timing_status": "functional_comparison_models_co_resident_not_a_latency_benchmark",
+  "date": "2026-12-02",
+  "counts": {
+    "real": 320,
+    "fake_hq": 320,
+    "fake_lq": 320,
+    "subjects": 32,
+    "donor_pair_clusters": 16
+  },
+  "n_predictions": 960,
+  "n_exclusions": 0,
+  "complete_triplet_summary_identical": true,
+  "report_sha256": "0eeb77efa667706ef77de08896cbf3714c0e1653d031600fadf819b8fcaf579a",
+  "runtime": {
+    "git_commit": "c71852a0b2c0cb58a1f4207bd77d3d059147de11",
+    "git_dirty": true,
+    "source_tree_sha256": "e5afa0fd6ae5b5cd3c8210bd042b3d47fd12935b97b54f520943143066bfac18",
+    "python": "3.12.14",
+    "pytorch": "2.14.0+cu130",
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "torch_threads": 2
+  },
+  "source_snapshot_sha256": "11cc893e2375788c5c9ec973f01b1ca708a896583dfefbdd221e992106d178ca",
+  "data_audit": {
+    "sidecar_zero_lag_correlation_min": 0.9982054853114496,
+    "sequences_with_one_extra_terminal_frame_per_quality": 20,
+    "short_sequences_among_these_per_quality": 2,
+    "full_archive_md5_verified": "DeepfakeTIMIT_only",
+    "VidTIMIT_integrity": "selected_member_CRC32_and_SHA256_not_whole_ZIP_MD5"
+  },
+  "limitations": [
+    "Exploratory; cross-dataset and pretraining identities unaudited.",
+    "Face swaps retain genuine speech; not a lip-sync forgery benchmark.",
+    "Original JPEG versus manipulated H264 visual encoding remains confounded.",
+    "Primary seed42 underperforms the reference; no target-based promotion of seed52.",
+    "Sixteen donor-pair bootstrap clusters do not resolve pretraining overlap.",
+    "No calibrated operating threshold or deployment performance is measured."
+  ]
+}
