@@ -1,5 +1,7 @@
 # Freeze before any model reads DeepfakeTIMIT / corresponding VidTIMIT.
 protocol: external_timit_diagnostic_v1
+amendment: terminal_frame_handling_20261202_before_any_target_inference
+manifest_sha256: e7b65257353a1e5f51eec109ba24f42f61b45ca16117c23689843a28ca71731d
 status: exploratory_external_diagnostic_identity_audit_pending
 confirmatory: false
 candidate: hybrid_seed42
@@ -43,7 +45,7 @@ preprocessing:
   interior_margin: 12
   no_face_policy: record_exclusion_common_to_all_models_no_alternative_crop
   short_clip_policy: fail_if_less_than_30_frames
-  full_duration_frame_difference: allow_at_most_one_frame_only_beyond_first_80_and_record
+  full_duration_frame_difference: allow_and_record_one_extra_terminal_fake_frame_trim_to_original_horizon
 metrics:
   primary: AUROC_HQ_vs_original_and_LQ_vs_original
   secondary: combined_640_fakes_vs_320_unique_originals

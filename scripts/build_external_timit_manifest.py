@@ -87,15 +87,16 @@ def main():
                     raise ValueError("quality variants do not share the original sidecar PCM")
                 metadata = probe_video(fake)
                 delta = metadata["frames"] - len(frame_paths)
-                if delta and (abs(delta) > 1 or min(metadata["frames"], len(frame_paths)) < 80):
-                    raise ValueError("original/fake frame difference affects the frozen analysis horizon")
+                if delta not in (0, 1):
+                    raise ValueError("unexpected original/fake frame count difference")
                 if abs(len(pcm) / 16000 - len(frame_paths) / 25) > 0.041:
                     raise ValueError("original video and sidecar durations differ")
                 metadata["frame_count_difference_vs_original"] = delta
                 metadata["analysis_horizon_frames"] = min(80, len(frame_paths))
                 rows.append({**common, "id": f"{quality}/{subject}/{sentence}", "label": 1, "quality": quality,
                              "input_kind": "video", "video_path": str(fake.relative_to(root)),
-                             "video_sha256": sha256_file(fake), "face_donor": donor})
+                             "video_sha256": sha256_file(fake), "face_donor": donor,
+                             "video_frame_count": metadata["frames"]})
                 quality_audits[quality] = metadata
             audits.append({"subject": subject, "utterance": sentence, "original_frames": len(frame_paths),
                            "sidecar_samples": len(pcm), "original_to_sidecar_zero_lag_correlation": correlation,

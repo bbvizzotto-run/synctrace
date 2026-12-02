@@ -12,7 +12,7 @@ import tarfile
 import urllib.request
 import wave
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from src.data.remote_archive import (
@@ -165,7 +165,7 @@ def main():
         reports.append({"subject": subject, "members": len(report["files"]),
                         "manifest_sha256": digest((root / "subject_manifests" / (subject + ".json")).read_bytes())})
         print(f"COMPLETE subjects={len(reports)}/{len(wanted)} subject={subject}", flush=True)
-    write_json(root / "acquisition_completed.json", {"completed_utc": datetime.now(timezone.utc).isoformat(),
+    write_json(root / "acquisition_completed.json", {"completed_utc": datetime.now(UTC).isoformat(),
                "subjects": reports, "fake_videos": 640, "authentic_sequences": 320,
                "deepfake_archive_sha256": DEEPFAKE_SHA, "models_executed": 0,
                "identity_audit": "pending_cross_dataset_and_pretraining",

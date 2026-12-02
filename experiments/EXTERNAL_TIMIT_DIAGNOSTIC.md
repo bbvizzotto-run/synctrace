@@ -50,9 +50,15 @@ Na auditoria de mídia, antes de inferência, foi encontrado um AVI com 113
 quadros contra 112 JPEGs originais (`fcft0/si1808`, HQ). Os primeiros 80 quadros
 continuam disponíveis em ambas as versões; uma inspeção de pixels na borda,
 fora do rosto, indicou correspondência no mesmo índice e repetição terminal
-aproximada. O manifesto permite e registra diferença de até um quadro **apenas
-além do horizonte fixo de 80**; diferenças dentro desse horizonte interrompem
-a preparação. Não há deslocamento, busca temporal ou ajuste por score.
+aproximada. A auditoria completa de 02/12/2026, ainda antes de qualquer
+inferência externa, encontrou 20 sequências com um quadro adicional em cada
+versão falsa; duas delas têm somente 56 JPEGs originais. A regra inicial,
+que permitia a diferença somente após 80 quadros, interrompeu corretamente a
+preparação. Foi registrada a emenda `terminal_frame_handling_20261202`: exigir
+zero ou um quadro adicional no falso e usar **o horizonte original comum**, até
+80 quadros, descartando somente esse excedente terminal. Verificar também que
+o número efetivamente decodificado corresponde ao contêiner. Não há deslocamento,
+busca temporal ou ajuste por score; todos os 320 trios permanecem elegíveis.
 
 A fala identifica o sujeito da pasta; o doador facial vem do sufixo do AVI.
 O manifesto exige o grafo de 16 pares recíprocos. Esses IDs são locais ao

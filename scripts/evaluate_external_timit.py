@@ -32,6 +32,8 @@ def main():
     if target.exists() or progress.exists():
         parser.error("preserve previous external predictions and reports")
     protocol = yaml.safe_load(Path(args.protocol).read_text())
+    if sha256_file(args.manifest) != protocol["manifest_sha256"]:
+        parser.error("external input manifest differs from the preregistered cohort")
     manifest = json.loads(Path(args.manifest).read_text())
     if (manifest["counts"] != protocol["expected_counts"] or manifest["confirmatory"] is not False
             or manifest["status"] != "external_diagnostic_identity_audit_pending"):

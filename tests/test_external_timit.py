@@ -1,9 +1,13 @@
+import wave
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 import torch
 
 from src.engine.external_timit import (
     clustered_comparison,
+    external_frames,
     numpy_auroc,
     prepare_external_inputs,
     verified_path,
@@ -54,8 +58,51 @@ def test_partial_fake_decoding_cannot_silently_change_the_paired_time_support(tm
     path = tmp_path / "fake.avi"
     path.write_bytes(b"encoded fixture")
     row = {"input_kind": "video", "video_path": "fake.avi", "video_sha256": sha256_file(path),
-           "source_frame_count": 119}
-    monkeypatch.setattr("src.engine.external_timit.dense_frames",
+           "source_frame_count": 119, "video_frame_count": 119}
+    monkeypatch.setattr("src.engine.external_timit.external_frames",
                         lambda path: ([np.zeros((384, 512, 3), dtype=np.uint8)] * 40, 25.))
     with pytest.raises(ValueError, match="support"):
         prepare_external_inputs(tmp_path, row, None, None)
+
+
+@pytest.mark.parametrize("count", [57, 58])
+def test_short_25fps_clips_keep_every_decoded_frame_without_float_truncation(monkeypatch, count):
+    class Capture:
+        position = 0
+        released = False
+
+        def get(self, prop):
+            return 25.
+
+        def isOpened(self):
+            return True
+
+        def read(self):
+            self.position += 1
+            return (True, self.position) if self.position <= count else (False, None)
+
+        def release(self):
+            self.released = True
+
+    capture = Capture()
+    monkeypatch.setattr("src.engine.external_timit.cv2.VideoCapture", lambda path: capture)
+    frames, fps = external_frames("fixture.avi")
+    assert fps == 25 and frames == list(range(1, count + 1)) and capture.released
+def test_terminal_fake_frame_is_trimmed_to_original_short_clip_horizon(tmp_path, monkeypatch):
+    video = tmp_path / "fake.avi"
+    video.write_bytes(b"fake fixture")
+    audio = tmp_path / "original.wav"
+    with wave.open(str(audio), "wb") as stream:
+        stream.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        stream.writeframes(np.zeros(56 * 640, dtype="<i2").tobytes())
+    row = {"input_kind": "video", "video_path": video.name, "video_sha256": sha256_file(video),
+           "source_frame_count": 56, "video_frame_count": 57,
+           "audio_path": audio.name, "audio_sha256": sha256_file(audio)}
+    monkeypatch.setattr("src.engine.external_timit.external_frames",
+                        lambda path: ([np.zeros((384, 512, 3), dtype=np.uint8)] * 57, 25.))
+    detector = SimpleNamespace(detect=lambda frame: SimpleNamespace(x=112., y=64., w=128., h=196.))
+    inputs, coefficients, metadata = prepare_external_inputs(tmp_path, row, detector,
+                                             lambda pcm, rate: np.zeros((319, 13), dtype=np.float32))
+    assert metadata["frames"] == 56
+    assert inputs["bgr224"].shape == (56, 3, 224, 224)
+    assert coefficients.shape == (13, 319)

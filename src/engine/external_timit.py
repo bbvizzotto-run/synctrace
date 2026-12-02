@@ -6,7 +6,6 @@ import cv2
 import numpy as np
 import torch
 
-from scripts.diagnose_pretrained_sync import dense_frames
 from src.data.remote_archive import safe_member_path
 from src.data.timit import read_pcm
 from src.engine.reporting import sha256_file
@@ -15,6 +14,24 @@ from src.engine.synchrony_probe import contextual_face_crop
 
 class MissingExternalFace(ValueError):
     pass
+
+
+def external_frames(path):
+    """Read the audited 25-fps stream directly, avoiding duration round-off."""
+    capture = cv2.VideoCapture(str(path))
+    frames = []
+    try:
+        fps = capture.get(cv2.CAP_PROP_FPS)
+        if not capture.isOpened() or fps != 25:
+            raise ValueError("external nominal frame rate changed")
+        while len(frames) < 80:
+            ok, frame = capture.read()
+            if not ok:
+                break
+            frames.append(frame)
+    finally:
+        capture.release()
+    return frames, fps
 
 
 def verified_path(root, relative, expected_sha):
@@ -27,9 +44,14 @@ def verified_path(root, relative, expected_sha):
 def prepare_external_inputs(root, row, detector, mfcc_function):
     if row["input_kind"] == "video":
         path = verified_path(root, row["video_path"], row["video_sha256"])
-        frames, fps = dense_frames(path)
+        frames, fps = external_frames(path)
         if fps != 25:
             raise ValueError("external nominal frame rate changed")
+        if len(frames) != min(80, row["video_frame_count"]):
+            raise ValueError("external decoded support differs from the audited video stream")
+        # Some publisher videos contain one extra terminal frame. Analyze only
+        # the original frame horizon, including on short clips; never shift time.
+        frames = frames[:min(80, row["source_frame_count"])]
     elif row["input_kind"] == "jpeg_sequence":
         frames = []
         for record in row["frames"][:80]:
