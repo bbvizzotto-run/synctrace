@@ -1,0 +1,19 @@
+{
+  "status": "generated_from_frozen_evidence_not_submission_approval",
+  "generator_sha256": "0f7f768564ef09d3e7975f441cfd6cc44f015d018436d7a30efa01f0e1801172",
+  "matplotlib_version": "3.11.1",
+  "sources": {
+    "sivp_v1_completed_evidence.json": "256c7ff563829ece2dc34da8cc8f7ccfe52d22d0247c351ebd51684c39130a15",
+    "visual_transfer_20261201.json": "19871771fc562f6c4892f6c13cc5c36d7782215a7ff7b188deff916e02ad51b9",
+    "external_timit_20261202.json": "a9f240337b43bd8463231748a8e7b7083a4b90756c406dbaeb04085b5be911d3"
+  },
+  "outputs": {
+    "Fig1_external.eps": "0581db91c07774a209c91c371ce119e7baa5e9d5aaa290ffd2de492a8373330b",
+    "Fig1_external.pdf": "c33d9109eba837a4ab2e9c4a7fe5ec42158c9477aac982cd2f2120c43ff42ca6",
+    "Fig2_latency.eps": "dac89201fcd3a4c90524e7126582ba2215c2d37f32d471da75b310261d1695c7",
+    "Fig2_latency.pdf": "0dad46497b550d8ef5efe65223fc4548052c76f71621c44c95f3bab9015024ff",
+    "table_compression.tex": "6be947834e5065968743264efe3c9a17c1d0df94a994febe96b6104e533e8d90",
+    "table_external.tex": "d780970bb18a4a73cb08b6ea9e9af2232b3b4c6a09fc5f8715cbcefcfe3fbf30",
+    "table_v1.tex": "6610933eac897ad6dd5c939e52ae7aa069b98734f5381836ce609bfa4e068528"
+  }
+}

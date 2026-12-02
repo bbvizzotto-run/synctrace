@@ -55,3 +55,8 @@ paper/*.aux
 paper/*.log
 paper/*.out
 paper/tmin.*
+/paper/sivp/*_draft_*.zip
+/paper/sivp/revised/*.aux
+/paper/sivp/revised/*.log
+/paper/sivp/revised/*.out
+/paper/sivp/revised/main.pdf
