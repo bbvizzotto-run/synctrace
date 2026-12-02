@@ -1,5 +1,10 @@
 # SyncTrace: diagnóstico externo concluído — 02/12/2026
 
+Atualização editorial: a [minuta revisada em LaTeX](paper/sivp/revised/main.tex)
+e o [PDF de revisão](paper/sivp/revised/manuscript_draft.pdf) foram preparados
+com os resultados abaixo. As declarações foram fornecidas pelo usuário; resta
+a revisão científica e editorial final pelos autores.
+
 **O candidato principal não superou a referência.** O teste complementar
 DeepfakeTIMIT/VidTIMIT terminou com 960 entradas, 320 trios completos e nenhuma
 exclusão de face. O modelo principal continua sendo a semente 42, congelada

@@ -1,0 +1,175 @@
+\documentclass[pdflatex,iicol,sn-mathphys-num]{sn-jnl}
+\usepackage{graphicx,amsmath,amssymb,booktabs,multirow}
+\usepackage{xurl}
+\hypersetup{bookmarksdepth=3,pdftitle={SyncTrace: an empirical study of synthetic supervision and asymmetric compression},pdfauthor={Bruno Boessio Vizzotto; Mauro Fonseca Rodrigues; Ricardo Bohaczuk Venturelli}}
+\title[SyncTrace: supervision and compression]{SyncTrace: an empirical study of synthetic supervision and asymmetric compression for audiovisual forgery detection}
+\input{authors.tex}
+\abstract{Learning from authentic audiovisual recordings can reduce dependence on labelled forgeries, but success on generated perturbations does not establish transfer to real manipulations. We examine this gap through SyncTrace, an experimental pipeline combining synthetic misalignment supervision, local alignment learning, and asymmetric compression of a pretrained audiovisual reference. A frozen campaign of 24 runs compares five detector variants and three matched-objective architecture controls. The full detector achieves an area under the receiver operating characteristic curve of 0.4503, with a standard deviation of 0.0268 across three seed and identity-partition repetitions. Subsequent diagnostics reuse the development validation cohort and remain exploratory. A hybrid retaining the reference visual encoder and replacing its audio encoder reduces parameters by 37.7\%, with validation discrimination close to the reference. However, a protocol frozen before evaluation on paired DeepfakeTIMIT and VidTIMIT recordings yields 0.6397 for the primary hybrid versus 0.6684 for the reference. Neural latency decreases in a controlled single-clip measurement, while complete processing time remains approximately unchanged. These findings identify limits of perturbation transfer and demonstrate why parameter reduction, synthetic alignment accuracy, and validation stability should be reported separately from external discrimination. The external analysis remains exploratory because identity overlap and visual encoding differences are unresolved.}
+\keywords{Audiovisual forensics, Synthetic supervision, Knowledge distillation, Model compression, Reproducibility}
+
+\begin{document}
+\maketitle
+\noindent\textbf{Working draft, 2 December 2026.} This manuscript is prepared for scientific and editorial review by the authors. Author declarations have been supplied for this draft. It is not approved for submission.
+
+\section*{Acknowledgements}
+The authors thank Universidade Federal do Pampa (UNIPAMPA).
+
+\section{Introduction}\label{sec:introduction}
+Audiovisual forgery detection can exploit inconsistencies between visible speech and sound as well as artifacts within each modality. These sources of evidence are related but not interchangeable. A temporal displacement of genuine speech is a convenient training signal, whereas an identity swap may preserve speech timing. Conversely, jointly generated audio and video may remain synchronized. FakeAVCeleb explicitly includes multimodal manipulations and motivates evaluation beyond visual appearance alone~\cite{khalid2021fakeavceleb}.
+
+Learning from authentic recordings is attractive when labelled manipulations are scarce or rapidly changing. Its practical limitation is that the choice of synthetic task may determine what the model learns. A network can distinguish generated training perturbations without learning features that rank authentic and manipulated recordings correctly. Similarly, a compressed network can reproduce a teacher's coordinates on a development cohort while changing its behaviour on another dataset.
+
+We investigate these issues through a reproducible sequence of experiments rather than a claim of competitive detection. The initial SyncTrace detector learns a global authentic manifold from region-aware perturbations and contains auxiliary severity and attribution components. Its frozen comparison with architecture controls gives negative detection results. We then examine local audiovisual alignment and transfer from a published synchronization reference, followed by replacement of one modality encoder. The final diagnostic uses a candidate and protocol frozen before any model inference on the new media.
+
+The study provides three empirical contributions. First, it documents a matched-objective negative campaign and separates detection from synthetic auxiliary-task performance. Second, it examines the relationship between local alignment, teacher guidance, coordinate choice, and asymmetric compression under a small authentic-training regime. Third, it reports the discrimination and processing costs of the frozen hybrid on development and complementary external data, including paired uncertainty and unresolved confounds. These experiments do not identify a universal cause of failure, establish a new state of the art, or validate independent population generalization.
+
+\section{Related work}\label{sec:related}
+SyncNet learns audiovisual synchronization through a two-stream embedding and provides the published reference used here~\cite{chung2016syncnet}. Its synchronization task differs from binary forgery detection: a manipulated identity need not create a temporal mismatch. Our reference implementation adapts preprocessing to median MediaPipe face crops and is therefore not a reproduction of every component of the original tracking pipeline.
+
+LipForensics uses representations learned through lipreading to support detection of anomalous mouth behaviour~\cite{haliassos2021lips}. RealForensics exploits real talking faces through audiovisual self-supervision and subsequently uses a forgery-detection training stage~\cite{haliassos2022real}. These studies motivate examination of behavioural representations, but their supervision, training scale, and evaluation protocols differ from our small authentic-only student-training setting. We do not import their reported scores into our experimental tables.
+
+Knowledge distillation can transfer different aspects of a teacher representation. Similarity-preserving distillation, for example, preserves relationships between inputs rather than requiring the student to reproduce all teacher coordinates~\cite{tung2019similarity}. Our development controls instead compare normalized feature matching and a local temporal relation objective; they are not reproductions of that method. LoCC uses counterfactual consistency between neighbouring frames for detection and localization of lip-sync manipulations~\cite{datta2026locc}, a different target from our zero-lag audiovisual distance.
+
+Two relevant contemporary preprints are CAD, by Du et al. (2025; arXiv:2505.15233), which combines cross-modal alignment and distillation, and SAVe, by Shahzad et al. (2026; arXiv:2603.25140), which combines authentic-only learning, regional pseudomanipulations, and audiovisual alignment. These overlaps preclude claims that authentic-only audiovisual supervision or regional pseudo-forgery generation are unique to SyncTrace. Their publication status and final bibliographic records must be checked before submission. Our numerical comparisons concern the executable controls described below, not CAD, SAVe, LoCC, or a reproduced state-of-the-art detector.
+
+\section{Methods}\label{sec:methods}
+\subsection{Initial global-manifold detector}
+The v1 pipeline samples 16 full-frame images of size $112\times112$ over at most 3.2 seconds and encodes them jointly with audio features. Its encoder uses selective state-space processing and sparse frame attention. Authentic clips are assigned a zero severity target; generated perturbations provide severity and localization targets. Perturbations use temporal donors within the same source clip to reduce the opportunity to solve the task through speaker identity mismatch.
+
+The contrastive component includes a severity-dependent triplet margin, radial separation from an authentic manifold, and authentic compactness. The triplet sign is $\max(0,d(a,p)-d(a,n)+m(s))$, where $a,p,n$ are anchor, positive, and perturbed embeddings and $m$ depends on generated severity $s$. The registered margin ranges from 0.3 to 1.2. The severity, radial-manifold, compactness, and attribution weights are 0.5, 1.0, 0.25, and 0.25, respectively. The trainable severity parameter describes the perturbation recipe; it is not a validated physical or perceptual severity scale for real forgeries. The attribution decoder and gradient-based visual maps are separate outputs. We make no claim of validated frequency-band localization.
+
+All v1 variants use 50 FP32 epochs, AdamW with learning rate $3\times10^{-4}$ and weight decay $10^{-4}$, batch size eight, and gradient clipping at norm one. Selection uses synthetic validation contrastive loss. The ablations fix severity, remove state-space processing, use dense attention, or remove the attribution objective. AV-CNN, CNN--LSTM--Transformer, and cross-modal Transformer controls retain the learning objective and training budget. Their purpose is to test architecture substitution under this objective, not to reproduce published detectors.
+
+\subsection{Local alignment student}
+The local pilot is distinct from the global detector. It uses 25 frames per second and five-frame visual windows, paired with 20 successive frames of 13-dimensional mel-frequency cepstral coefficients (MFCCs). Visual input is a contextual median face crop; the student receives RGB images of size $112\times112$, while the reference receives BGR images of size $224\times224$. Original PCM16 amplitude is preserved when computing reference MFCCs. Student MFCC mean and standard deviation are fitted only on usable authentic training clips.
+
+The student has independent audio and visual towers. A 64-dimensional stem feeds a pure-PyTorch selective state-space block with state size eight, followed by temporal averaging and a 128-dimensional normalized embedding. Group normalization replaces batch normalization in the stems. The block is inspired by the input-selective state-space formulation of Mamba~\cite{gu2024mamba}; it is a research implementation rather than the optimized official kernel, without a claim of equivalent throughput.
+
+For each genuine visual window, the audio candidates come from the same clip at offsets $\mathcal{L}=\{-12,-6,0,6,12\}$ video frames. The zero offset is the positive. With normalized embeddings $v$ and $a_\ell$, the local loss is
+\begin{equation}
+\mathcal{L}_{\mathrm{align}}=-\log\frac{\exp(v^\top a_0/\tau)}{\sum_{\ell\in\mathcal{L}}\exp(v^\top a_\ell/\tau)},\qquad \tau=0.1.
+\end{equation}
+No zero-padded temporal negative is used: window starts remain in the common interior that supports all offsets.
+
+A shared linear map $P$ projects 128-dimensional embeddings into the 1,024-dimensional reference coordinates. Let $N(z)=z/\|z\|_2$ and $t_v,t_{a,\ell}$ be frozen reference features. The feature-matching term is
+\begin{align}
+\mathcal{L}_{\mathrm{dist}}={}&\tfrac12\mathbb{E}\|N(Pv)-N(t_v)\|_2^2\\
+&+\tfrac12\mathbb{E}_{\ell}\|N(Pa_\ell)-N(t_{a,\ell})\|_2^2.
+\end{align}
+The total loss is $\mathcal{L}_{\mathrm{align}}+\lambda\mathcal{L}_{\mathrm{dist}}$, with matched controls $\lambda\in\{0,1\}$. Both are trained for 2,000 updates, with a separately registered 8,000-update comparison. Batch size is 32; AdamW, learning rate, weight decay, and clipping are as above. Final-step checkpoints are evaluated without validation-based checkpoint selection. This does not make the overall development process blind: labelled validation outcomes informed subsequent research decisions.
+
+\subsection{Coordinate readout and asymmetric compression}
+The native compact student score uses its normalized latent embeddings. A subsequent, explicitly post hoc development audit also evaluates projected coordinates and hybrids that replace only one reference modality. The audio-replacement hybrid retains the reference visual encoder and uses $N(Pa)$ from the learned audio tower. It is serialized as a self-contained inference bundle, including authentic-training normalization. It requires no separately loaded teacher audio model at inference.
+
+For either matched coordinate system, the score is the average zero-lag distance
+\begin{equation}\label{eq:score}
+s(x)=\frac{1}{|\mathcal I|}\sum_{t\in\mathcal I}\|N(f_v(x)_t)-N(f_a(x)_t)\|_2,
+\end{equation}
+where $\mathcal I$ removes 12 windows from each end. Larger values indicate greater suspected inconsistency. For a full 80-frame clip, the registered implementation produces 75 windows and averages the 51 interior windows. The score is not a probability; no operating threshold is calibrated for the hybrid.
+
+Additional development controls adapt a compact visual tower while fixing every audio tensor, including normalization and projection. Two matched 2,000-update objectives use visual feature matching alone or add a Kullback--Leibler relation term over the five offset candidates, at temperature 0.1. Independent projection copies prevent visual adaptation from changing the frozen audio coordinates. These controls investigate visual compression; they do not replace the primary hybrid after its external result becomes known.
+
+\section{Experimental protocol}\label{sec:protocol}
+\subsection{Data, stages, and supervision}
+The supplied FakeAVCeleb archive was checked against its extraction by size and CRC before experiments. Training, validation, and test partitions are constructed with identity and donor relationships rather than by treating every path as an independent person. The v1 campaign uses seeds 42, 52, and 62 with proportions 70/15/15. Each seed changes the identity partition as well as optimization. Corresponding variants and controls use identical manifest hashes within a seed; different repetitions can share people and clips. The test sets have 75 authentic clips each and 352, 342, and 357 unique manipulated clips, respectively.
+
+After the negative v1 results, recovery and compression development use only the seed-42 training and validation partitions; they do not reread its test videos. Of 350 selected authentic training clips, 349 have usable face landmarks. The single exclusion is retained in provenance. The validation cohort contains 75 authentic and 332 manipulated clips: 120 manipulated in both video and audio, and 212 with manipulated video and genuine audio. It does not evaluate the genuine-video/fake-audio category. All 407 validation inputs are usable.
+
+Student optimization uses authentic clips, lag labels, and pretrained reference features, without benchmark-fake training examples. Nevertheless, labelled manipulated validation clips are repeatedly inspected during development, and the reference itself has external pretraining. Thus neither the complete research process nor its model-selection decisions should be described as free of forgery labels or external supervision.
+
+\subsection{Complementary external diagnostic}
+DeepfakeTIMIT contains face swaps derived from VidTIMIT with original speech preserved~\cite{korshunov2018deepfakes,sanderson2009histograms}. We acquire the official archive and corresponding original JPEG sequences. The archive contains 320 HQ and 320 LQ videos, despite a total of 620 stated in its descriptive text. The benchmark uses 32 source subjects, ten utterances each, with 16 reciprocal source/donor pairs; three demonstration MOV files are excluded.
+
+The same published 16-kHz WAV sidecar is used for each authentic/HQ/LQ triplet. HQ and LQ PCM must match exactly. Its correlation with the original 32-kHz WAV, after fixed resampling and without temporal shift, is at least 0.9982. Using the same waveform prevents a class-specific AAC versus PCM audio difference. Original JPEG versus manipulated H.264 visual encoding remains an uncontrolled difference.
+
+Media-only auditing precedes model inference. Twenty utterances have one extra terminal frame in each fake quality, including two short utterances. A documented pre-inference amendment trims only this surplus to the original frame horizon; it does not search for a temporal alignment. Short 25-fps streams are decoded by integer frame counting to avoid a duration-rounding loss at 57 or 58 frames. The common analysis horizon is at most 80 original frames, with at least 30 required. Missing landmarks would cause an exclusion shared by all models, without an alternative crop. No exclusions occur.
+
+The primary hybrid uses the first registered optimization seed, 42, rather than the most favourable development seed. Its checkpoint and all comparison bundles are hashed before external inference. Secondary seeds 52 and 62 vary initialization and sample order while retaining the same FakeAVCeleb training partition. External scores do not select a seed, invert a score, tune a threshold, or train any parameter.
+
+HQ and LQ AUROCs compare 320 fakes with the same 320 originals. The secondary combined analysis contains 640 fakes and 320 unique originals. Exploratory 95\% percentile intervals use 2,000 resamples of the 16 source/donor pairs, with identical draws across models for paired AUROC differences. Complete-triplet sensitivity equals the full analysis because every input is usable. Cross-dataset and reference-pretraining identity overlap remain unaudited; local identity namespaces alone cannot establish independence. This diagnostic is not AV-LipSync-TIMIT/LipSyncTIMIT, which was not available for evaluation.
+
+\subsection{Processing measurements and provenance}
+Inference measurements use an NVIDIA RTX 5070 Ti, FP32, batch one, and two host threads. Models are timed separately. Neural forward measurements use resident inputs, ten warmups, and 30 repetitions. Warm raw-video measurements use ten repetitions after model and detector loading and include decoding, audio extraction, face processing, MFCC computation, and neural inference. They concern one authentic validation clip; they are not CPU, ARM, cold-start, throughput, or general deployment benchmarks.
+
+Predictions, checkpoint hashes, configuration hashes, and runtime source manifests are retained. The external run has identical deterministic source snapshots before and after inference. Unit tests and continuous integration validate software behaviour, not scientific effectiveness. Structured compact evidence is available in the repository; restricted media and pretrained weights are not redistributed with the code.
+
+\section{Results}\label{sec:results}
+\subsection{Negative global-supervision campaign}
+Table~\ref{tab:v1} reports the frozen 24-run campaign. The full model has mean AUROC 0.4503 with standard deviation 0.0268. Its exploratory three-repetition interval, [0.3837, 0.5169], includes chance. All architecture controls also remain near chance. The pattern is compatible with limitations in the objective, training signal, scale, representation, or their interaction; it does not identify a single cause or demonstrate a superior ablation.
+
+\begin{table}[t]
+\caption{Frozen v1 test campaign. Three seeds vary optimization and identity partition; standard deviations are descriptive. These are matched-objective architecture controls.}\label{tab:v1}
+\centering\small\setlength{\tabcolsep}{4pt}\input{generated/table_v1.tex}
+\end{table}
+
+The full model's average precision is 0.8045 despite an equal-error rate of 0.5336, illustrating why average precision alone is misleading at the high fake prevalence. Synthetic attribution overlap or severity regression cannot establish localization or severity on real manipulations. Accordingly, these auxiliary results are not presented as evidence that the detector transfers.
+
+\subsection{Local supervision and development readouts}
+At 2,000 updates, the native local score yields validation AUROC 0.5352 without distillation and 0.6543 with guidance. At 8,000 updates, these become 0.5000 and 0.5784. For the guided model, synthetic temporal-displacement AUROC increases from 0.7585 to 0.8034 while real-forgery validation AUROC decreases. More successful optimization of that synthetic task therefore does not imply better transfer in this setting.
+
+The development-only coordinate audit raises the 2,000-update guided compact score to 0.7110 in projected coordinates. Reference visual features combined with student audio yield 0.7928, while the normalized reference yields 0.8008 on the same 407 clips. The corresponding raw, unnormalized reference score reaches 0.8166; it is a different score and must not be substituted selectively for the normalized matched comparison.
+
+\begin{table*}[t]
+\caption{Executable pipelines on the same FakeAVCeleb development cohort. Timing is a separate single-clip, warm measurement on one GPU; NN denotes neural forward only and Raw includes preprocessing. No external result is used in this table.}\label{tab:compression}
+\centering\small\input{generated/table_compression.tex}
+\end{table*}
+
+Table~\ref{tab:compression} shows that fixed-audio visual adaptation yields 0.7193 with feature matching and 0.6968 with the relation term. These controls do not approach the retained-reference visual branch on this development cohort. However, the comparison does not establish that visual compression is universally harder: architecture, optimization, coordinate matching, and the amount of authentic data remain alternative explanations.
+
+The hybrid's three optimization seeds yield development AUROCs 0.7928, 0.7923, and 0.7956 (mean 0.7936, sample standard deviation 0.0018). These are three optimizations on one cohort, not three independent validation populations. Raw-video reprocessing verifies preprocessing and reproduces the cached-score comparison, with small numerical differences explicitly recorded.
+
+\subsection{External discrimination}
+Table~\ref{tab:external} and Fig.~\ref{fig:external} report the new-media diagnostic. The primary hybrid has combined AUROC 0.6397, versus 0.6684 for the normalized reference. Its HQ and LQ values are 0.6132 and 0.6662. The corresponding primary-minus-reference differences are $-0.0224$ and $-0.0349$, with paired exploratory intervals [$-0.0404$,$-0.0044$] and [$-0.0510$,$-0.0211$]. The combined difference is $-0.0286$ with interval [$-0.0434$,$-0.0143$]. These results show a discrimination cost in the observed cohort; no noninferiority margin or equivalence test was registered.
+
+\begin{table}[t]
+\caption{Complementary external AUROC. HQ and LQ each use 320 fakes and 320 originals; combined uses 640 fakes and 320 unique originals. Seed 42 remains primary.}\label{tab:external}
+\centering\small\setlength{\tabcolsep}{4pt}\input{generated/table_external.tex}
+\end{table}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{generated/Fig1_external.pdf}
+\caption{Exploratory AUROC and 95\% percentile intervals from resampling 16 donor pairs. The diamond marks the primary hybrid. Identical source/donor-cluster draws support paired comparisons; the intervals do not resolve pretraining identity overlap or encoding confounds}\label{fig:external}
+\end{figure*}
+
+Secondary seeds 52 and 62 yield combined AUROCs 0.6766 and 0.6540. Although seed 52 is numerically above the reference, its paired difference interval includes zero, and selecting it after these results would invalidate the frozen primary comparison. Across the three hybrids, the external combined standard deviation is 0.0186, compared with 0.0018 in development. Small optimization variability on the development cohort consequently does not predict stable rankings in this domain.
+
+\subsection{Compression and processing cost}
+The hybrid reduces parameters from 13,631,616 to 8,490,304, a reduction of 37.7\%. Neural median latency decreases from 16.15 to 14.73 ms (8.8\%), while the warm raw-video medians are 89.42 and 89.13 ms (Fig.~\ref{fig:latency}). This measurement demonstrates a smaller model and lower neural execution time, but little change in complete processing time for the measured clip. The compact model is faster, yet its development AUROC is lower. These results should be interpreted jointly rather than treating parameter reduction as a substitute for detection performance.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{generated/Fig2_latency.pdf}
+\caption{Single-clip warm measurements, in milliseconds, on the RTX 5070 Ti. The left panel times only neural forward processing; the right includes raw-video preprocessing. Models are measured separately. The different axes are labelled; these are not cold-start or population latency estimates}\label{fig:latency}
+\end{figure*}
+
+\section{Discussion and limitations}\label{sec:discussion}
+The results distinguish three questions that are easily conflated. Can a model optimize a synthetic alignment task? Does its score rank real manipulations correctly? Does compression improve the complete processing chain? The longer local run improves the first criterion while worsening the second. The hybrid reduces parameter count and neural latency without a meaningful observed reduction in full processing time, and its primary external discrimination is lower than the reference.
+
+These observations are conditional on a small authentic-training regime and the chosen architecture and optimization budget. The contrast between scratch training and pretrained guidance cannot isolate the value of the distillation loss from the teacher's external data and representational capacity. Likewise, the compression ablations do not separate all effects of input resolution, architecture, and projection choice. They motivate hypotheses rather than identifying a unique bottleneck or proving an optimal modality allocation.
+
+The recovery studies were designed after observing v1 test results, and later choices repeatedly used manipulated development data. Preserving those test files from further reading does not retroactively make the revised methodology confirmatory on the old benchmark. The external candidate and score were fixed in advance of new-media inference, but identity overlap is unaudited and the external benchmark preserves speech. Original-versus-fake visual encoding is also confounded. We therefore cannot attribute external discrimination specifically to lip-sync inconsistency or claim identity-independent generalization.
+
+The study does not include an audio-only manipulation category in its development cohort, a dedicated external lip-sync benchmark, real localization masks, a calibrated deployment threshold, or comparative reproductions of contemporary detectors under identical supervision. It reports no CPU or ARM timing and no final hybrid quantization experiment. Historical INT8 results from another checkpoint cannot be transferred to this candidate. Further methodology changes prompted by the observed external scores would require a newly specified evaluation set and protocol.
+
+\section{Conclusion}
+SyncTrace provides a documented case in which synthetic audiovisual supervision, real-forgery discrimination, and computational savings diverge. The initial global detector and matched-objective controls do not establish useful detection. Local teacher-guided development improves ranking within one validation cohort, and an asymmetric hybrid reduces model size. The frozen primary hybrid nevertheless loses discrimination against its reference on a complementary external face-swap cohort, while full processing time remains dominated by other work. A useful outcome is the explicit, reproducible characterization of these tradeoffs and of the evidence required before claiming independent detection or practical acceleration.
+
+\section*{Statements and Declarations}
+\paragraph{Funding} This work received no financial support.
+\paragraph{Competing interests} The authors declare no competing interests.
+\paragraph{Author contributions} Bruno Boessio Vizzotto conceived the proposal and developed the software. Mauro Fonseca Rodrigues performed the analytical and mathematical review. Ricardo Bohaczuk Venturelli performed the general manuscript review. Bruno Boessio Vizzotto is the corresponding author.
+\paragraph{Data availability} FakeAVCeleb was supplied by its custodians and is subject to their access terms. DeepfakeTIMIT and VidTIMIT are available from their official custodians; their original notices and research-use conditions apply. Media are not redistributed in the project. Access to AV-LipSync-TIMIT was not available for these experiments.
+\paragraph{Code availability} Code and compact experimental evidence are maintained at \url{https://github.com/bbvizzotto-run/synctrace}. The project code uses the MIT licence; third-party reference code, datasets, pretrained weights, and the editorial template retain their own terms. Experimental source and checkpoint hashes are recorded separately.
+\paragraph{AI assistance} OpenAI ChatGPT/Codex assisted with code inspection and implementation, experiment orchestration, analysis, and manuscript drafting. It is not an author. This draft awaits human verification of scientific claims, interpretation, citations, and declarations; final responsibility and approval belong to the human authors.
+
+\begin{thebibliography}{9}
+\bibitem{khalid2021fakeavceleb} Khalid, H., Tariq, S., Kim, M., Woo, S.: FakeAVCeleb: A Novel Audio-Video Multimodal Deepfake Dataset. In: Proceedings of the Neural Information Processing Systems Track on Datasets and Benchmarks 1 (2021). \url{https://datasets-benchmarks-proceedings.neurips.cc/paper/2021/hash/d9d4f495e875a2e075a1a4a6e1b9770f-Abstract-round2.html}
+\bibitem{chung2016syncnet} Chung, J.S., Zisserman, A.: Out of Time: Automated Lip Sync in the Wild. In: Computer Vision---ACCV 2016 Workshops, pp. 251--263 (2017). \url{https://doi.org/10.1007/978-3-319-54427-4_19}
+\bibitem{haliassos2021lips} Haliassos, A., Vougioukas, K., Petridis, S., Pantic, M.: Lips Don't Lie: A Generalisable and Robust Approach to Face Forgery Detection. In: IEEE/CVF Conference on Computer Vision and Pattern Recognition (2021). \url{https://doi.org/10.1109/CVPR46437.2021.00500}
+\bibitem{haliassos2022real} Haliassos, A., Mira, R., Petridis, S., Pantic, M.: Leveraging Real Talking Faces via Self-Supervision for Robust Forgery Detection. In: IEEE/CVF Conference on Computer Vision and Pattern Recognition (2022). \url{https://doi.org/10.1109/CVPR52688.2022.01453}
+\bibitem{tung2019similarity} Tung, F., Mori, G.: Similarity-Preserving Knowledge Distillation. In: IEEE/CVF International Conference on Computer Vision, pp. 1365--1374 (2019). \url{https://doi.org/10.1109/ICCV.2019.00145}
+\bibitem{datta2026locc} Datta, S.K., Jia, S., Lyu, S.: LoCC: Detection and Localization of Lip-Syncing Deepfakes via Counterfactual Frame Consistency. Accepted at IEEE International Conference on Multimedia and Expo (2026). \url{https://doi.org/10.48550/arXiv.2606.22772}
+\bibitem{gu2024mamba} Gu, A., Dao, T.: Mamba: Linear-Time Sequence Modeling with Selective State Spaces. In: First Conference on Language Modeling (2024). \url{https://openreview.net/forum?id=tEYskw1VY2}
+\bibitem{korshunov2018deepfakes} Korshunov, P., Marcel, S.: DeepFakes: a New Threat to Face Recognition? Assessment and Detection. Idiap Research Report Idiap-RR-18-2018 (2018). \url{https://publications.idiap.ch/attachments/reports/2018/Korshunov_Idiap-RR-18-2018.pdf}
+\bibitem{sanderson2009histograms} Sanderson, C., Lovell, B.C.: Multi-Region Probabilistic Histograms for Robust and Scalable Identity Inference. In: Advances in Biometrics, Lecture Notes in Computer Science 5558, pp. 199--208 (2009). \url{https://doi.org/10.1007/978-3-642-01793-3_21}
+\end{thebibliography}
+\end{document}

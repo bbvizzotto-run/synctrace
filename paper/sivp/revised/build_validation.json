@@ -1,0 +1,20 @@
+{
+  "status": "compiled_review_draft_not_submitted",
+  "date": "2026-12-02",
+  "pages_total": 9,
+  "abstract_words": 198,
+  "n_keywords": 5,
+  "references_all_cited": 9,
+  "tables": 3,
+  "figures": 2,
+  "latex_warnings": 0,
+  "overfull_boxes": 0,
+  "portable_package_text_matches_pdf": true,
+  "compiler": "pdfTeX 1.40.29 / TeX Live 2026",
+  "main_tex_sha256": "c544e98e77f7f774fd2b42831d181b7a3bf3b0e007e9eb57c7e741697e5568b8",
+  "template_class_sha256": "36d0c3273a59d48dc6a9c7b080dfa1ec50dc10229d8751568d1f2e490ffa5ecc",
+  "pdf_sha256": "65ab4c5924972505e04e39aaf8156521ba89f03bdbb8848b8a489a48c64a5011",
+  "source_zip_sha256": "352c0c497f3d9a4091f0e9ee80390c9e4a821c4f97da4d82740464b8984ee16f",
+  "author_declarations": "user_supplied_2026-12-02",
+  "final_author_review": "pending"
+}

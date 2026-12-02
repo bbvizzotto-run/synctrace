@@ -1,24 +1,27 @@
 {
-  "status": "user_supplied_author_names_and_email_rule",
+  "status": "user_supplied_authorship_and_declarations",
   "author_order": "following_user_list_pending_final_author_review",
   "authors": [
     {
       "given_names": "Bruno Boessio",
       "surname": "Vizzotto",
       "email": "brunovizzotto@unipampa.edu.br",
-      "corresponding": true
+      "corresponding": true,
+      "contribution_user_supplied": "Conceptualization of the proposal and software development."
     },
     {
       "given_names": "Mauro Fonseca",
       "surname": "Rodrigues",
       "email": "maurorodrigues@unipampa.edu.br",
-      "corresponding": false
+      "corresponding": false,
+      "contribution_user_supplied": "Analytical and mathematical review."
     },
     {
       "given_names": "Ricardo Bohaczuk",
       "surname": "Venturelli",
       "email": "ricardoventurelli@unipampa.edu.br",
-      "corresponding": false
+      "corresponding": false,
+      "contribution_user_supplied": "General manuscript review."
     }
   ],
   "institution": "Universidade Federal do Pampa (UNIPAMPA)",
@@ -26,5 +29,16 @@
   "city": "Alegrete",
   "state": "RS",
   "country": "Brazil",
-  "orcids": "not_provided"
+  "orcids": "not_provided",
+  "corresponding_author_confirmed_on": "2026-12-02",
+  "funding": {
+    "received": false,
+    "statement": "This work received no financial support."
+  },
+  "competing_interests": {
+    "declared": false,
+    "statement": "The authors declare no competing interests."
+  },
+  "acknowledgements": "The authors thank Universidade Federal do Pampa (UNIPAMPA).",
+  "final_manuscript_author_approval": "not_recorded"
 }

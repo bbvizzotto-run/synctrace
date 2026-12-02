@@ -29,6 +29,11 @@ reference **0.6684**. Identity overlap remains unaudited, and this face-swap
 diagnostic does not replace AV-LipSync-TIMIT or establish independent lip-sync
 generalization. Local pdfLaTeX now compiles the official SIVP template.
 
+A [complete revised manuscript](paper/sivp/revised/README.md) is available with
+a [nine-page review PDF](paper/sivp/revised/manuscript_draft.pdf), generated
+tables/figures and the supplied author declarations. It presents an empirical,
+exploratory study and remains subject to final author review; it has not been submitted.
+
 ---
 
 SyncTrace investigates audio–visual anomaly detection and attribution by

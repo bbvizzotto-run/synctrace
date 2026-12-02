@@ -32,9 +32,15 @@ unresolved. It is not AV-LipSync-TIMIT, which remains unavailable. Read
 [the external results](../RESULTADOS_EXTERNOS_20261202.md) before interpreting it.
 
 Local pdfLaTeX / TeX Live 2026 now compiles the official two-column template;
-see [build instructions](sivp/COMPILACAO.md). The revised complete manuscript
-still needs writing and validation. The supported scope is an empirical study
+see [build instructions](sivp/COMPILACAO.md). The complete revised manuscript is
+available as [LaTeX](sivp/revised/main.tex) and a
+[nine-page review PDF](sivp/revised/manuscript_draft.pdf), with generated assets
+and a [review checklist](sivp/revised/REVISAO_FINAL.md).
+The supported scope is an empirical study
 of synthetic-supervision limitations and asymmetric-compression tradeoffs,
-not the original claim of competitive detection. Author declarations and final
-review remain pending. Current requirements and the subscription route without
+not the original claim of competitive detection. Author declarations were
+supplied on 2 December: Bruno corresponds and contributed concept/software;
+Mauro provided analytical/mathematical review and Ricardo general manuscript
+review; no funding or conflicts, with acknowledgement to UNIPAMPA.
+Final scientific and editorial review remains pending. Current requirements and the subscription route without
 APC are recorded in [the SIVP checklist](sivp/REQUISITOS_SIVP_20261201.md).

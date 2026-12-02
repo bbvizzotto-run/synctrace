@@ -1,5 +1,10 @@
 # SIVP: requisitos conferidos em 01/12/2026
 
+Atualização em 02/12: a minuta já foi redigida e compilada em
+[`revised/`](revised/README.md). O usuário forneceu as declarações de autoria,
+ausência de financiamento/conflitos e agradecimento à UNIPAMPA, registradas em
+`author_metadata.json`. A revisão científica final permanece pendente.
+
 Destino escolhido: **Signal, Image and Video Processing**, Springer Nature,
 publicação por **assinatura, sem APC**. A escolha não depende de afiliação SKKU;
 os autores são da UNIPAMPA e os dados coreanos recebem a atribuição adequada.

@@ -1,5 +1,10 @@
 # Revisão do LaTeX recebido — 01/12/2026
 
+Atualização de 02/12: a reescrita foi produzida em
+[`revised/`](revised/README.md), com PDF compilado, resultados externos e
+declarações fornecidas pelo usuário. Esta análise conserva as correções do
+original; não é o status atual da nova minuta.
+
 O original foi preservado em `paper/latex_original_20261201/`. Não executar
 `make_figures.py` para regenerar figuras publicáveis: há valores históricos e
 estimativas que não representam a campanha concluída.
