@@ -40,5 +40,12 @@
     "statement": "The authors declare no competing interests."
   },
   "acknowledgements": "The authors thank Universidade Federal do Pampa (UNIPAMPA).",
-  "final_manuscript_author_approval": "not_recorded"
+  "final_manuscript_author_approval": "not_recorded",
+  "affiliation_confirmed_on": "2026-12-02",
+  "originality_user_confirmation": {
+    "date": "2026-12-02",
+    "original_unpublished_work": true,
+    "under_consideration_elsewhere": false,
+    "overlap_with_other_work": false
+  }
 }

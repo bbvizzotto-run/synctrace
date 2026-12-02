@@ -1,5 +1,10 @@
 # Manuscript status — 1 December 2026
 
+**Submission preparation, 2 December:** a clean
+[submission candidate and supplements](sivp/submission/README.md) now accompany
+the review draft. See the [submission assessment](../ENCAMINHAMENTOS_SUBMISSAO_SIVP_20261202.md)
+for completed checks, remaining author approval and upload instructions.
+
 The supplied `synctrace_latex_overleaf(2)(1).zip` was checked and imported into
 `latex_original_20261201/`. That ignored directory preserves the original source,
 PDF, figures and import hashes. The existing `manuscript.pdf` is also archival.

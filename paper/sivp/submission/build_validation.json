@@ -1,0 +1,20 @@
+{
+  "status": "technically_validated_candidate_not_submitted",
+  "pages_total": 9,
+  "references_start_page": 9,
+  "abstract_words": 198,
+  "keywords": 5,
+  "references_all_cited": 11,
+  "figures": 2,
+  "tables": 3,
+  "latex_warnings": 0,
+  "overfull_boxes": 0,
+  "flat_package_text_matches": true,
+  "numerical_package_reproduces_external_results": true,
+  "main_tex_sha256": "dbc6435f965b15a26291c067ba51c1637219679ecf078bc3e090afc6d00a9347",
+  "manuscript_sha256": "6a5cbba88b679e2a6cd0daf537fcad8e3c96b355f3cf7956a63ea0cf009920dd",
+  "supplement_sha256": "4a75f0652a88978c12ee9e83fbc2100df2474aab66b642715d3f367becb43852",
+  "source_zip_sha256": "6f28356c83b17c54561bfaeed7e2a3b86b014d25ba29b2688aa9b084c3a7eb59",
+  "numerical_zip_sha256": "28f94e3b6c94f3577453212271d82bd904d50b20c89feef975f659d4a8d6bf9e",
+  "human_submission_confirmations": "see_readiness_and_submission_fields_not_inferred"
+}
