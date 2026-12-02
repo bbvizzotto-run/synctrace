@@ -1,0 +1,79 @@
+\documentclass[11pt]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage{booktabs,longtable,xurl,hyperref,amsmath}
+\hypersetup{pdftitle={SyncTrace: Electronic Supplementary Material S1},pdfauthor={Bruno Boessio Vizzotto; Mauro Fonseca Rodrigues; Ricardo Bohaczuk Venturelli}}
+\title{SyncTrace: Electronic Supplementary Material S1\\Experimental registry and statistical reproduction}
+\author{Bruno Boessio Vizzotto \and Mauro Fonseca Rodrigues \and Ricardo Bohaczuk Venturelli}
+\date{2 December 2026}
+\begin{document}
+\maketitle
+\section{Purpose and interpretation}
+This supplement accompanies the empirical evaluation of synthetic alignment and asymmetric compression. It identifies the experimental stages and the source revisions needed to reproduce them. The accompanying numerical score table reproduces the external statistical analysis without raw media or neural inference. It does not resolve cross-dataset or reference-pretraining identity overlap, the JPEG/H.264 visual encoding difference, or the absence of a dedicated external lip-sync benchmark.
+
+\section{Experimental stages}
+\begin{center}\small
+\begin{tabular}{p{24mm}p{55mm}p{65mm}}\toprule
+Stage & Training and selection & Evaluation scope\\\midrule
+Global v1 & Five variants and three architecture controls; 50 epochs, seeds 42/52/62; synthetic validation-loss selection & Held-out FakeAVCeleb tests. Seeds also change identity partition; repetitions can share people.\\
+Local pilot & 349 usable authentic clips from 350 selected; 2,000 and 8,000 updates; guided and unguided; final step & Same seed-42 development cohort: 75 authentic and 332 manipulated clips.\\
+Visual controls & Two objectives, 2,000 updates; identical warm start and fixed audio tensors & Same 407 development clips; no independent confirmation.\\
+Hybrid seeds & Optimization seeds 42/52/62; fixed identity partition and 2,000 updates & Same development cohort; seed 42 remains the first-registered primary candidate.\\
+External diagnostic & No training, calibration, score inversion or seed selection & 320 original VidTIMIT, 320 HQ and 320 LQ DeepfakeTIMIT inputs; no face exclusions.\\\bottomrule
+\end{tabular}\end{center}
+The recovery and compression choices followed observation of the original v1 tests. Restricting later experiments to development clips does not retroactively make the revised method confirmatory on the original benchmark. The external method, score, weights, and manifest were fixed before target inference; a media-only amendment handled surplus terminal frames before any target predictions.
+
+\section{Immutable code locations and configurations}
+Repository: \url{https://github.com/bbvizzotto-run/synctrace}. The default branch is not the complete experimental artifact. Use the immutable revisions below. They preserve the separate architecture-control implementation and the staged development history.
+
+\begin{longtable}{p{47mm}p{104mm}}
+\toprule Scope & Source revision and effective configuration\\\midrule
+Global and architecture controls & \path{e3650890ce17797aff3e80e939a9ba1d6655d97c}; \path{config/campaign_sivp_v1.yaml}, \path{config/baseline_av_cnn.yaml}, \path{config/baseline_cnn_lstm_transformer.yaml}, \path{config/baseline_cross_modal_transformer.yaml}. The original global runs precede the control extension; their actual runtime manifests remain separately recorded.\\
+Local and visual implementations & \path{a79ee2f6e2516d7ef5983f783c01b5e4ba136495}; \path{config/local_alignment_pilot_v1.yaml}, \path{config/local_alignment_budget_v1.yaml}, \path{config/visual_transfer_v1.yaml}. This revision includes the preceding local-pilot implementation.\\
+Optimization replications & \path{41bdf3d2eddc65536367cb5e11a72ffecbe79186}; \path{config/hybrid_initialization_replicates_v1.yaml}. Identity split remains 42.\\
+Executed external diagnostic & \path{c71852a0b2c0cb58a1f4207bd77d3d059147de11}; \path{config/external_timit_diagnostic_v1.yaml}. This includes the pre-inference terminal-frame amendment and manifest hash.\\
+Compiled review and evidence & \path{fe58ebdcb201c0001a632de4a2e10ebbf014cee8}; the committed JSON evidence under \path{experiments/results/} and the manuscript asset generator under \path{paper/sivp/revised/}.\\\bottomrule
+\end{longtable}
+
+For example, a separate checkout for the architecture controls is obtained with:
+\begin{verbatim}
+git clone https://github.com/bbvizzotto-run/synctrace.git controls
+cd controls
+git checkout e3650890ce17797aff3e80e939a9ba1d6655d97c
+\end{verbatim}
+The execution guides \path{experiments/REFERENCE_BASELINES.md}, \path{experiments/RECOVERY_DIAGNOSTICS.md}, \path{experiments/LOCAL_ALIGNMENT_PILOT.md}, \path{experiments/VISUAL_TRANSFER.md}, and \path{experiments/EXTERNAL_TIMIT_DIAGNOSTIC.md} specify the full reproduction commands at the corresponding revisions. Training and inference require authorized datasets, compatible dependencies, and reference weights. Rebuilding a score table is distinct from retraining a model to numerically identical weights.
+
+\section{Inputs, reference weights, and provenance}
+The published SyncNet source revision is \path{907c0b579c2e2d83f0eae1b2ac9e720cde4e5623} from \url{https://github.com/joonson/syncnet_python}. The reference checkpoint SHA-256 is
+\path{961e8696f888fce4f3f3a6c3d5b3267cf5b343100b238e79b2659bff2c605442}.
+The optional MFCC dependency is \path{python_speech_features==0.6}. Frame channel ordering, pixel scaling and PCM16 amplitude follow the contracts described in the manuscript; student normalization is fitted only on authentic training inputs.
+
+All DeepfakeTIMIT members were extracted from the publisher-verified archive; selected original VidTIMIT members were checked by ZIP CRC32 and SHA-256. Partial-range ZIP acquisition does not establish the checksum of an entire ZIP. The original and manipulated versions share the same 16-kHz PCM sidecar after verification against the original 32-kHz speech. Forty manipulated videos, corresponding to 20 utterances in each quality, contain one surplus terminal frame; analysis trims it to the original support, including on the two short utterances.
+
+The primary hybrid bundle SHA-256 is
+\path{cbca84fc8c08597cff4b275353ac5d4cc0bdd9dc0c03495d11c5bd502046fa9b}.
+The external manifest SHA-256 is
+\path{e7b65257353a1e5f51eec109ba24f42f61b45ca16117c23689843a28ca71731d}.
+The complete external report SHA-256 is
+\path{0eeb77efa667706ef77de08896cbf3714c0e1653d031600fadf819b8fcaf579a}.
+Identical before/after snapshots of 69 source/configuration files have SHA-256
+\path{11cc893e2375788c5c9ec973f01b1ca708a896583dfefbdd221e992106d178ca}.
+Runtime source manifests include a preserved untracked user-local YAML, and therefore record a dirty working tree. Effective protocol files, their hashes, source hashes and local snapshots are retained; private configuration bytes are not redistributed with this supplement.
+
+\section{Reproducing the external statistics}
+The numerical companion contains:
+\begin{itemize}
+\item \path{external_scores.csv}: 960 records, four frozen-model scores, binary class, quality, opaque triplet/source-group/donor-pair labels. All 320 triplets and 16 donor pairs are retained. There are no original media paths, names, image crops, or raw audio/video.
+\item \path{score_provenance.json}: source-report and numerical-table checksums.
+\item \path{expected_external_summary.json}: the original complete statistical summary.
+\item \path{reproduce_external.py}: an independent NumPy implementation using grouped-tie ROC integration and shared donor-pair bootstrap draws.
+\end{itemize}
+Run from the numerical companion directory:
+\begin{verbatim}
+python -m pip install numpy
+python reproduce_external.py
+\end{verbatim}
+The reference environment used NumPy 1.26.4. The script verifies input hashes and recalculates all 12 AUROCs (four models in HQ, LQ and combined), all percentile endpoints, and all nine paired differences against the reference. It uses 2,000 shared resamples of the 16 donor pairs, seed 20261201, and checks every numerical result within absolute tolerance $10^{-12}$. Combined analysis contains 320 unique originals and 640 manipulated clips; it does not duplicate original clips. Bootstrap uncertainty remains conditional on these donor pairs and does not address unverified pretraining overlap.
+
+\section{Availability boundaries}
+The numerical companion and aggregate JSON evidence support checking the reported statistics. They do not distribute restricted datasets, raw media, face crops, identity mappings, or pretrained checkpoints. Obtain datasets from their custodians under their original terms. The MIT licence applies to project code, not to datasets or the editorial template. No new model was trained and no existing score was selected or altered when preparing this supplement.
+\end{document}

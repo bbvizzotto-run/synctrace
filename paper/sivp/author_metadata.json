@@ -1,6 +1,6 @@
 {
   "status": "user_supplied_authorship_and_declarations",
-  "author_order": "following_user_list_pending_final_author_review",
+  "author_order": "user_list_confirmed_with_final_manuscript_approval",
   "authors": [
     {
       "given_names": "Bruno Boessio",
@@ -40,5 +40,16 @@
     "statement": "The authors declare no competing interests."
   },
   "acknowledgements": "The authors thank Universidade Federal do Pampa (UNIPAMPA).",
-  "final_manuscript_author_approval": "not_recorded"
+  "final_manuscript_author_approval": {
+    "status": "reported_by_user",
+    "date": "2026-12-02",
+    "manifest": "submission/approval_manifest.json"
+  },
+  "affiliation_confirmed_on": "2026-12-02",
+  "originality_user_confirmation": {
+    "date": "2026-12-02",
+    "original_unpublished_work": true,
+    "under_consideration_elsewhere": false,
+    "overlap_with_other_work": false
+  }
 }
