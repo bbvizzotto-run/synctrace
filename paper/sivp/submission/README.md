@@ -7,8 +7,9 @@ foi feita submissão ao periódico.** O destino permanece SIVP, por assinatura.
 O parecer e os encaminhamentos estão em
 [`../../../ENCAMINHAMENTOS_SUBMISSAO_SIVP_20261202.md`](../../../ENCAMINHAMENTOS_SUBMISSAO_SIVP_20261202.md).
 As confirmações de autoria, afiliação, ausência de financiamento/conflitos e
-originalidade/exclusividade foram fornecidas pelo usuário. A aprovação desta
-versão exata por todos os coautores ainda deve ser registrada.
+originalidade/exclusividade foram fornecidas pelo usuário. Em 02/12/2026, o
+usuário também informou a aprovação dos coautores. Os hashes da versão aprovada
+estão em `approval_manifest.json`; os arquivos científicos foram preservados.
 
 ## Material preparado
 
@@ -17,11 +18,18 @@ versão exata por todos os coautores ainda deve ser registrada.
 - `supplement.tex` e `supplementary_material.pdf`: Electronic Supplementary
   Material S1, com registro dos experimentos e reprodução estatística.
 - `analysis/`: 960 escores numéricos, quatro modelos, proveniência e script NumPy.
-- `cover_letter_proposed.md`: carta ao editor, com transparência sobre rascunhos
+- `cover_letter.md`: carta ao editor, com aprovação dos autores e transparência sobre rascunhos
   públicos e os limites da contribuição.
 - `submission_fields.md`: campos preparados para o portal, incluindo declarações.
 - `build_validation.json`: verificação técnica e hashes dos artefatos.
 - `readiness.json`: confirmações humanas e estado de prontidão.
+- `approval_manifest.json`: registro da aprovação informada e hashes aprovados.
+
+O pacote local `paper/sivp/synctrace_sivp_submission_approved_20261202.zip`
+reúne os arquivos para envio, a carta e as instruções. Os PDFs e os ZIPs de
+fontes/dados numéricos são os mesmos aprovados, sem recompilação. Uma nova
+compilação produz outra versão binária; os hashes aprovados identificam esta
+entrega específica.
 
 As tabelas e figuras são compartilhadas com `../revised/generated/` e conferidas
 por hash. A classe Springer é usada sem alteração, sob seus próprios termos.

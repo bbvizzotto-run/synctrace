@@ -7,11 +7,12 @@ de periódico.
 
 ## Parecer
 
-Há uma **candidata tecnicamente preparada para submissão e revisão final dos
-autores**, com PDF limpo, fontes, suplemento, dados numéricos de reprodução,
+Há uma **versão tecnicamente preparada e aprovada pelos coautores, conforme
+informado pelo usuário**, com PDF limpo, fontes, suplemento, dados numéricos de reprodução,
 carta e campos do sistema. Isso encerra as pendências de preparação que estavam
-ao alcance do repositório. A aprovação científica da versão exata pelos coautores
-e o envio pelo portal ainda não foram realizados.
+ao alcance do repositório. A aprovação foi registrada com os hashes dos arquivos
+validados, sem recompilar ou alterar a versão científica. O envio pelo portal
+ainda não foi realizado.
 
 O enquadramento defensável é um artigo de pesquisa empírica sobre **transferência
 da supervisão sintética e tradeoffs de compressão assimétrica**. Não há suporte
@@ -42,7 +43,7 @@ tema. Isso não antecipa o julgamento do editor sobre originalidade e relevânci
 | Compilação e transporte | PDF principal e S1 compilados; fontes em pasta única recompiladas com texto idêntico ao PDF principal. Sem citações indefinidas, caixas excedentes ou avisos. |
 | Autoria e declarações | Bruno correspondente; contribuições, ausência de financiamento/conflitos e agradecimento à UNIPAMPA incorporados. Afiliação completa confirmada pelo usuário. |
 | Originalidade/exclusividade | Usuário confirmou trabalho inédito, fora de avaliação em outros periódicos e sem sobreposição com o outro estudo. |
-| Carta e formulário | Carta proposta e campos de preenchimento preparados. Não foi afirmada aprovação de todos os autores sem confirmação. |
+| Carta e formulário | Carta e campos de preenchimento preparados; aprovação dos coautores informada pelo usuário e registrada em `approval_manifest.json`. |
 
 ## Regra editorial de páginas e custo
 
@@ -67,11 +68,10 @@ outro artigo, ambas já negadas pelo usuário.
 
 ## Encaminhamento final, em ordem
 
-1. **Revisão científica dos coautores sobre a candidata exata.** Mauro confere
-   formulações, interpretação dos intervalos e ausência de inferência causal
-   indevida; Ricardo revisa o argumento e a apresentação; Bruno confere método,
-   código, autoria e correspondência. Registrar aprovação do PDF e de S1. As
-   contribuições históricas já informadas não substituem aprovação desta versão.
+1. **Aprovação dos coautores concluída, conforme informado pelo usuário.** O
+   registro em `paper/sivp/submission/approval_manifest.json` identifica os PDFs,
+   fontes e companheiro numérico aprovados por SHA-256. Esses arquivos foram
+   preservados sem recompilação.
 2. **Conferir os campos preparados.** Copiar título, resumo, autores, afiliação,
    contribuições, financiamento e conflitos para o portal. ORCIDs são opcionais
    quando não fornecidos. Verificar o tipo de artigo disponível no menu.
@@ -101,13 +101,16 @@ Não ajustar método, sinal de score ou semente para melhorar o externo já vist
 
 ## Arquivos para conferência
 
+- [Pacote único aprovado para envio](paper/sivp/synctrace_sivp_submission_approved_20261202.zip),
+  com carta, instruções e verificações de integridade; extrair antes de preencher
+  os campos de upload do portal.
 - [PDF candidato](paper/sivp/submission/manuscript_submission_candidate.pdf).
 - [Fontes para envio](paper/sivp/synctrace_sivp_sources_20261202.zip).
 - [Suplemento S1](paper/sivp/submission/supplementary_material.pdf).
 - [Companheiro numérico](paper/sivp/synctrace_sivp_numerical_companion_20261202.zip).
-- [Carta ao editor](paper/sivp/submission/cover_letter_proposed.md).
+- [Carta ao editor](paper/sivp/submission/cover_letter.md).
 - [Campos do formulário](paper/sivp/submission/submission_fields.md).
 - [Validação técnica e hashes](paper/sivp/submission/build_validation.json).
 
-Status final desta preparação: **candidata validada; aprovação final dos autores
-e envio pendentes; nenhuma submissão realizada**.
+Status final desta preparação: **versão validada e aprovação dos coautores
+registrada; envio pelo portal pendente; nenhuma submissão realizada**.

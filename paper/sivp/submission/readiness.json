@@ -13,7 +13,7 @@
     "not_under_consideration_elsewhere": true,
     "no_overlap_with_other_work": true
   },
-  "final_coauthor_approval_of_exact_artifacts": "not_recorded",
+  "final_coauthor_approval_of_exact_artifacts": "reported_by_user_2026-12-02",
   "journal_submission_performed": false,
   "submission_portal_fields_entered": false,
   "scientific_scope": "exploratory_empirical_study_of_synthetic_alignment_and_asymmetric_compression",
@@ -23,5 +23,7 @@
     "no_dedicated_external_lip_sync_benchmark",
     "single_clip_timing"
   ],
-  "next_action": "final_scientific_and_editorial_review_by_coauthors_then_portal_upload"
+  "next_action": "enter_submission_fields_upload_approved_artifacts_and_verify_portal_proof",
+  "status": "ready_for_journal_upload",
+  "approval_manifest": "approval_manifest.json"
 }

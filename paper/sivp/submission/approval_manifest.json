@@ -1,0 +1,37 @@
+{
+  "status": "coauthor_approval_reported_by_user",
+  "approval_reported_date": "2026-12-02",
+  "recorded_at_utc": "2026-12-02T13:27:35.251170+00:00",
+  "evidence": "User confirmation in this conversation: bem, os coautores aprovaram",
+  "authors": [
+    "Bruno Boessio Vizzotto",
+    "Mauro Fonseca Rodrigues",
+    "Ricardo Bohaczuk Venturelli"
+  ],
+  "scientific_artifact_revision": "174780ce0554aa2ce462aa8510a335619b873c5c",
+  "approved_artifacts": [
+    {
+      "path": "paper/sivp/submission/main.tex",
+      "sha256": "dbc6435f965b15a26291c067ba51c1637219679ecf078bc3e090afc6d00a9347"
+    },
+    {
+      "path": "paper/sivp/submission/manuscript_submission_candidate.pdf",
+      "sha256": "6a5cbba88b679e2a6cd0daf537fcad8e3c96b355f3cf7956a63ea0cf009920dd"
+    },
+    {
+      "path": "paper/sivp/submission/supplementary_material.pdf",
+      "sha256": "4a75f0652a88978c12ee9e83fbc2100df2474aab66b642715d3f367becb43852"
+    },
+    {
+      "path": "paper/sivp/synctrace_sivp_sources_20261202.zip",
+      "sha256": "6f28356c83b17c54561bfaeed7e2a3b86b014d25ba29b2688aa9b084c3a7eb59"
+    },
+    {
+      "path": "paper/sivp/synctrace_sivp_numerical_companion_20261202.zip",
+      "sha256": "28f94e3b6c94f3577453212271d82bd904d50b20c89feef975f659d4a8d6bf9e"
+    }
+  ],
+  "artifacts_match_previous_validation": true,
+  "scientific_files_recompiled_or_changed": false,
+  "journal_submission_performed": false
+}

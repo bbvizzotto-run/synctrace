@@ -36,7 +36,7 @@ conforme as instruções SIVP; o PDF não substitui esse preenchimento.
 - `supplementary_material.pdf`: Electronic Supplementary Material S1.
 - `synctrace_sivp_numerical_companion_20261202.zip`: escores e script NumPy,
   para acompanhar S1 como material suplementar/reprodutibilidade.
-- `cover_letter_proposed.md`: texto da carta ao editor; copiar após a revisão.
+- `cover_letter.md`: texto da carta ao editor, incluindo aprovação dos autores.
 
 Não enviar a revisão antiga, o PDF arquivado em `paper/manuscript.pdf`, mídia,
 caches, checkpoints ou configurações locais privadas. Se o sistema solicitar
@@ -44,12 +44,13 @@ campos adicionais, preenchê-los com informações reais fornecidas pelos autore
 
 ## Confirmações anteriores ao clique final
 
-1. Todos os coautores aprovaram exatamente o PDF e os suplementos finais.
+1. Aprovação dos coautores informada pelo usuário em 02/12/2026, registrada em
+   `approval_manifest.json` com os hashes da versão final.
 2. Exclusividade e originalidade já confirmadas pelo usuário em 02/12/2026:
    trabalho inédito, fora de avaliação em outros periódicos e sem sobreposição.
 3. Unidade e campus já confirmados pelo usuário em 02/12/2026.
 
-A carta já registra a originalidade/exclusividade informadas. Não afirma
-aprovação de todos os autores, pois a aprovação da candidata final ainda precisa
-ser registrada. A menção ao outro trabalho foi apenas uma checagem de
-sobreposição; **o destino deste manuscrito permanece SIVP**.
+A carta registra a originalidade/exclusividade e a aprovação dos coautores
+informadas pelo usuário. Resta preencher o portal, carregar os arquivos
+aprovados e conferir a prova gerada antes de finalizar. A menção ao outro
+trabalho foi apenas uma checagem de sobreposição; **o destino permanece SIVP**.

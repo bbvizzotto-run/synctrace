@@ -29,6 +29,9 @@ version supersedes those archival drafts.
 The work is original, is not under consideration by another journal, and does
 not overlap with another manuscript.
 
+All authors have approved the final manuscript and its submission to
+*Signal, Image and Video Processing*.
+
 The authors are affiliated with Universidade Federal do Pampa, Brazil. The work
 received no financial support, and the authors declare no competing interests.
 AI assistance is disclosed in the manuscript. The intended publication route,

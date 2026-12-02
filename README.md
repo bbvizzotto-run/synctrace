@@ -36,8 +36,8 @@ exploratory study and remains subject to final author review; it has not been su
 
 The later [SIVP submission preparation](ENCAMINHAMENTOS_SUBMISSAO_SIVP_20261202.md)
 provides a clean candidate, supplementary material, numerical score reproduction,
-cover letter and submission fields. Final coauthor approval and journal upload
-remain pending.
+cover letter and submission fields. The user reported coauthor approval on
+2 December; approved artifact hashes are recorded. Journal upload remains pending.
 
 ---
 
