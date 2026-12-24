@@ -1,43 +1,55 @@
 """Evaluate preregistered frozen bundles on the paired TIMIT diagnostic."""
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
 
-import torch
 import yaml
 
-from src.data.facemesh_backend import FaceMeshDetector
-from src.engine.external_timit import (
-    MissingExternalFace,
-    clustered_comparison,
-    prepare_external_inputs,
-)
+from src.data.timit_manifest import verified_manifest
 from src.engine.reporting import sha256_file, write_report
-from src.engine.train import _runtime_provenance
-from src.engine.visual_transfer import load_bundle
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--protocol", default="config/external_timit_diagnostic_v1.yaml")
     parser.add_argument("--root", default="data/raw/external_timit")
-    parser.add_argument("--manifest", default="experiments/manifests/external_timit_v1.json")
+    parser.add_argument("--manifest", type=Path)
     parser.add_argument("--dependency-root", default="experiments/workspaces/syncnet_dependencies")
-    parser.add_argument("--output", default="experiments/reports/external_timit_v1.json")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--verify-only", action="store_true",
+                        help="verify the manifest and protocol without loading models or running inference")
     args = parser.parse_args()
-    target = Path(args.output)
+    protocol_bytes = Path(args.protocol).read_bytes()
+    protocol = yaml.safe_load(protocol_bytes)
+    version = 2 if protocol["protocol"] == "external_timit_v2_local" else 1
+    path = args.manifest or Path(f"experiments/manifests/external_timit_v{version}.json")
+    try:
+        manifest, provenance = verified_manifest(path, protocol, args.root)
+    except ValueError as error:
+        parser.error(str(error))
+    provenance["protocol_sha256"] = hashlib.sha256(protocol_bytes).hexdigest()
+    if args.verify_only:
+        print(json.dumps(provenance, indent=2))
+        return
+    target = args.output or Path(f"experiments/reports/external_timit_v{version}.json")
     progress = target.with_suffix(".predictions.jsonl")
     if target.exists() or progress.exists():
         parser.error("preserve previous external predictions and reports")
-    protocol = yaml.safe_load(Path(args.protocol).read_text())
-    if sha256_file(args.manifest) != protocol["manifest_sha256"]:
-        parser.error("external input manifest differs from the preregistered cohort")
-    manifest = json.loads(Path(args.manifest).read_text())
-    if (manifest["counts"] != protocol["expected_counts"] or manifest["confirmatory"] is not False
-            or manifest["status"] != "external_diagnostic_identity_audit_pending"):
-        parser.error("external diagnostic manifest has a different cohort or audit status")
+
+    import torch
+
+    from src.data.facemesh_backend import FaceMeshDetector
+    from src.engine.external_timit import (
+        MissingExternalFace,
+        clustered_comparison,
+        prepare_external_inputs,
+    )
+    from src.engine.train import _runtime_provenance
+    from src.engine.visual_transfer import load_bundle
+
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     runtime = _runtime_provenance(device)
     models = {}
@@ -51,8 +63,8 @@ def main():
     detector = FaceMeshDetector()
     rows, excluded = [], []
     target.parent.mkdir(parents=True, exist_ok=True)
-    write_report(target.with_suffix(".started.json"), {"runtime": runtime, "protocol_sha256": sha256_file(args.protocol),
-                 "manifest_sha256": sha256_file(args.manifest), "status": "started_external_diagnostic"})
+    write_report(target.with_suffix(".started.json"), {"runtime": runtime,
+                 **provenance, "status": "started_external_diagnostic"})
     with progress.open("x") as stream:
         for number, row in enumerate(manifest["rows"], 1):
             identity = {key: row[key] for key in ("id", "label", "quality", "subject", "utterance", "pair_cluster", "face_donor")}
@@ -74,8 +86,8 @@ def main():
                 if sum(other["subject"] == row["subject"] and other["utterance"] == row["utterance"] for other in rows) == 3}
     complete_rows = [row for row in rows if (row["subject"], row["utterance"]) in complete]
     report = {"runtime": runtime, "status": "external_diagnostic_identity_audit_pending", "confirmatory": False,
-              "models": protocol["models"], "protocol_sha256": sha256_file(args.protocol),
-              "manifest_sha256": sha256_file(args.manifest), "pretraining_identity_audit": "pending",
+              "models": protocol["models"],
+              **provenance, "pretraining_identity_audit": "pending",
               "cross_dataset_identity_audit": "pending", "model_selection_on_external": False,
               "score": protocol["score"], "media_confound": manifest["media_confound"],
               "summary": clustered_comparison(rows, list(models), protocol["bootstrap_repeats"], protocol["bootstrap_seed"]),

@@ -20,6 +20,7 @@ from src.data.remote_archive import (
     safe_member_path,
     selected_entry_ranges,
 )
+from src.data.timit_manifest import acquisition_content_sha256
 
 DEEPFAKE_SHA = "9291bb413e0998484a3fbd7f875a3ec08f33093a6056dbcd746dfcf311650b59"
 
@@ -41,6 +42,17 @@ def persist(path, data):
 
 def write_json(path, obj):
     persist(path, (json.dumps(obj, indent=2, sort_keys=True) + "\n").encode())
+
+
+def record_completion(path, metadata):
+    receipt = {**metadata, "completed_utc": datetime.now(UTC).isoformat()}
+    if path.exists():
+        # A replay must retain the original receipt and its historical hash.
+        previous = json.loads(path.read_bytes())
+        if acquisition_content_sha256(previous) != acquisition_content_sha256(receipt):
+            raise ValueError(f"existing acquisition differs: {path}")
+        return
+    write_json(path, receipt)
 
 
 def get(url):
@@ -165,12 +177,13 @@ def main():
         reports.append({"subject": subject, "members": len(report["files"]),
                         "manifest_sha256": digest((root / "subject_manifests" / (subject + ".json")).read_bytes())})
         print(f"COMPLETE subjects={len(reports)}/{len(wanted)} subject={subject}", flush=True)
-    write_json(root / "acquisition_completed.json", {"completed_utc": datetime.now(UTC).isoformat(),
-               "subjects": reports, "fake_videos": 640, "authentic_sequences": 320,
-               "deepfake_archive_sha256": DEEPFAKE_SHA, "models_executed": 0,
-               "identity_audit": "pending_cross_dataset_and_pretraining",
-               "vidtimit_documentation_sha256": digest(pdf.read_bytes()),
-               "vidtimit_publisher_notice_sha256": digest(notice.read_bytes())})
+    record_completion(root / "acquisition_completed.json", {
+        "subjects": reports, "fake_videos": 640, "authentic_sequences": 320,
+        "deepfake_archive_sha256": DEEPFAKE_SHA, "models_executed": 0,
+        "identity_audit": "pending_cross_dataset_and_pretraining",
+        "vidtimit_documentation_sha256": digest(pdf.read_bytes()),
+        "vidtimit_publisher_notice_sha256": digest(notice.read_bytes()),
+    })
 
 
 if __name__ == "__main__":
