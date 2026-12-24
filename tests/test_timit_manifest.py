@@ -15,7 +15,11 @@ import yaml
 from scripts import acquire_external_timit as acquire
 from scripts import build_external_timit_manifest as build
 from scripts import evaluate_external_timit as evaluate
-from src.data.timit_manifest import acquisition_content_sha256, manifest_bytes, verified_manifest
+from src.data.timit_manifest import (
+    acquisition_content_sha256,
+    manifest_bytes,
+    verified_manifest,
+)
 from src.engine.reporting import sha256_file, write_report
 
 FIRST = "2026-12-02T09:30:00+00:00"

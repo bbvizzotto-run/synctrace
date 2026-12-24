@@ -42,7 +42,11 @@ def main():
     import torch
 
     from src.data.facemesh_backend import FaceMeshDetector
-    from src.engine.external_timit import MissingExternalFace, clustered_comparison, prepare_external_inputs
+    from src.engine.external_timit import (
+        MissingExternalFace,
+        clustered_comparison,
+        prepare_external_inputs,
+    )
     from src.engine.train import _runtime_provenance
     from src.engine.visual_transfer import load_bundle
 
