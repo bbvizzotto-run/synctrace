@@ -37,7 +37,9 @@ def main():
     predictions = []
     with torch.no_grad():
         for index, row in enumerate(rows, 1):
-            audio, video = extract_inputs(Path(args.data_root) / row["relative_path"], contract)
+            audio, video = extract_inputs(
+                Path(args.data_root) / row["relative_path"], contract,
+                cache_root=config["data"]["generator"].get("cache_root"))
             embedding = model.encode(audio.unsqueeze(0).to(device), video.unsqueeze(0).to(device))
             predictions.append({**row, "score": float(F.pairwise_distance(embedding, reference))})
             if index % 50 == 0 or index == len(rows):

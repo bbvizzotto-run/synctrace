@@ -21,6 +21,7 @@ import yaml
 from src.cml.contrastive_misalignment_learner import ContrastiveMisalignmentLearner
 from src.data.identity_audit import validate_external_identities
 from src.data.preprocessing import Preprocessing, extract_inputs
+from src.data.sync_clips import cache_key, load_exclusions
 from src.encoder.factory import build_encoder
 from src.engine.metrics import (
     METRICS_VERSION,
@@ -65,6 +66,23 @@ def load_test_manifest(path: str, data_root: str) -> list[dict[str, str]]:
         seen_paths.add(clip)
         row["absolute_path"] = str(clip)
     return rows
+
+
+def split_excluded(rows, config):
+    """Separate clips the cache builder rejected; they are reported, not hidden."""
+    generator = config["data"]["generator"]
+    if generator.get("policy") is None:
+        return rows, []
+    reasons = {row["key"]: row["reason"] for row in load_exclusions(generator["cache_root"])}
+    kept, excluded = [], []
+    for row in rows:
+        reason = reasons.get(cache_key(row["absolute_path"]))
+        if reason is None:
+            kept.append(row)
+        else:
+            excluded.append({"relative_path": row["relative_path"],
+                             "label": row["label"], "reason": reason})
+    return kept, excluded
 
 
 def validate_manifest_split(
@@ -114,7 +132,8 @@ def _build_model(config: dict[str, Any], checkpoint: str, device: torch.device):
         raise ValueError(
             "evaluation model/contrastive config differs from the checkpoint")
     preprocessing_keys = (
-        "sample_rate", "max_duration_s", "mel_frames", "max_frames")
+        "sample_rate", "max_duration_s", "mel_frames", "max_frames",
+        "fps", "crop", "context_margin_s")
     if any(config["data"].get(key) != checkpoint_config["data"].get(key)
            for key in preprocessing_keys):
         raise ValueError(
@@ -143,7 +162,9 @@ def _build_model(config: dict[str, Any], checkpoint: str, device: torch.device):
 
 
 def _clip_tensors(path: str, config: dict[str, Any], device: torch.device):
-    mel, video = extract_inputs(path, Preprocessing.from_config(config))
+    mel, video = extract_inputs(
+        path, Preprocessing.from_config(config),
+        cache_root=config["data"]["generator"].get("cache_root"))
     return mel.unsqueeze(0).to(device), video.unsqueeze(0).to(device)
 
 
@@ -261,7 +282,7 @@ def _gradcam_metrics(model, decoder, loader, reference, device):
 
 
 def _efficiency(model, config: dict[str, Any], device: torch.device) -> dict[str, Any]:
-    audio = torch.randn(1, 80, 320, device=device)
+    audio = torch.randn(1, 80, config["data"].get("mel_frames", 320), device=device)
     video = torch.randn(1, config["model"]["num_frames"], 3, config["model"]["frame_size"], config["model"]["frame_size"], device=device)
     with torch.no_grad():
         for _ in range(10):
@@ -337,6 +358,7 @@ def main() -> None:
         if rebuilt != checkpoint_state["data_split"]:
             raise ValueError("dataset identity splits or clip manifests changed since training")
         identity_coverage = validate_manifest_split(rows, checkpoint_state)
+    rows, excluded = split_excluded(rows, config)
     threshold = float(checkpoint_state["decision_threshold"])
     with torch.no_grad():
         for index, row in enumerate(rows):
@@ -407,6 +429,7 @@ def main() -> None:
                 "status": "not_evaluated_external_without_localization_ground_truth"},
         "efficiency": _efficiency(model, config, device),
         "predictions": predictions,
+        "excluded": excluded,
     }
     write_report(args.output, report)
     print(f"METRIC mode=licensed_dataset auroc={report['detection']['auroc']:.4f}")

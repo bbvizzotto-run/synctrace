@@ -29,9 +29,12 @@ from torch.utils.data import DataLoader
 from src.cml.contrastive_misalignment_learner import ContrastiveMisalignmentLearner
 from src.data.dataloaders import AVLipSyncTIMITLoader, FakeAVCelebLoader
 from src.data.dataset import SyncTraceDataset
+from src.data.displacement import POLICY as DISPLACEMENT_POLICY
+from src.data.displacement_dataset import DisplacementDataset
 from src.data.preprocessing import Preprocessing
 from src.data.pseudo_forgery_generator import PseudoForgeryGenerator
 from src.data.splits import identity_disjoint_splits
+from src.data.sync_clips import cache_key, cache_path, load_exclusions
 from src.encoder.factory import build_encoder
 from src.engine.metrics import auroc_from_scores, binary_curve
 from src.sae.spatiotemporal_attribution import AttributionDecoder
@@ -50,11 +53,21 @@ def _load_config(path: str) -> dict[str, Any]:
         return yaml.safe_load(stream)
 
 
+def _uses_displacement(config: dict[str, Any]) -> bool:
+    policy = config["data"]["generator"].get("policy")
+    if policy not in {None, DISPLACEMENT_POLICY}:
+        raise ValueError(f"unknown generator policy: {policy!r}")
+    return policy is not None
+
+
 def _make_dataset(config: dict[str, Any], clips, seed: int,
-                  augment: bool) -> SyncTraceDataset:
+                  augment: bool) -> SyncTraceDataset | DisplacementDataset:
     data = config["data"]
     contract = Preprocessing.from_config(config)
     generator_config = data["generator"]
+    if _uses_displacement(config):
+        return DisplacementDataset(
+            clips, contract, generator_config, seed=seed, augment=augment)
     generator = PseudoForgeryGenerator(
         backend=generator_config["backend"], seed=seed)
     return SyncTraceDataset(
@@ -94,6 +107,20 @@ def build_real_loaders(config: dict[str, Any], root: str, seed: int) -> dict[str
     ratios = tuple(split_config.get(name, default) for name, default in (
         ("train", 0.70), ("val", 0.15), ("test", 0.15)))
     partitions = identity_disjoint_splits(clips, seed=seed, ratios=ratios)
+    if _uses_displacement(config):
+        # Split first, then drop clips recorded as unusable, so v2 keeps the
+        # identity partitions of v1. The cache index lists every exclusion.
+        cache_root = data["generator"]["cache_root"]
+        excluded = {row["key"] for row in load_exclusions(cache_root)}
+        partitions = {name: [clip for clip in members
+                             if cache_key(clip.video_path) not in excluded]
+                      for name, members in partitions.items()}
+        missing = [clip.video_path for members in partitions.values() for clip in members
+                   if not cache_path(cache_root, clip.video_path).is_file()]
+        if missing:
+            raise FileNotFoundError(
+                f"{len(missing)} authentic clips are not cached (first: {missing[0]}); "
+                "run scripts/build_sync_cache.py")
     batch_size = config["training"]["batch_size"]
     workers = config["training"].get("num_workers", 0)
     loaders = {}
@@ -141,6 +168,19 @@ def _split_provenance(loaders: dict[str, DataLoader], seed: int,
     }
 
 
+def _dependency_versions() -> dict[str, str]:
+    """Record installed versions; hosted images may ship another OpenCV wheel."""
+    versions = {}
+    for name in ("torch", "torchvision", "torchaudio", "numpy", "mediapipe",
+                 "opencv-contrib-python", "opencv-python", "opencv-python-headless",
+                 "onnxruntime"):
+        try:
+            versions[name] = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            continue
+    return versions
+
+
 def _runtime_provenance(device: torch.device) -> dict[str, Any]:
     """Capture enough environment metadata to reproduce reported runs."""
     git_commit = "unavailable"
@@ -165,13 +205,7 @@ def _runtime_provenance(device: torch.device) -> dict[str, Any]:
         "git_commit": git_commit,
         "git_dirty": git_dirty,
         "torch_threads": torch.get_num_threads(),
-        "dependencies": {
-            name: importlib.metadata.version(name)
-            for name in ("torch", "torchvision", "torchaudio", "numpy",
-                         "mediapipe", "opencv-contrib-python", "onnxruntime")
-            if importlib.util.find_spec(name.replace("-", "_")) is not None
-            or name == "opencv-contrib-python"
-        },
+        "dependencies": _dependency_versions(),
     }
     source_paths = sorted({
         *Path("src").rglob("*.py"), *Path("scripts").glob("*.py"),
@@ -433,7 +467,9 @@ def run_real_training(config: dict[str, Any], root: str, seed: int, device: torc
             torch.save({
                 "seed": seed, "epoch": epoch + 1, "config": config,
                 "config_sha256": config_sha256,
-                "methodology_version": "synctrace_visual_gt_v3",
+                "methodology_version": (
+                    "synctrace_displacement_v2" if _uses_displacement(config)
+                    else "synctrace_visual_gt_v3"),
                 "data_split": data_split,
                 "runtime": runtime,
                 "model": model.state_dict(), "attribution": attrib.state_dict(),

@@ -13,6 +13,11 @@ Manipulation modes:
   2. AUDIO:  donor-audio blend with a controlled temporal offset. The
      training dataset uses the source clip itself as donor by default.
 
+LEGACY (v1): with the default same-clip donor, the audio blend keeps the original
+synchronized voice and adds a delayed copy, i.e. an echo, for every severity
+below 1. This module is preserved only to reproduce the frozen v1 campaign.
+New training must use src/data/displacement.py (policy displacement_v2).
+
 Backends: "opencv" (Haar cascade, fast, coarse) or "mediapipe" (478-landmark
 FaceMesh, precise region masks for lips / lower_face / full_face).
 """

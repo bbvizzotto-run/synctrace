@@ -7,8 +7,6 @@ import csv
 from collections import defaultdict
 from pathlib import Path
 
-import torch
-
 
 def _release_root(root: Path) -> Path:
     candidates = (root, root / "FakeAVCeleb_v1.2")
@@ -44,26 +42,10 @@ def _video_path(release: Path, row: dict[str, str]) -> Path:
     return release / normalized / filename
 
 
-def build_manifest(
-    data_root: Path, checkpoint_path: Path, output_path: Path,
-    split: str = "test",
-) -> dict[str, int]:
-    """Write all available rows restricted to the explicitly selected split."""
-    if split not in {"val", "test"}:
-        raise ValueError("manifest split must be val or test")
-    root = data_root.resolve()
+def release_rows(root: Path, selected_ids: set[str]) -> tuple[list[dict], list[Path]]:
+    """Rows whose every source and donor identity belongs to selected_ids."""
+    root = root.resolve()
     release = _release_root(root)
-    checkpoint = torch.load(
-        checkpoint_path, map_location="cpu", weights_only=True)
-    try:
-        selected_ids = set(
-            checkpoint["data_split"]["splits"][split]["identities"])
-    except KeyError as exc:
-        raise ValueError(
-            "checkpoint lacks auditable identity-disjoint split provenance") from exc
-    if not selected_ids:
-        raise ValueError(f"checkpoint {split} split contains no identities")
-
     rows = []
     missing = []
     metadata_path = release / "meta_data.csv"
@@ -105,13 +87,37 @@ def build_manifest(
             "metadata_ambiguous": str(len(methods) > 1).lower(),
             "type": merged("type"),
         })
+    rows.sort(key=lambda row: (row["label"], row["relative_path"]))
+    return rows, missing
 
+
+def build_manifest(
+    data_root: Path, checkpoint_path: Path, output_path: Path,
+    split: str = "test",
+) -> dict[str, int]:
+    """Write all available rows restricted to the explicitly selected split."""
+    if split not in {"val", "test"}:
+        raise ValueError("manifest split must be val or test")
+    import torch  # The cache builder reuses release_rows without torch.
+
+    root = data_root.resolve()
+    checkpoint = torch.load(
+        checkpoint_path, map_location="cpu", weights_only=True)
+    try:
+        selected_ids = set(
+            checkpoint["data_split"]["splits"][split]["identities"])
+    except KeyError as exc:
+        raise ValueError(
+            "checkpoint lacks auditable identity-disjoint split provenance") from exc
+    if not selected_ids:
+        raise ValueError(f"checkpoint {split} split contains no identities")
+
+    rows, missing = release_rows(root, selected_ids)
     if missing:
         examples = "\n  - ".join(str(path) for path in missing[:5])
         raise FileNotFoundError(
             f"{len(missing)} metadata-selected videos are missing; examples:\n"
             f"  - {examples}")
-    rows.sort(key=lambda row: (row["label"], row["relative_path"]))
     real_count = sum(row["label"] == "real" for row in rows)
     fake_count = len(rows) - real_count
     if not real_count or not fake_count:
