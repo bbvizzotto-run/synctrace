@@ -2,6 +2,12 @@
 
 ## Resultado principal
 
+Atualização: o encoder local e os pilotos de distilação foram executados em
+[RESULTADOS_ALINHAMENTO_LOCAL_20261201.md](RESULTADOS_ALINHAMENTO_LOCAL_20261201.md).
+O resultado principal do aluno guiado foi 0,6543 em 2.000 passos e 0,5784 em
+8.000, na mesma validação. Os controles posteriores de leitura/modalidade são
+identificados separadamente. A investigação ainda não constitui confirmação final.
+
 A primeira etapa do plano foi executada. Há um sinal útil na referência
 pré-treinada, mas ainda não há um SyncTrace corrigido nem uma nova avaliação final.
 

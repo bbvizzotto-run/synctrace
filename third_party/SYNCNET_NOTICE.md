@@ -9,6 +9,10 @@ is `907c0b579c2e2d83f0eae1b2ac9e720cde4e5623`. Upstream source and checkpoint
 files remain separate from the distributed SyncTrace repository. Preserve this
 notice when redistributing the adapted geometry.
 
+`src/encoder/syncnet_reference.py` also adapts the upstream visual/audio
+architecture, retaining compatible state-dictionary names. Its dense visual
+inference is an equivalent eval-mode implementation, not a new reference model.
+
 Copyright (c) 2016-present Joon Son Chung.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
