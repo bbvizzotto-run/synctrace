@@ -89,16 +89,83 @@ entre originais JPEG e falsos H.264, ainda não controlada; interpretar ganhos
 com essa limitação. A execução conjunta dos modelos mede funcionalidade,
 sem alegação de latência.
 
-## Execução
+## Reprodução do manifesto
+
+O protocolo histórico v1 mantém o SHA-256 publicado. Para novas coletas, o
+formato v2 calcula a identidade da aquisição com todas as informações de
+`acquisition_completed.json`, exceto o campo de primeiro nível `completed_utc`.
+A data permanece no comprovante local. Repetir a aquisição na mesma pasta
+preserva o comprovante original se os demais campos coincidirem.
+
+O formato v2 usa JSON com chaves ordenadas, UTF-8, quebras LF e caminhos
+relativos com barras normais. A ordem das linhas, as auditorias numéricas,
+os hashes dos arquivos, os pares e os documentos do publicador continuam
+fazendo parte da verificação. Uma mudança em qualquer desses dados pode mudar
+o hash, inclusive diferenças numéricas entre ambientes. Use o mesmo ambiente
+para repetir a auditoria. Os 32 manifestos individuais são conferidos contra
+o comprovante durante a construção.
+
+### Nova coleta e repetições locais
+
+Coloque o TAR oficial em `data/raw/external_timit/DeepfakeTIMIT.tar.gz`.
+Na raiz do projeto, execute uma vez antes da inferência.
 
 ```bash
-PYTHONPATH=. venv/bin/python -u scripts/acquire_external_timit.py
-PYTHONPATH=. venv/bin/python -u scripts/build_external_timit_manifest.py
-OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONPATH=. \
-  venv/bin/python -u scripts/evaluate_external_timit.py
+export PYTHONPATH=.
+PROTO=experiments/manifests/external_timit_v2_local.yaml
+venv/bin/python -u scripts/acquire_external_timit.py
+venv/bin/python -u scripts/build_external_timit_manifest.py --freeze-local-protocol "$PROTO"
+venv/bin/python scripts/evaluate_external_timit.py --protocol "$PROTO" --verify-only
 ```
 
-Artefatos completos permanecem ignorados em `data/raw/external_timit/`,
-`experiments/manifests/` e `experiments/reports/`. Preservar os relatórios e o
-snapshot das fontes antes de editar código após a inferência. Apenas um resumo
-sem mídia ou caminhos individuais deve ser incluído na evidência pública.
+Guarde o YAML local e o manifesto `experiments/manifests/external_timit_v2.json`.
+O YAML fixa uma referência local independente. Ele mantém os hashes dos
+quatro modelos e as regras de avaliação do v1. A coincidência com o protocolo
+local não comprova equivalência histórica com a execução de dezembro de 2026.
+
+Para repetir a aquisição, use outra pasta com o mesmo TAR. Reutilize o YAML
+salvo na primeira coleta. A opção `--freeze-local-protocol` é exclusiva da
+primeira execução e recusa sobrescrever um arquivo existente.
+
+```bash
+ROOT=data/raw/external_timit_repeat
+OUT=experiments/manifests/external_timit_repeat.json
+venv/bin/python -u scripts/acquire_external_timit.py --root "$ROOT"
+venv/bin/python -u scripts/build_external_timit_manifest.py --root "$ROOT" --output "$OUT"
+venv/bin/python scripts/evaluate_external_timit.py --root "$ROOT" --manifest "$OUT" \
+  --protocol "$PROTO" --verify-only
+```
+
+A opção `--verify-only` confere o manifesto contra o protocolo e, no v2, o
+comprovante de aquisição. Ela não lê os vídeos, não verifica os pesos e não
+faz inferência. A construção anterior audita a mídia. Para executar a avaliação
+com os modelos congelados disponíveis, remova `--verify-only` e escolha um
+`--output` novo em `experiments/reports/`. As verificações dos pesos e dos
+arquivos de entrada continuam obrigatórias durante a inferência.
+
+### Execução histórica v1
+
+Com o manifesto original em `experiments/manifests/external_timit_v1.json`,
+use `venv/bin/python scripts/evaluate_external_timit.py --verify-only`. O
+avaliador mantém o v1 como padrão e exige o SHA-256 exato do arquivo.
+
+Se tiver apenas o comprovante original da aquisição, é possível reconstruir o
+manifesto v1 após uma nova coleta. Ajuste o caminho de `ARCHIVE` para a cópia
+original preservada. O procedimento confere os dados da aquisição, usa o hash
+do comprovante histórico e exige o hash publicado do manifesto completo antes
+de gravá-lo.
+
+```bash
+export PYTHONPATH=.
+ARCHIVE=/caminho/da/coleta_original/acquisition_completed.json
+venv/bin/python -u scripts/build_external_timit_manifest.py --frozen-acquisition "$ARCHIVE"
+venv/bin/python scripts/evaluate_external_timit.py --verify-only
+```
+
+Sem o manifesto ou o comprovante original, use o fluxo local v2. Para conferir
+apenas as estatísticas publicadas, execute
+`venv/bin/python paper/sivp/submission/analysis/reproduce_external.py` com NumPy.
+
+Os artefatos completos ficam fora do Git em `data/raw/`,
+`experiments/manifests/` e `experiments/reports/`. Preserve os relatórios e
+as fontes usados em cada inferência.
