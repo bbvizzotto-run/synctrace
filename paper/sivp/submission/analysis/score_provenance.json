@@ -1,0 +1,15 @@
+{
+  "status": "derived_numerical_outputs_no_new_model_inference",
+  "rows": 960,
+  "triplets": 320,
+  "source_groups": 32,
+  "donor_pair_clusters": 16,
+  "score_table_sha256": "d112540b32b3fad69a28759e6138982a64748d75806566f60162f8a67b0a616a",
+  "original_report_sha256": "0eeb77efa667706ef77de08896cbf3714c0e1653d031600fadf819b8fcaf579a",
+  "committed_evidence_sha256": "a9f240337b43bd8463231748a8e7b7083a4b90756c406dbaeb04085b5be911d3",
+  "expected_summary_sha256": "28d0f1e2c5930e7468529f3d29be4ff20647c9eff66f8a9395e1722903867a65",
+  "identity_mapping_distributed": false,
+  "raw_media_distributed": false,
+  "record_labels": "opaque_bookkeeping_labels_not_a_guarantee_of_anonymization",
+  "scope": "all_four_frozen_models_all_960_records_no_target_selection"
+}

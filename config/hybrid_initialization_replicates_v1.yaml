@@ -1,0 +1,13 @@
+protocol: hybrid_initialization_replicates_v1
+identity_split_seed: 42
+initialization_seeds: [42, 52, 62]
+base_training_config: config/local_alignment_pilot_v1.yaml
+reuse_seed42_checkpoint: experiments/checkpoints/local_alignment_pilot_v1/teacher_guided_seed42.pt
+cache_index: experiments/cache/local_alignment_v1/index.json
+teacher_weights: experiments/workspaces/syncnet_reference/data/syncnet_v2.model
+steps_per_seed: 2000
+distillation_weight: 1.0
+score: teacher_video_fixed_student_audio_unit_l2_zero_lag_common_interior
+selection: all_listed_seeds_final_step_no_best_seed_selection
+evaluation_scope: development_same_identity_partition_not_independent_splits
+test_clips_allowed: false

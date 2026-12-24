@@ -24,7 +24,11 @@
 - [x] Comparar os mesmos 407 vídeos de validação: SyncTrace 0,4363 versus SyncNet adaptado 0,8166 de AUROC, sem reutilizar teste.
 - [x] Implementar primeiro encoder local e concluir quatro treinos: dois objetivos e dois orçamentos, com treino autêntico e mesma validação.
 - [x] Auditar leitura do projetor e modalidades; registrar controles posteriores sem substituir o resultado principal.
-- [ ] Investigar compressão visual, repetir sementes/partições e isolar objetivo, pré-treino e arquitetura; confirmar candidata em dados independentes.
+- [x] Implementar controles híbridos executáveis e comparar duas adaptações visuais com áudio/score fixos.
+- [x] Verificar os mesmos 407 vídeos brutos; medir etapa neural e análise completa em ensaio isolado.
+- [x] Repetir sementes de otimização 42/52/62 na mesma partição: AUROC ao vivo 0,7936 ± 0,0018.
+- [x] Congelar candidata da primeira semente e registrar bundle/hash; não selecionar a maior AUROC.
+- [ ] Auditar identidades de pré-treino, confirmar em dados externos e novos sujeitos e resolver calibração/atribuição/exportação da candidata.
 - [ ] Reproduzir referência publicada se mantida comparação SOTA.
 - [ ] Obter AV-LipSync-TIMIT completo ou decidir formalmente retirar a avaliação externa do escopo.
 - [x] Conferir ZIP FakeAVCeleb: CRC válido em 22.046 arquivos; extração idêntica; SHA-256 registrado.
