@@ -1,5 +1,11 @@
 # SyncTrace: resultados e pendências para SIVP — 01/12/2026
 
+**Atualização de 02/12:** o diagnóstico externo pareado foi concluído, sem
+exclusões. O candidato principal ficou abaixo da referência. Ver
+[resultados externos e encaminhamento editorial](RESULTADOS_EXTERNOS_20261202.md).
+O compilador pdfLaTeX também está disponível e o template foi validado.
+As contagens e etapas abaixo conservam o histórico da campanha v1.
+
 ## Situação
 
 A campanha congelada terminou em 01/12/2026 às 12:24 (America/Sao_Paulo).

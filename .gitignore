@@ -55,3 +55,14 @@ paper/*.aux
 paper/*.log
 paper/*.out
 paper/tmin.*
+/paper/sivp/*_draft_*.zip
+/paper/sivp/revised/*.aux
+/paper/sivp/revised/*.log
+/paper/sivp/revised/*.out
+/paper/sivp/revised/main.pdf
+/paper/sivp/synctrace_sivp_sources_*.zip
+/paper/sivp/synctrace_sivp_numerical_companion_*.zip
+/paper/sivp/synctrace_sivp_submission_approved_*.zip
+/paper/sivp/submission/*.aux
+/paper/sivp/submission/*.log
+/paper/sivp/submission/*.out
