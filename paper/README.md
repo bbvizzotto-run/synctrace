@@ -1,5 +1,10 @@
 # Manuscript status — 1 December 2026
 
+**Submission preparation, 2 December:** a clean
+[submission candidate and supplements](sivp/submission/README.md) now accompany
+the review draft. See the [submission assessment](../ENCAMINHAMENTOS_SUBMISSAO_SIVP_20261202.md)
+for completed checks, recorded coauthor approval and upload instructions.
+
 The supplied `synctrace_latex_overleaf(2)(1).zip` was checked and imported into
 `latex_original_20261201/`. That ignored directory preserves the original source,
 PDF, figures and import hashes. The existing `manuscript.pdf` is also archival.
@@ -42,5 +47,7 @@ not the original claim of competitive detection. Author declarations were
 supplied on 2 December: Bruno corresponds and contributed concept/software;
 Mauro provided analytical/mathematical review and Ricardo general manuscript
 review; no funding or conflicts, with acknowledgement to UNIPAMPA.
-Final scientific and editorial review remains pending. Current requirements and the subscription route without
+Coauthor approval was reported by the user on 2 December and recorded with
+artifact hashes in `sivp/submission/approval_manifest.json`; journal upload is
+still pending. Current requirements and the subscription route without
 APC are recorded in [the SIVP checklist](sivp/REQUISITOS_SIVP_20261201.md).
