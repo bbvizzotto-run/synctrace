@@ -35,16 +35,19 @@ def planned_runs(root, device="cuda") -> list[dict]:
     return runs
 
 
-def finished(run: dict, source_tree: str) -> bool:
-    path = Path(run["checkpoint"])
-    if not path.is_file():
-        return False
+def calibrated(path: Path) -> bool:
+    """Whether a checkpoint was completely written and calibrated."""
     try:
-        state = torch.load(path, map_location="cpu", weights_only=True)
+        return "calibration" in torch.load(path, map_location="cpu", weights_only=True)
     except Exception:  # noqa: BLE001 - the session ended while writing the file
         return False
-    if "calibration" not in state:
+
+
+def finished(run: dict, source_tree: str) -> bool:
+    path = Path(run["checkpoint"])
+    if not path.is_file() or not calibrated(path):
         return False
+    state = torch.load(path, map_location="cpu", weights_only=True)
     if state["seed"] != run["seed"] or state["config"]["campaign_name"] != run["campaign_name"]:
         raise ValueError(f"checkpoint belongs to another run: {path}")
     if state["runtime"]["source_tree_sha256"] != source_tree:
@@ -53,12 +56,18 @@ def finished(run: dict, source_tree: str) -> bool:
 
 
 def restore(sources, target=Path("experiments")) -> int:
-    """Copy results of earlier sessions without replacing anything local."""
+    """Copy results of earlier sessions without replacing anything local.
+
+    Interrupted checkpoints are skipped: they would hide the finished version
+    that a later session may have produced.
+    """
     copied = 0
     for source in sources:
         for path in sorted(Path(source).rglob("*")):
             relative = path.relative_to(source)
             if not path.is_file() or relative.parts[0] == "cache":
+                continue
+            if path.suffix == ".pt" and not calibrated(path):
                 continue
             destination = target / relative
             if not destination.exists():

@@ -16,6 +16,12 @@ The subscription publication route has no APC.
 > real-deepfake detection. See [results and remaining work](PENDENCIAS_SIVP_20261201.md).
 > `paper/manuscript.pdf` and the imported LaTeX are archival drafts requiring revision.
 
+> **Known v1 defect (24 December 2026):** v1 audio negatives blended each clip with
+> a delayed copy of itself, so the synchronized voice always remained and the
+> training signal was an echo rather than a misalignment. The frozen v1 numbers
+> describe that signal. The corrected policy, `displacement_v2`, has tests but no
+> real-data result yet. See the [v2 protocol and Kaggle guide](experiments/KAGGLE_V2.md).
+
 The subsequent [local-alignment pilot](RESULTADOS_ALINHAMENTO_LOCAL_20261201.md)
 implements an experimental lightweight student and teacher-guided training.
 Its registered validation AUROC was 0.6543 at 2,000 updates and 0.5784 at 8,000;

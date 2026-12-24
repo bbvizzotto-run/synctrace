@@ -117,14 +117,23 @@ def test_only_calibrated_checkpoints_of_this_revision_are_finished(tmp_path):
 
 def test_restore_never_overwrites_and_skips_the_cache(tmp_path):
     old, new = tmp_path / "old", tmp_path / "new"
-    for name in ("checkpoints/a.pt", "checkpoints/b.pt", "cache/sync_v2/x.npz"):
+    for name in ("reports/a.json", "reports/b.json", "cache/sync_v2/x.npz"):
         (old / name).parent.mkdir(parents=True, exist_ok=True)
         (old / name).write_text("old")
-    (new / "checkpoints").mkdir(parents=True)
-    (new / "checkpoints/a.pt").write_text("new")
+    (new / "reports").mkdir(parents=True)
+    (new / "reports/a.json").write_text("new")
     assert campaign.restore([old], new) == 1
-    assert (new / "checkpoints/a.pt").read_text() == "new"
+    assert (new / "reports/a.json").read_text() == "new"
     assert not (new / "cache").exists()
+
+
+def test_restore_prefers_the_finished_checkpoint_of_a_later_session(tmp_path):
+    first, second, new = tmp_path / "1", tmp_path / "2", tmp_path / "new"
+    for folder, state in ((first, {"epoch": 3}), (second, {"epoch": 50, "calibration": {}})):
+        (folder / "checkpoints").mkdir(parents=True)
+        torch.save(state, folder / "checkpoints/best.pt")
+    assert campaign.restore([first, second], new) == 1
+    assert torch.load(new / "checkpoints/best.pt", weights_only=True)["epoch"] == 50
 
 
 def _command(code, name):
