@@ -13,6 +13,8 @@ contrastive:
   base_margin: 0.3
   max_margin: 1.2
   severity_weight: 0.5
+  manifold_weight: 1.0
+  compactness_weight: 0.25
 
 training:
   epochs: 50
@@ -25,12 +27,14 @@ data:
   benchmark: fakeavceleb            # fakeavceleb | avlipsync-timit
   root: /data/fakeavceleb           # overridden per environment
   sample_rate: 16000
-  max_duration_s: 8.0
+  max_duration_s: 3.2
+  mel_frames: 320
   max_frames: 16
   fps: 25.0
   generator:
     backend: mediapipe              # opencv | mediapipe
     seed: 42
+    donor_strategy: self_temporal   # preserves identity; shifts A/V in time
     severities: [0.0, 0.3, 0.6, 1.0]
     regions: [lips, lower_face]
     manipulate_frames_ratio: 0.6

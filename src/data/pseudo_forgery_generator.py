@@ -10,7 +10,8 @@ CONTINUOUS severity label (0.0 .. 1.0), enabling:
 Manipulation modes:
   1. VISUAL: region-level identity-preserving replacement (donor face region
      blended into the source frame with severity-controlled alpha)
-  2. AUDIO:  cross-speaker audio swap with controlled temporal offset
+  2. AUDIO:  donor-audio blend with a controlled temporal offset. The
+     training dataset uses the source clip itself as donor by default.
 
 Backends: "opencv" (Haar cascade, fast, coarse) or "mediapipe" (478-landmark
 FaceMesh, precise region masks for lips / lower_face / full_face).
@@ -18,6 +19,7 @@ FaceMesh, precise region masks for lips / lower_face / full_face).
 
 import random
 from dataclasses import dataclass
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -28,7 +30,8 @@ class ForgeryRecipe:
     """Describes one pseudo-forgery with controllable severity."""
     visual_severity: float = 0.0   # 0.0 = untouched, 1.0 = full region replaced
     audio_severity: float = 0.0    # 0.0 = original audio, 1.0 = swapped audio
-    audio_offset_ms: int = 0       # extra lip-sync jitter in ms (0..500)
+    audio_offset_ms: int = 0       # signed extra lip-sync jitter in ms
+    visual_offset_frames: int = 0  # temporal donor offset for facial regions
     region: str = "lips"           # "lips" | "lower_face" | "full_face"
     donor_video_path: str | None = None
     rng_seed: int | None = None
@@ -41,7 +44,7 @@ class ForgeryRecipe:
 @dataclass
 class GeneratedForgery:
     """Output of one generation step with automatic ground truth."""
-    frames: np.ndarray            # (T, H, W, 3) BGR
+    frames: np.ndarray            # (T, H, W, 3) RGB
     audio: np.ndarray             # raw waveform
     severity: float               # ground-truth combined severity
     visual_gt_masks: np.ndarray   # (T, H, W) bool — replaced pixels
@@ -80,9 +83,13 @@ class PseudoForgeryGenerator:
         self.backend = backend
         self.rng = random.Random(seed)
         self._detector = None
-        if backend == "mediapipe":
+
+    def _get_mediapipe_detector(self):
+        """Create FaceMesh lazily so datasets remain picklable on Windows."""
+        if self._detector is None:
             from src.data.facemesh_backend import FaceMeshDetector
             self._detector = FaceMeshDetector()
+        return self._detector
 
     # ------------------------------------------------------------------
     # 1. FACE LOCALIZATION
@@ -90,28 +97,26 @@ class PseudoForgeryGenerator:
     def _face_box(self, frame: np.ndarray) -> tuple[float, float, float, float] | None:
         """Returns (x, y, w, h) in pixels or None.
 
-        Uses cv2.FaceDetectorYN (OpenCV >= 4.7; Haar cascades were removed
-        from OpenCV 5.x).
+        Uses OpenCV's bundled frontal-face Haar cascade as a dependency-free
+        fallback when MediaPipe is not selected.
         """
         if self.backend == "opencv":
-            if not hasattr(cv2, "FaceDetectorYN"):
-                return None
-            h, w = frame.shape[:2]
             if not hasattr(self, "_face_detector") or self._face_detector is None:
-                model = cv2.data.haarcascades + "face_detection_yunet_2023mar.onnx"
-                try:
-                    self._face_detector = cv2.FaceDetectorYN.create(
-                        model, "", (w, h), 0.6)
-                except cv2.error:
+                model = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+                if not Path(model).is_file():
                     return None
-            self._face_detector.setInputSize((w, h))
-            _, faces = self._face_detector.detect(frame)
-            if faces is None or len(faces) == 0:
+                self._face_detector = cv2.CascadeClassifier(model)
+            if self._face_detector.empty():
                 return None
-            x, y, bw, bh = faces[0][:4]
+            gray = cv2.cvtColor(frame, cv2.COLOR_RGB2GRAY)
+            faces = self._face_detector.detectMultiScale(
+                gray, scaleFactor=1.1, minNeighbors=5, minSize=(24, 24))
+            if len(faces) == 0:
+                return None
+            x, y, bw, bh = max(faces, key=lambda box: box[2] * box[3])
             return float(x), float(y), float(bw), float(bh)
 
-        region = self._detector.detect(frame)
+        region = self._get_mediapipe_detector().detect(frame)
         if region is None:
             return None
         return region.x, region.y, region.w, region.h
@@ -119,13 +124,22 @@ class PseudoForgeryGenerator:
     def _region_box(self, frame: np.ndarray, region: str):
         """Returns the region box via MediaPipe when available."""
         if self.backend == "mediapipe":
-            r = self._detector.detect(frame)
+            r = self._get_mediapipe_detector().detect(frame)
             if r is None:
                 return None
             boxes = {"lips": r.lips_box, "lower_face": r.lower_face_box,
                      "full_face": (r.x, r.y, r.w, r.h)}
             return boxes[region]
-        return self._face_box(frame)
+        face = self._face_box(frame)
+        if face is None:
+            return None
+        x, y, w, h = face
+        boxes = {
+            "lips": (x + 0.20 * w, y + 0.60 * h, 0.60 * w, 0.22 * h),
+            "lower_face": (x + 0.08 * w, y + 0.45 * h, 0.84 * w, 0.50 * h),
+            "full_face": face,
+        }
+        return boxes[region]
 
     # ------------------------------------------------------------------
     # 2. VISUAL MANIPULATION
@@ -151,23 +165,31 @@ class PseudoForgeryGenerator:
 
         src_crop = self._crop_box(frame_src, box)
         donor_crop = self._crop_box(frame_donor, donor_box)
+        if src_crop.size == 0 or donor_crop.size == 0:
+            return frame_src, np.zeros((h, w), dtype=bool)
         donor_crop = cv2.resize(donor_crop, (src_crop.shape[1], src_crop.shape[0]))
 
         alpha = float(np.clip(recipe.visual_severity, 0.0, 1.0))
         # Feathered region mask keeps blending boundaries realistic.
-        local_mask = np.ones(src_crop.shape[:2], dtype=np.float32)
-        if recipe.region == "lips":
-            local_mask = cv2.GaussianBlur(local_mask, (15, 15), 0)
+        crop_h, crop_w = src_crop.shape[:2]
+        local_mask = np.zeros((crop_h, crop_w), dtype=np.float32)
+        cv2.ellipse(
+            local_mask, (crop_w // 2, crop_h // 2),
+            (max(1, crop_w // 2 - 1), max(1, crop_h // 2 - 1)),
+            0, 0, 360, 1.0, -1)
+        kernel = 15 if recipe.region == "lips" else 21
+        local_mask = cv2.GaussianBlur(local_mask, (kernel, kernel), 0)
         region_alpha = (local_mask * alpha)[..., None]
 
         blended = (src_crop * (1 - region_alpha) +
                    donor_crop * region_alpha).astype(np.uint8)
 
         out = frame_src.copy()
-        x, y = int(box[0]), int(box[1])
+        x, y = max(0, int(box[0])), max(0, int(box[1]))
         out[y:y + src_crop.shape[0], x:x + src_crop.shape[1]] = blended
 
-        gt = ((local_mask * alpha) > 0.5)
+        # Ground truth marks every modified pixel, independently of opacity.
+        gt = local_mask > 0.01
         full_gt = np.zeros((h, w), dtype=bool)
         full_gt[y:y + gt.shape[0], x:x + gt.shape[1]] = gt
         return out, full_gt
@@ -175,7 +197,10 @@ class PseudoForgeryGenerator:
     @staticmethod
     def _crop_box(frame: np.ndarray, box):
         x, y, bw, bh = box
-        return frame[int(y):int(y + bh), int(x):int(x + bw)]
+        height, width = frame.shape[:2]
+        x0, y0 = max(0, int(x)), max(0, int(y))
+        x1, y1 = min(width, int(x + bw)), min(height, int(y + bh))
+        return frame[y0:y1, x0:x1]
 
     # ------------------------------------------------------------------
     # 3. AUDIO MANIPULATION
@@ -190,14 +215,19 @@ class PseudoForgeryGenerator:
         if recipe.audio_severity <= 0.0 or swapped_audio is None:
             return original_audio
 
-        n = min(len(original_audio), len(swapped_audio))
-        a = original_audio[:n].astype(np.float64)
-        s = swapped_audio[:n].astype(np.float64)
+        n = len(original_audio)
+        a = original_audio.astype(np.float64)
+        s = np.zeros(n, dtype=np.float64)
+        donor_length = min(n, len(swapped_audio))
+        s[:donor_length] = swapped_audio[:donor_length]
         alpha = float(np.clip(recipe.audio_severity, 0.0, 1.0))
-        mixed = (1 - alpha) * a + alpha * s
 
         shift = int(recipe.audio_offset_ms * sample_rate / 1000.0)
-        return np.roll(mixed, shift).astype(original_audio.dtype)
+        # Circular displacement avoids a zero-padded edge that could become
+        # an unintended shortcut for the detector.
+        shifted = np.roll(s, shift)
+        mixed = (1 - alpha) * a + alpha * shifted
+        return mixed.astype(original_audio.dtype)
 
     # ------------------------------------------------------------------
     # 4. FULL CLIP GENERATION (video frames + audio)
@@ -223,10 +253,13 @@ class PseudoForgeryGenerator:
             rng = self.rng
         n_manip = max(1, int(t * manipulate_frames_ratio))
         manipulated = sorted(rng.sample(range(t), n_manip))
-        temporal_gt[manipulated] = True
 
-        # pick donor frames cycling through the donor clip
-        donor_idx = [i % len(donor_frames) for i in range(t)]
+        # A non-zero offset creates an identity-preserving lip-motion
+        # mismatch when donor_frames come from the source clip itself.
+        donor_idx = [
+            (i + recipe.visual_offset_frames) % len(donor_frames)
+            for i in range(t)
+        ]
 
         for i in range(t):
             frame = src_frames[i].copy()
@@ -234,15 +267,21 @@ class PseudoForgeryGenerator:
             if i in manipulated:
                 frame, mask = self.apply_visual_manipulation(
                     frame, donor_frames[donor_idx[i]], recipe)
+            temporal_gt[i] = bool(mask.any())
             frames.append(frame)
             gt_masks.append(mask)
 
         audio = self.apply_audio_manipulation(
             src_audio, donor_audio, sample_rate, recipe)
+        if recipe.audio_severity > 0.0:
+            temporal_gt[:] = True
 
+        visual_applied = any(mask.any() for mask in gt_masks)
+        actual_visual_severity = recipe.visual_severity if visual_applied else 0.0
+        actual_severity = min(1.0, actual_visual_severity + recipe.audio_severity)
         return GeneratedForgery(
             frames=np.stack(frames), audio=audio,
-            severity=recipe.combined_severity,
+            severity=actual_severity,
             visual_gt_masks=np.stack(gt_masks),
             temporal_gt=temporal_gt, region=recipe.region, recipe=recipe,
         )
