@@ -29,6 +29,16 @@ reference **0.6684**. Identity overlap remains unaudited, and this face-swap
 diagnostic does not replace AV-LipSync-TIMIT or establish independent lip-sync
 generalization. Local pdfLaTeX now compiles the official SIVP template.
 
+A [complete revised manuscript](paper/sivp/revised/README.md) is available with
+a [nine-page review PDF](paper/sivp/revised/manuscript_draft.pdf), generated
+tables/figures and the supplied author declarations. It presents an empirical,
+exploratory study and remains subject to final author review; it has not been submitted.
+
+The later [SIVP submission preparation](ENCAMINHAMENTOS_SUBMISSAO_SIVP_20261202.md)
+provides a clean candidate, supplementary material, numerical score reproduction,
+cover letter and submission fields. The user reported coauthor approval on
+2 December; approved artifact hashes are recorded. Journal upload remains pending.
+
 ---
 
 SyncTrace investigates audio–visual anomaly detection and attribution by

@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-02",
+  "target_journal": "Signal, Image and Video Processing",
+  "publication_route": "subscription_no_APC",
+  "technical_candidate": "validated_see_build_validation.json",
+  "user_confirmed": {
+    "corresponding_author": "Bruno Boessio Vizzotto",
+    "affiliation": true,
+    "no_funding": true,
+    "no_competing_interests": true,
+    "contributions": true,
+    "original_unpublished_work": true,
+    "not_under_consideration_elsewhere": true,
+    "no_overlap_with_other_work": true
+  },
+  "final_coauthor_approval_of_exact_artifacts": "reported_by_user_2026-12-02",
+  "journal_submission_performed": false,
+  "submission_portal_fields_entered": false,
+  "scientific_scope": "exploratory_empirical_study_of_synthetic_alignment_and_asymmetric_compression",
+  "limitations_retained": [
+    "pretraining_and_cross_dataset_identity_overlap_unaudited",
+    "original_JPEG_vs_fake_H264_confound",
+    "no_dedicated_external_lip_sync_benchmark",
+    "single_clip_timing"
+  ],
+  "next_action": "enter_submission_fields_upload_approved_artifacts_and_verify_portal_proof",
+  "status": "ready_for_journal_upload",
+  "approval_manifest": "approval_manifest.json"
+}
