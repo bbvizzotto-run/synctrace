@@ -1,4 +1,4 @@
-"""Build a leakage-safe FakeAVCeleb test manifest from checkpoint splits."""
+"""Build a leakage-safe FakeAVCeleb validation or test manifest from checkpoint splits."""
 
 from __future__ import annotations
 
@@ -46,20 +46,23 @@ def _video_path(release: Path, row: dict[str, str]) -> Path:
 
 def build_manifest(
     data_root: Path, checkpoint_path: Path, output_path: Path,
+    split: str = "test",
 ) -> dict[str, int]:
-    """Write all available rows restricted to the checkpoint's test IDs."""
+    """Write all available rows restricted to the explicitly selected split."""
+    if split not in {"val", "test"}:
+        raise ValueError("manifest split must be val or test")
     root = data_root.resolve()
     release = _release_root(root)
     checkpoint = torch.load(
         checkpoint_path, map_location="cpu", weights_only=True)
     try:
-        test_ids = set(
-            checkpoint["data_split"]["splits"]["test"]["identities"])
+        selected_ids = set(
+            checkpoint["data_split"]["splits"][split]["identities"])
     except KeyError as exc:
         raise ValueError(
             "checkpoint lacks auditable identity-disjoint split provenance") from exc
-    if not test_ids:
-        raise ValueError("checkpoint test split contains no identities")
+    if not selected_ids:
+        raise ValueError(f"checkpoint {split} split contains no identities")
 
     rows = []
     missing = []
@@ -74,7 +77,7 @@ def build_manifest(
                              for identity in _identity_ids(entry)})
         # Check the union BEFORE selection: a duplicate row must never hide
         # a donor identity that belongs to training or validation.
-        if not identities or not set(identities).issubset(test_ids):
+        if not identities or not set(identities).issubset(selected_ids):
             continue
         if not video.is_relative_to(root) or not video.is_file():
             missing.append(video)
@@ -127,7 +130,7 @@ def build_manifest(
     return {
         "real": real_count,
         "fake": fake_count,
-        "test_identities": len(test_ids),
+        f"{split}_identities": len(selected_ids),
     }
 
 
@@ -136,12 +139,13 @@ def main() -> None:
     parser.add_argument("--data-root", required=True)
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--split", choices=("val", "test"), default="test")
     args = parser.parse_args()
     counts = build_manifest(
-        Path(args.data_root), Path(args.checkpoint), Path(args.output))
+        Path(args.data_root), Path(args.checkpoint), Path(args.output), args.split)
     print(
         "METRIC manifest_real={real} manifest_fake={fake} "
-        "test_identities={test_identities}".format(**counts))
+        f"{args.split}_identities={counts[args.split + '_identities']}".format(**counts))
     print(f"METRIC manifest={args.output}")
 
 

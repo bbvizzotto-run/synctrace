@@ -1,5 +1,10 @@
 # Manuscript status — 1 December 2026
 
+**Submission preparation, 2 December:** a clean
+[submission candidate and supplements](sivp/submission/README.md) now accompany
+the review draft. See the [submission assessment](../ENCAMINHAMENTOS_SUBMISSAO_SIVP_20261202.md)
+for completed checks, recorded coauthor approval and upload instructions.
+
 The supplied `synctrace_latex_overleaf(2)(1).zip` was checked and imported into
 `latex_original_20261201/`. That ignored directory preserves the original source,
 PDF, figures and import hashes. The existing `manuscript.pdf` is also archival.
@@ -24,7 +29,25 @@ Read [the manuscript review](sivp/REVISAO_MANUSCRITO.md) and
 the article. Machine-readable evidence is in
 `../experiments/results/sivp_v1_completed_evidence.json`.
 
-The external dataset remains unavailable. Cross-dataset evaluation code and an
-identity-audit contract exist on PR #2, but no external performance was measured.
-No LaTeX compiler is currently installed. A rewritten source and a successfully
-compiled PDF are still required after the scientific scope has been resolved.
+On 2 December, the complementary paired DeepfakeTIMIT/VidTIMIT diagnostic
+finished with 960 inputs and no exclusions. The preregistered hybrid seed 42
+obtained combined AUROC 0.6397 versus reference 0.6684. This is exploratory:
+cross-dataset/pretraining identity overlap and visual encoding confounds remain
+unresolved. It is not AV-LipSync-TIMIT, which remains unavailable. Read
+[the external results](../RESULTADOS_EXTERNOS_20261202.md) before interpreting it.
+
+Local pdfLaTeX / TeX Live 2026 now compiles the official two-column template;
+see [build instructions](sivp/COMPILACAO.md). The complete revised manuscript is
+available as [LaTeX](sivp/revised/main.tex) and a
+[nine-page review PDF](sivp/revised/manuscript_draft.pdf), with generated assets
+and a [review checklist](sivp/revised/REVISAO_FINAL.md).
+The supported scope is an empirical study
+of synthetic-supervision limitations and asymmetric-compression tradeoffs,
+not the original claim of competitive detection. Author declarations were
+supplied on 2 December: Bruno corresponds and contributed concept/software;
+Mauro provided analytical/mathematical review and Ricardo general manuscript
+review; no funding or conflicts, with acknowledgement to UNIPAMPA.
+Coauthor approval was reported by the user on 2 December and recorded with
+artifact hashes in `sivp/submission/approval_manifest.json`; journal upload is
+still pending. Current requirements and the subscription route without
+APC are recorded in [the SIVP checklist](sivp/REQUISITOS_SIVP_20261201.md).

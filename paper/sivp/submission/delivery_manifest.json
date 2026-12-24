@@ -1,0 +1,12 @@
+{
+  "status": "approved_scientific_artifacts_packaged_not_submitted",
+  "package_path": "paper/sivp/synctrace_sivp_submission_approved_20261202.zip",
+  "package_sha256": "724da16b882c5a36792c94d427752448221591a9fe3f5680397c68e4c498f120",
+  "package_bytes": 533840,
+  "members": 9,
+  "all_approved_artifact_hashes_match": true,
+  "archive_crc_and_member_hashes_verified": true,
+  "scientific_artifacts_changed": false,
+  "approval_basis": "user_report_in_conversation_2026-12-02",
+  "journal_submission_performed": false
+}

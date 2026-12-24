@@ -73,7 +73,8 @@ class ContrastiveMisalignmentLearner(nn.Module):
                  projection_dim: int = 128, base_margin: float = 0.3,
                  max_margin: float = 1.2, severity_weight: float = 0.5,
                  manifold_weight: float = 1.0,
-                 compactness_weight: float = 0.1):
+                 compactness_weight: float = 0.1,
+                 view_encoding: str = "separate"):
         super().__init__()
         if not 0.0 <= base_margin <= max_margin:
             raise ValueError("expected 0 <= base_margin <= max_margin")
@@ -81,6 +82,9 @@ class ContrastiveMisalignmentLearner(nn.Module):
             raise ValueError("severity_weight must be non-negative")
         if manifold_weight < 0.0 or compactness_weight < 0.0:
             raise ValueError("manifold weights must be non-negative")
+        if view_encoding not in {"separate", "joint"}:
+            raise ValueError("view_encoding must be 'separate' or 'joint'")
+        self.view_encoding = view_encoding
         self.encoder = encoder  # SyncEncoder (Mamba-Attention hybrid)
         self.projector = nn.Sequential(
             nn.Linear(embed_dim, projection_dim),
@@ -104,9 +108,19 @@ class ContrastiveMisalignmentLearner(nn.Module):
 
     def forward(self, anchor_a, anchor_v, pos_a, pos_v, neg_a, neg_v,
                 severity: torch.Tensor) -> dict:
-        z_anchor = self.encode(anchor_a, anchor_v)
-        z_pos = self.encode(pos_a, pos_v)
-        z_neg = self.encode(neg_a, neg_v)
+        if self.view_encoding == "joint":
+            # Diagnostic alternative: BatchNorm sees all classes together,
+            # rather than updating its moments on each view sequentially.
+            sizes = (len(anchor_a), len(pos_a), len(neg_a))
+            if len(set(sizes)) != 1:
+                raise ValueError("triplet views must have equal batch sizes")
+            z_anchor, z_pos, z_neg = self.encode(
+                torch.cat([anchor_a, pos_a, neg_a]),
+                torch.cat([anchor_v, pos_v, neg_v])).split(sizes)
+        else:
+            z_anchor = self.encode(anchor_a, anchor_v)
+            z_pos = self.encode(pos_a, pos_v)
+            z_neg = self.encode(neg_a, neg_v)
 
         paired_triplet_loss = self.triplet_loss(
             z_anchor, z_pos, z_neg, severity)
