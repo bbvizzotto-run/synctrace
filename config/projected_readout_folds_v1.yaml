@@ -1,0 +1,53 @@
+# Development protocol. Frozen before any run.
+# Hypothesis from mouth_alignment_pilot_v1: the projected 1024-d readout, which
+# was secondary there (0.7428), separates real forgeries of other identities.
+# The model, objective and training budget are those of that pilot.
+protocol: projected_readout_folds_v1
+seed: 42                      # historical partition that defines the roles below
+folds: 5
+fold_seed: 20261225
+optimization_seeds: [42, 52, 62]
+identities:
+  evaluated: historical_train   # 350 identities, each scored once, never by a model that saw it
+  training_only: historical_val # the 75 identities that suggested the hypothesis
+  never_read: historical_test   # reserved for one final confirmation
+training:
+  steps: 2000
+  batch_size: 32
+  lr: 0.0003
+  weight_decay: 0.0001
+  gradient_clip_norm: 1.0
+  report_every: 1000
+  checkpoint_selection: final_step
+model:
+  stem_embed: 64
+  embedding_dim: 128
+  teacher_dim: 1024
+  d_state: 8
+objective:
+  lags_frames: [-12, -6, 0, 6, 12]
+  temperature: 0.1
+  distillation_weight: 1.0
+preprocessing:
+  fps: 25
+  duration_s: 3.2
+  frame_size: 112
+  window_frames: 5
+  interior_margin: 12
+teacher:
+  source_commit: 907c0b579c2e2d83f0eae1b2ac9e720cde4e5623
+  weights_url: https://www.robots.ox.ac.uk/~vgg/software/lipsync/data/syncnet_v2.model
+  weights_sha256: 961e8696f888fce4f3f3a6c3d5b3267cf5b343100b238e79b2659bff2c605442
+evaluation:
+  primary_score: mean_unit_projected_l2_at_zero_lag_common_interior
+  secondary_score: mean_unit_embedding_l2_at_zero_lag_common_interior
+  aggregation: mean_auroc_over_folds_and_optimization_seeds
+  bootstrap: {repeats: 2000, seed: 20261225, unit: source_identity_within_fold}
+  test_clips_allowed: false
+decision:
+  teacher_real_auroc: [0.77, 0.87]     # pipeline check on the raw SyncNet distance
+  projected_real_auroc_min: 0.70
+  projected_real_ci_lower_min: 0.65
+  projected_minus_latent_ci_lower_min: 0.0
+  projected_temporal_auroc_min: 0.75
+  frozen_stream_max_deviation: 0.10    # |AUROC - 0.5| on real forgeries, video or audio frozen
