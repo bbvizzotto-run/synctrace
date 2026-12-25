@@ -1,0 +1,22 @@
+# Exploratory rescoring of the projected_readout_folds_v1 models. No training.
+# Frozen before any run. Same identities as that protocol, so nothing here is
+# confirmatory; the reserved test identities stay unread.
+protocol: relative_sync_score_v1
+source_protocol: projected_readout_folds_v1
+max_lag_frames: 12
+reference_lags_from: 6      # reference: mean distance over |lag| from 6 to 12 frames (240 to 480 ms)
+score: zero_lag_distance_minus_mean_reference_distance
+primary: projected_relative
+controls:
+  # Donor: an authentic clip of another identity in the same fold, fixed per clip.
+  swapped_audio: own video with the donor audio; only the image can separate fakes
+  swapped_video: donor video with the own audio; only the audio can separate fakes
+  donor_seed: 20261225
+evaluation:
+  bootstrap: {repeats: 2000, seed: 20261225, unit: source_identity_within_fold}
+  test_clips_allowed: false
+decision:
+  reproduction_max_error: 0.005      # zero-lag AUROC of each run against its saved report
+  relative_real_auroc_min: 0.70
+  relative_real_ci_lower_min: 0.65
+  control_max_deviation: 0.10        # |AUROC - 0.5| of the relative score under each swap
