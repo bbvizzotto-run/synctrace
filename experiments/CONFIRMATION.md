@@ -1,7 +1,7 @@
 # Confirmação no teste reservado
 
-Estado: protocolo aprovado pelo autor em 25/12/2026; **modelos finais ainda não treinados e
-teste ainda não pontuado**.
+Estado: protocolo aprovado pelo autor em 25/12/2026; modelos finais treinados e registrados;
+**teste ainda não pontuado**.
 
 ## Pergunta e critérios
 
