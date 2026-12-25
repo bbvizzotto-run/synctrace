@@ -1,0 +1,44 @@
+# Confirmatory protocol approved by the author on 2026-12-25, before any test clip
+# was scored by this method. See experiments/CONFIRMATION.md. Do not edit after use.
+protocol: confirmation_v1
+seed: 42                      # historical partition: train + val develop, test confirms
+optimization_seeds: [42, 52, 62]
+training:
+  steps: 2000
+  batch_size: 32
+  lr: 0.0003
+  weight_decay: 0.0001
+  gradient_clip_norm: 1.0
+  report_every: 1000
+  checkpoint_selection: final_step
+model:
+  stem_embed: 64
+  embedding_dim: 128
+  teacher_dim: 1024
+  d_state: 8
+objective:
+  lags_frames: [-12, -6, 0, 6, 12]
+  temperature: 0.1
+  distillation_weight: 1.0
+preprocessing:
+  fps: 25
+  duration_s: 3.2
+  frame_size: 112
+  window_frames: 5
+  interior_margin: 12
+teacher:
+  source_commit: 907c0b579c2e2d83f0eae1b2ac9e720cde4e5623
+  weights_url: https://www.robots.ox.ac.uk/~vgg/software/lipsync/data/syncnet_v2.model
+  weights_sha256: 961e8696f888fce4f3f3a6c3d5b3267cf5b343100b238e79b2659bff2c605442
+score:
+  primary: projected_relative
+  max_lag_frames: 12
+  reference_lags_from: 6
+  donor_seed: 20261225
+bootstrap: {repeats: 2000, seed: 20261225, unit: source_identity}
+max_excluded_share: 0.05
+decision:
+  primary_ci_lower_min: 0.70
+  swapped_control: [0.40, 0.60]
+  teacher_absolute: [0.75, 0.90]         # outside: processing is invalid, nothing is concluded
+  secondary_noninferiority_margin: 0.05  # projected_relative minus teacher_relative, only if confirmed
