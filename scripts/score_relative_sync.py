@@ -80,6 +80,25 @@ def scores_of(curves: dict, max_lag: int, reference_from: int) -> dict:
     return result
 
 
+@torch.no_grad()
+def student_scores(path, architecture, samples, donor, reference, frozen, max_lag, reference_from, device):
+    """Scores, lag curves and half-precision embeddings of one saved student."""
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    model = LocalAlignmentEncoder(**architecture).to(device).eval()
+    model.load_state_dict(state["model"])
+    mean, std = state["mfcc_mean"][:, None], state["mfcc_std"][:, None]
+    latent = []
+    for sample in samples:
+        video, audio = model.encode_clip(sample["video"].to(device).float().div(127.5).sub(1),
+                                         ((sample["mfcc"] - mean) / std).to(device))
+        latent.append((video[:sample["n_windows"]], audio[:sample["n_windows"]]))
+    projected = [tuple(model.teacher_projection(part) for part in pair) for pair in latent]
+    curves = {"teacher": reference, **{name: fold_curves(*map(list, zip(*pairs, strict=True)), donor, max_lag, True)
+                                       for name, pairs in (("projected", projected), ("latent", latent))}}
+    scores = {**scores_of(curves, max_lag, reference_from), "teacher_absolute_frozen_audio": frozen}
+    return scores, curves, [tuple(part.half().cpu() for part in pair) for pair in latent]
+
+
 def of_type(rows_by_fold: dict, runs: list[dict], kind: str) -> tuple[dict, list[dict]]:
     keep = {fold: [i for i, row in enumerate(rows) if row["label"] == "real" or row["type"] == kind]
             for fold, rows in rows_by_fold.items()}
@@ -148,27 +167,13 @@ def main() -> None:
             path = checkpoints / f"fold{fold}_seed{seed}.pt"
             if sha256_file(path) != item["checkpoint_sha256"]:
                 raise ValueError(f"checkpoint differs from its report: {path}")
-            state = torch.load(path, map_location="cpu", weights_only=True)
-            model = LocalAlignmentEncoder(**source["model"]).to(device).eval()
-            model.load_state_dict(state["model"])
-            mean, std = state["mfcc_mean"][:, None], state["mfcc_std"][:, None]
-            latent = []
-            with torch.no_grad():
-                for sample in samples:
-                    video, audio = model.encode_clip(sample["video"].to(device).float().div(127.5).sub(1),
-                                                     ((sample["mfcc"] - mean) / std).to(device))
-                    latent.append((video[:sample["n_windows"]], audio[:sample["n_windows"]]))
-                projected = [tuple(model.teacher_projection(part) for part in pair) for pair in latent]
-                curves = {"teacher": reference, **{
-                    name: fold_curves(*map(list, zip(*pairs, strict=True)), donor, max_lag, True)
-                    for name, pairs in (("projected", projected), ("latent", latent))}}
-            scores = {**scores_of(curves, max_lag, protocol["reference_lags_from"]),
-                      "teacher_absolute_frozen_audio": frozen}
+            scores, curves, latent = student_scores(
+                path, source["model"], samples, donor, reference, frozen, max_lag, protocol["reference_lags_from"], device)
             old = np.asarray(item["scores"]["projected"])
             values = {name: auroc(scores[name][fake], scores[name][~fake])
                       for name in ("projected_absolute", "projected_relative", "latent_relative", "teacher_relative")}
             errors.append(abs(values["projected_absolute"] - auroc(old[fake], old[~fake])))
-            features[f"latent_seed{seed}"] = [tuple(part.half().cpu() for part in pair) for pair in latent]
+            features[f"latent_seed{seed}"] = latent
             runs.append({"fold": fold, "seed": seed, "scores": scores})
             write_report(output / f"fold{fold}_seed{seed}.json", {
                 "fold": fold, "optimization_seed": seed, "rows": rows, "donor_index": donor,

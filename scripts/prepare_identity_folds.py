@@ -76,6 +76,28 @@ def build_cache(root: Path, rows: list[dict], contract: Preprocessing, cache_roo
     return excluded
 
 
+def prepare_clips(root: Path, rows: list[dict], config: dict, contract: dict, workers: int,
+                  max_missing_faces: float = 0.01) -> tuple[list[dict], list[dict]]:
+    """Cache every clip and locate its face; returns usable and excluded rows."""
+    reasons = build_cache(root, rows, Preprocessing.from_config(config),
+                          Path(config["data"]["generator"]["cache_root"]), workers)
+    dropped = [{**row, "reason": reasons[cache_key(row["relative_path"])]}
+               for row in rows if cache_key(row["relative_path"]) in reasons]
+    if len(dropped) > 0.05 * len(rows):
+        raise SystemExit(f"{len(dropped)}/{len(rows)} clips were rejected: broken detector or dataset")
+    rows = [row for row in rows if cache_key(row["relative_path"]) not in reasons]
+    count = round(contract["fps"] * contract["duration_s"])
+    items = [(str(root / row["relative_path"]), contract["fps"], count) for row in rows]
+    with get_context("spawn").Pool(workers, build_face_boxes._start) as pool:
+        for number, (row, box) in enumerate(zip(rows, pool.imap(build_face_boxes._box, items)), 1):
+            row["face_box"] = box
+            if number % 200 == 0 or number == len(rows):
+                print(f"METRIC face_boxes={number}/{len(rows)}", flush=True)
+    rows, without_face = build_face_boxes.split_missing_faces(rows, max_missing_faces)
+    print(f"METRIC usable_clips={len(rows)} excluded={len(dropped) + len(without_face)}", flush=True)
+    return rows, dropped + without_face
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", required=True, type=Path)
@@ -89,24 +111,7 @@ def main() -> None:
     root = args.data_root.resolve()
     rows, scope = fold_rows(root, config, protocol)
     print(f"METRIC protocol_clips={len(rows)}", flush=True)
-    reasons = build_cache(root, rows, Preprocessing.from_config(config),
-                          Path(config["data"]["generator"]["cache_root"]), args.workers)
-    dropped = [{**row, "reason": reasons[cache_key(row["relative_path"])]}
-               for row in rows if cache_key(row["relative_path"]) in reasons]
-    if len(dropped) > 0.05 * len(rows):
-        raise SystemExit(f"{len(dropped)}/{len(rows)} clips were rejected: broken detector or dataset")
-    rows = [row for row in rows if cache_key(row["relative_path"]) not in reasons]
-    contract = protocol["preprocessing"]
-    count = round(contract["fps"] * contract["duration_s"])
-    items = [(str(root / row["relative_path"]), contract["fps"], count) for row in rows]
-    with get_context("spawn").Pool(args.workers, build_face_boxes._start) as pool:
-        for number, (row, box) in enumerate(zip(rows, pool.imap(build_face_boxes._box, items)), 1):
-            row["face_box"] = box
-            if number % 200 == 0 or number == len(rows):
-                print(f"METRIC face_boxes={number}/{len(rows)}", flush=True)
-    rows, without_face = build_face_boxes.split_missing_faces(rows)
-    scope["excluded"] = dropped + without_face
-    print(f"METRIC usable_clips={len(rows)} excluded={len(scope['excluded'])}", flush=True)
+    rows, scope["excluded"] = prepare_clips(root, rows, config, protocol["preprocessing"], args.workers)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps({"rows": rows, **scope}, indent=1) + "\n", encoding="utf-8")
 

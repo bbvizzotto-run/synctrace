@@ -1,0 +1,10 @@
+{
+  "protocol": "confirmation_v1",
+  "trained_at_commit": "c29363f0c1546b91e6d401730f6ff0948dc91508",
+  "train_clips": 424,
+  "sha256": {
+    "seed42.pt": "4dee2e111f57a208c8d4ca46b8e88b5c86c96368b3f12fd30dd9d956660b6194",
+    "seed52.pt": "00f2e69094d85a7b6a224dabf8ef64d31ffdbe5c6fec74a180c3f626eef1868b",
+    "seed62.pt": "7b821f67fc5d17e16eb7544800f1c35a8c108d156d105e693a9a3cf09f5c1512"
+  }
+}
