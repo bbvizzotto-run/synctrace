@@ -91,3 +91,15 @@ Dos 6.606 restantes, 49 (0,7%) foram excluídos no preparo e 86 saíram com as 4
 - A causa não foi isolada. Nos autênticos do piloto, o melhor alinhamento do SyncNet fica tipicamente em +2
   quadros, e o método não corrige atraso. A fala dos falsos é de estúdio, a dos autênticos é de entrevista.
 - Este dataset está gasto para confirmar qualquer mudança motivada por ele.
+
+## Controles completos
+
+| AUROC | Pares originais | Áudio trocado | Vídeo trocado |
+|---|---|---|---|
+| Projetada, relativa | 0,3681 [0,3550; 0,3815] | 0,4950 [0,4822; 0,5080] | 0,5192 [0,5068; 0,5313] |
+| Projetada, absoluta | 0,3546 [0,3418; 0,3673] | 0,5073 [0,4947; 0,5204] | 0,4759 [0,4630; 0,4889] |
+| SyncNet, relativo | 0,3911 [0,3776; 0,4052] | 0,5016 [0,4881; 0,5160] | 0,5269 [0,5140; 0,5408] |
+| SyncNet, absoluto | 0,4205 [0,4062; 0,4347] | 0,5197 [0,5052; 0,5335] | 0,5535 [0,5393; 0,5683] |
+
+Por semente: 0,3635 [0,3498; 0,3776], 0,3706 [0,3568; 0,3841] e 0,3703 [0,3565; 0,3840].
+No piloto, 42,5% dos autênticos têm o melhor atraso a no máximo um quadro de zero.

@@ -97,3 +97,12 @@ Um clipe foi excluído por ser curto demais
   repetido com outro rótulo; isso não foi verificado. O clipe foi mantido na análise.
 - Não há limiar de decisão: a AUROC não informa a taxa de erro em uso.
 - Qualquer mudança no método exige agora outro conjunto de teste.
+
+## Controles completos
+
+| AUROC | SyncNet, relativo | SyncNet, absoluto | Projetada, absoluta |
+|---|---|---|---|
+| Áudio de outra pessoa | 0,4956 [0,4242; 0,5676] | 0,5652 [0,5013; 0,6258] | 0,5492 [0,4915; 0,6044] |
+| Vídeo de outra pessoa | 0,4644 [0,3942; 0,5360] | 0,4613 [0,3975; 0,5290] | 0,4513 [0,3900; 0,5102] |
+
+SyncNet absoluto com áudio congelado: 0,7557 [0,7176; 0,7960].

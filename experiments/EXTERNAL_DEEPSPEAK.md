@@ -62,3 +62,6 @@ Os modelos leves não são alterados por nenhum desses resultados.
   de validade externo é 0,8415 - 0,10 = **0,7415**.
 - Nos autênticos, o menor valor do SyncNet fica mais vezes em +1 ou +2 quadros do que em zero. O
   método não corrige atraso, e isso não foi alterado.
+
+Intervalos do ensaio: projetada relativa 0,7754 [0,7540; 0,7959]; SyncNet relativo 0,7922 [0,7693; 0,8153].
+A janela mudou de lugar em 64,2% dos clipes.
