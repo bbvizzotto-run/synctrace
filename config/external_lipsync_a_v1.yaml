@@ -1,0 +1,44 @@
+# External test on an openly released dataset, with the criteria the author approved
+# for DeepSpeak on 2026-12-25. Only metadata was read before this file was committed.
+# See experiments/EXTERNAL_LIPSYNC_A.md. No training, no tuning.
+protocol: external_lipsync_a_v1
+dataset:
+  repository: AnsonShe/LipSync-A
+  revision: 5bb08c0e41c5bea9d86c29a8ac7deac631cd5d01
+  license: cc-by-nc-sa-4.0
+  # The sixteen generators that the authors list as audio-driven. The other five copy
+  # the motion of a driving video and are released without sound.
+  audio_driven: [DINet, EAT, IP_LAP, InfiniteTalk, KDTalker, LatentSync, MakeItTalk, OmniSync, SadTalker,
+                 SkyReels, Sonic, V-Express, WavSV, dreamtalk, talklip, wav2lip]
+  max_fakes_per_generator: 300      # drawn before download, so no generator dominates
+  authentic_per_person: 1
+  selection_seed: 20261225
+  min_seconds: 2.2                  # shorter clips cannot hold every lag of the score
+primary_group: audio_driven
+models_registry: config/confirmation_v1_models.json
+optimization_seeds: [42, 52, 62]
+window:
+  # The 3.2 s window with the highest mean audio level in dB; never sees the label.
+  # The dB scale and the floor keep one loud clap from outweighing speech.
+  duration_s: 3.2
+  context_s: 1.04             # trailing context that the v2 clip cache requires
+  grid_s: 0.04
+  level_frame_s: 0.02
+  level_floor_db: -50         # relative to the loudest frame of the clip
+encoding: {fps: 25, sample_rate: 16000, crf: 14}
+score:
+  primary: projected_relative
+  max_lag_frames: 12
+  reference_lags_from: 6
+  donor_seed: 20261225
+bootstrap: {repeats: 2000, seed: 20261225, unit: source_identity}
+max_excluded_share: 0.05
+validity:
+  # Authentic clips only: own audio against the audio of another person, SyncNet relative score.
+  # Rehearsal value on FakeAVCeleb development clips minus the allowance of 0.10.
+  limit: 0.7415
+  pilot_identities: 40
+decision:
+  primary_ci_lower_min: 0.60
+  swapped_control: [0.40, 0.60]
+  secondary_noninferiority_margin: 0.05

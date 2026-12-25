@@ -1,4 +1,4 @@
-"""Normalize, crop and box the clips of the external protocol. Needs MediaPipe, not torch."""
+"""Normalize, crop and box the clips of an external protocol. Needs MediaPipe, not torch."""
 
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ import yaml
 
 from scripts.normalize_clips import normalize_all
 from scripts.prepare_identity_folds import fold_rows, prepare_clips
+from scripts.select_lipsync_a import PROTOCOL as LIPSYNC_A
+from scripts.select_lipsync_a import eligible_rows
 
 
 def rehearsal_rows(root: Path, config: dict, protocol: dict) -> tuple[list[dict], dict]:
@@ -21,7 +23,7 @@ def rehearsal_rows(root: Path, config: dict, protocol: dict) -> tuple[list[dict]
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", required=True, choices=("rehearsal",))
+    parser.add_argument("--stage", required=True, choices=("rehearsal", LIPSYNC_A))
     parser.add_argument("--data-root", required=True, type=Path)
     parser.add_argument("--normalized-root", required=True, type=Path)
     parser.add_argument("--config", default="config/campaign_v2_sync.yaml")
@@ -32,7 +34,8 @@ def main() -> None:
     config = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     protocol = yaml.safe_load(Path(args.protocol).read_text(encoding="utf-8"))
     root, target, limit = args.data_root.resolve(), args.normalized_root.resolve(), protocol["max_excluded_share"]
-    rows, scope = rehearsal_rows(root, config, protocol)
+    rows, scope = (rehearsal_rows(root, config, protocol) if args.stage == "rehearsal"
+                   else eligible_rows(root, protocol, args.workers))
     total = len(rows)
     rows, failed = normalize_all(rows, root, target, protocol["window"], protocol["encoding"], args.workers)
     contract = {"fps": protocol["encoding"]["fps"], "duration_s": protocol["window"]["duration_s"]}

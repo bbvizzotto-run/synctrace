@@ -62,10 +62,10 @@ def normalize(source: Path, target: Path, rule: dict, encoding: dict) -> float:
 
 def normalize_all(rows: list[dict], source_root: Path, target_root: Path, rule: dict, encoding: dict,
                   workers: int) -> tuple[list[dict], list[dict]]:
-    """Normalize every row in place of its path; returns usable and failed rows."""
+    """Write every row at its relative path; returns usable and failed rows."""
     def one(row):
         try:
-            return {**row, "window_start_s": normalize(source_root / row["relative_path"],
+            return {**row, "window_start_s": normalize(source_root / row.get("source_path", row["relative_path"]),
                                                        target_root / row["relative_path"], rule, encoding)}
         except RuntimeError as error:
             return {**row, "reason": f"normalization: {error}"}

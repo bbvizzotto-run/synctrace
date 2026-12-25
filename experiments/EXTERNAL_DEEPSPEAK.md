@@ -1,7 +1,9 @@
 # Teste externo no DeepSpeak
 
 Estado: protocolo aprovado pelo autor em 25/12/2026. Nenhum vídeo do DeepSpeak foi baixado; o
-acesso foi pedido no mesmo dia. **Ensaio do preparo no FakeAVCeleb ainda não executado.**
+acesso foi pedido no mesmo dia. **O ensaio do preparo no FakeAVCeleb passou.** Por prazo, o teste
+externo principal passou a ser o LipSync-A, aberto, com os mesmos critérios
+(`EXTERNAL_LIPSYNC_A.md`). Este protocolo fica como teste adicional, se o acesso sair.
 
 ## Pergunta e critérios
 
@@ -43,3 +45,20 @@ Se falhar, a proposta volta ao autor. O ensaio também mede quanto o SyncNet sep
 par trocado em autênticos. O limite de validade do piloto é esse valor menos 0,10.
 
 Os modelos leves não são alterados por nenhum desses resultados.
+
+## Resultado do ensaio (Kaggle, 25/12/2026, commit `a498093`)
+
+1.826 clipes, sete excluídos por duração ou rosto ausente, os mesmos do protocolo anterior.
+
+| Verificação | Exigido | Obtido | |
+|---|---|---|---|
+| Relativo novo (0,7754) menos o salvo (0,7866) | limite inferior ≥ -0,05 | -0,0112 [-0,0221; -0,0003] | passou |
+| Áudio trocado | 0,40 a 0,60 | 0,5002 | passou |
+| Vídeo trocado | 0,40 a 0,60 | 0,4945 | passou |
+
+- O preparo novo custa cerca de 0,01 de AUROC, no modelo leve e no SyncNet (-0,0118). A perda é
+  pequena, mas o intervalo não inclui zero.
+- Par certo contra áudio trocado, só autênticos: SyncNet relativo 0,8415 [0,8091; 0,8737]. O limite
+  de validade externo é 0,8415 - 0,10 = **0,7415**.
+- Nos autênticos, o menor valor do SyncNet fica mais vezes em +1 ou +2 quadros do que em zero. O
+  método não corrige atraso, e isso não foi alterado.
