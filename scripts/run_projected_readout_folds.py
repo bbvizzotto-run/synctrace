@@ -66,11 +66,11 @@ def score_fold(model, samples, mean, std, margin, device) -> dict:
         name: auroc(shifted[name], aligned[name]) for name in aligned}}
 
 
-def aggregate(rows_by_fold: dict, runs: list[dict], repeats: int, seed: int) -> dict:
+def bootstrap_auroc(rows_by_fold: dict, runs: list[dict], repeats: int, seed: int, names) -> tuple[dict, dict]:
     """Mean AUROC over folds and seeds; identities resampled within each fold.
 
     Scores of different models share no scale, so AUROCs are averaged and
-    scores are never pooled. All readouts share the resampled identities.
+    scores are never pooled. All names share the resampled identities.
     """
     rng, layout = np.random.default_rng(seed), {}
     for fold, rows in rows_by_fold.items():
@@ -81,7 +81,7 @@ def aggregate(rows_by_fold: dict, runs: list[dict], repeats: int, seed: int) -> 
         weights = rng.multinomial(len(speakers), np.full(len(speakers), 1 / len(speakers)), size=repeats)
         layout[fold] = (fake, weights[:, owner[fake]].astype(float), weights[:, owner[~fake]].astype(float))
     points, draws = {}, {}
-    for name in READOUTS:
+    for name in names:
         point, draw = [], []
         for run in runs:
             fake, fake_weight, real_weight = layout[run["fold"]]
@@ -91,10 +91,15 @@ def aggregate(rows_by_fold: dict, runs: list[dict], repeats: int, seed: int) -> 
             draw.append(((fake_weight @ table) * real_weight).sum(1)
                         / (fake_weight.sum(1) * real_weight.sum(1)))
         points[name], draws[name] = float(np.mean(point)), np.mean(draw, axis=0)
+    return points, draws
 
-    def interval(values):
-        return np.quantile(values, [0.025, 0.975]).tolist()
 
+def interval(values) -> list[float]:
+    return np.quantile(values, [0.025, 0.975]).tolist()
+
+
+def aggregate(rows_by_fold: dict, runs: list[dict], repeats: int, seed: int) -> dict:
+    points, draws = bootstrap_auroc(rows_by_fold, runs, repeats, seed, READOUTS)
     return {"real_auroc": {name: {"mean": points[name], "ci95": interval(draws[name])} for name in READOUTS},
             "paired_difference": {f"projected_minus_{other}": {
                 "mean": points["projected"] - points[other],
