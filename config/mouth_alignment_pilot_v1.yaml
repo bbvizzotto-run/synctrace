@@ -1,0 +1,47 @@
+# Development pilot. Frozen before any run; never reads the test split.
+# Repeats local_alignment_pilot_v1 and changes one factor: the 112 px face crop
+# becomes the 112 px mouth crop of the v2 cache (first 3.2 s, same timestamps).
+# Clip coverage differs slightly: v2 excludes clips shorter than its context.
+protocol: mouth_alignment_pilot_v1
+seed: 42                      # identity partition, shared by every run
+optimization_seeds: [42, 52, 62]
+training:
+  steps: 2000
+  batch_size: 32
+  lr: 0.0003
+  weight_decay: 0.0001
+  gradient_clip_norm: 1.0
+  report_every: 250
+  checkpoint_selection: final_step
+model:
+  stem_embed: 64
+  embedding_dim: 128
+  teacher_dim: 1024
+  d_state: 8
+objective:
+  lags_frames: [-12, -6, 0, 6, 12]
+  temperature: 0.1
+  distillation_weights: [0.0, 1.0]
+preprocessing:
+  fps: 25
+  duration_s: 3.2
+  frame_size: 112
+  window_frames: 5
+  interior_margin: 12
+teacher:
+  source_commit: 907c0b579c2e2d83f0eae1b2ac9e720cde4e5623
+  weights_url: https://www.robots.ox.ac.uk/~vgg/software/lipsync/data/syncnet_v2.model
+  weights_sha256: 961e8696f888fce4f3f3a6c3d5b3267cf5b343100b238e79b2659bff2c605442
+evaluation:
+  score: mean_unit_embedding_l2_at_zero_lag_common_interior
+  secondary_score: same_distance_in_the_projected_1024d_space
+  development_only: true
+  calibrate_threshold: false
+  test_clips_allowed: false
+# Means over the optimization seeds. The teacher check validates the pipeline;
+# the other three decide whether the guided student deserves a larger campaign.
+decision:
+  teacher_real_auroc: [0.77, 0.87]      # 0.8166 on the 407 clips of December 1
+  guided_temporal_auroc_min: 0.75       # 0.7585 with the face crop
+  static_video_auroc_max: 0.60
+  guided_real_auroc_min: 0.70           # 0.6543 with the face crop
