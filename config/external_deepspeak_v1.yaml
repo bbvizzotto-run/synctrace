@@ -1,0 +1,36 @@
+# External test approved by the author on 2026-12-25, before any DeepSpeak clip
+# was downloaded. See experiments/EXTERNAL_DEEPSPEAK.md. No training, no tuning.
+protocol: external_deepspeak_v1
+models_registry: config/confirmation_v1_models.json
+optimization_seeds: [42, 52, 62]
+window:
+  # The 3.2 s window with the highest mean audio level in dB; never sees the label.
+  # The dB scale and the floor keep one loud clap from outweighing speech.
+  duration_s: 3.2
+  context_s: 1.04             # trailing context that the v2 clip cache requires
+  grid_s: 0.04
+  level_frame_s: 0.02
+  level_floor_db: -50         # relative to the loudest frame of the clip
+encoding: {fps: 25, sample_rate: 16000, crf: 14}
+score:
+  primary: projected_relative
+  max_lag_frames: 12
+  reference_lags_from: 6
+  donor_seed: 20261225
+bootstrap: {repeats: 2000, seed: 20261225, unit: source_identity}
+max_excluded_share: 0.05
+rehearsal:
+  # FakeAVCeleb development identities, scored by the held-out fold models.
+  source_protocol: projected_readout_folds_v1
+  baseline_protocol: relative_sync_score_v1
+  paired_difference_ci_lower_min: -0.05   # new preparation minus the saved one
+  swapped_control: [0.40, 0.60]
+validity:
+  # Authentic clips only: own audio against the audio of another person, SyncNet relative score.
+  # The limit is the rehearsal value minus this allowance, fixed before DeepSpeak is opened.
+  allowance: 0.10
+  pilot_identities: 20
+decision:
+  primary_ci_lower_min: 0.60
+  swapped_control: [0.40, 0.60]
+  secondary_noninferiority_margin: 0.05
